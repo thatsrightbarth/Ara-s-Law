@@ -33,6 +33,7 @@ export default function VaultScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [analyzing, setAnalyzing] = useState(false);
 
   const fetchEvidence = async () => {
     try {
