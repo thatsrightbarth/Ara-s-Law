@@ -12,6 +12,7 @@ import io
 import json
 import csv
 import zipfile
+import re
 from PIL import Image
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
@@ -44,6 +45,75 @@ db = client.aras_law
 evidence_collection = db.evidence_items
 firms_collection = db.firms
 users_collection = db.users
+
+# UNIVERSAL EVIDENCE INTELLIGENCE - Pattern Detection
+ALIENATION_KEYWORDS = [
+    "get used to no", "says you're bad", "crying because of you",
+    "doesn't want to see", "afraid of you", "doesn't love you",
+    "better without you", "moving on", "new family", "forget about"
+]
+
+RECONCILIATION_KEYWORDS = [
+    "let's talk", "counseling", "work it out", "no lawyers",
+    "together", "family therapy", "mediation", "compromise",
+    "co-parent", "communication", "peaceful"
+]
+
+THREAT_KEYWORDS = [
+    "cops", "police", "psycho", "insane", "stalker", "crazy",
+    "restraining order", "dangerous", "unsafe", "harm", "threat"
+]
+
+DRUG_ALCOHOL_KEYWORDS = [
+    "bottle", "high", "drunk", "wasted", "pills", "smoking",
+    "drink", "drugs", "substance", "rehab", "addiction"
+]
+
+CUSTODY_BLOCK_KEYWORDS = [
+    "won't let you see", "lost rights", "no visitation", "not allowed",
+    "stay away", "can't see", "supervised only", "denied access"
+]
+
+FINANCIAL_CONTROL_KEYWORDS = [
+    "no money", "cut off", "can't afford", "broke", "account closed",
+    "cards cancelled", "bank account", "financial abuse"
+]
+
+def analyze_text_for_patterns(text: str, child_mentioned: bool = False) -> dict:
+    """Analyze text for court-relevant patterns"""
+    text_lower = text.lower()
+    
+    return {
+        "alienation_count": sum(1 for kw in ALIENATION_KEYWORDS if kw in text_lower),
+        "reconciliation_count": sum(1 for kw in RECONCILIATION_KEYWORDS if kw in text_lower),
+        "threat_count": sum(1 for kw in THREAT_KEYWORDS if kw in text_lower),
+        "drug_alcohol_count": sum(1 for kw in DRUG_ALCOHOL_KEYWORDS if kw in text_lower),
+        "custody_block_count": sum(1 for kw in CUSTODY_BLOCK_KEYWORDS if kw in text_lower),
+        "financial_control_count": sum(1 for kw in FINANCIAL_CONTROL_KEYWORDS if kw in text_lower),
+        "child_present": child_mentioned or any(child_kw in text_lower for child_kw in ["kid", "child", "son", "daughter", "baby"])
+    }
+
+def calculate_violation_heat(alienation: int, threats: int, custody_blocks: int) -> str:
+    """Calculate violation heat level"""
+    total_score = alienation + (threats * 2) + (custody_blocks * 1.5)
+    if total_score >= 10:
+        return "RED"  # High hostility
+    elif total_score >= 5:
+        return "YELLOW"  # Deflection
+    else:
+        return "GREEN"  # Cooperation
+
+def assess_evidence_strength(evidence_type: str) -> tuple:
+    """Assess evidence admissibility and strength"""
+    strength_map = {
+        "audio": ("STRONG", "Best Evidence - Direct Recording"),
+        "video": ("STRONG", "Best Evidence - Visual + Audio"),
+        "photo": ("MODERATE", "Admissible - Documentary Evidence"),
+        "screenshot": ("WEAK", "Hearsay Risk - Requires Authentication"),
+        "text_message": ("WEAK", "Hearsay Risk - Requires Authentication"),
+        "document": ("MODERATE", "Admissible - Business Records Exception")
+    }
+    return strength_map.get(evidence_type, ("UNKNOWN", "Requires Legal Review"))
 
 # Models
 class ChainOfCustodyEntry(BaseModel):
