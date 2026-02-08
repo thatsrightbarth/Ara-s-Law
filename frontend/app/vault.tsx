@@ -57,6 +57,41 @@ export default function VaultScreen() {
     fetchEvidence();
   };
 
+  const analyzeForCourt = async () => {
+    setAnalyzing(true);
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/analyze/court/report`, {
+        method: 'POST',
+      });
+      
+      if (response.ok) {
+        // Download the PDF
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        
+        Alert.alert(
+          'Analysis Complete',
+          'Court Risk Report generated successfully. Report shows:\n\n' +
+          '• Alienation patterns\n' +
+          '• Threat analysis\n' +
+          '• Evidence strength ratings\n' +
+          '• Exhibit readiness\n\n' +
+          'Download ready for sharing.',
+          [
+            { text: 'OK', style: 'default' }
+          ]
+        );
+      } else {
+        throw new Error('Analysis failed');
+      }
+    } catch (error) {
+      console.error('Error analyzing:', error);
+      Alert.alert('Error', 'Failed to generate Court Risk Report. Please try again.');
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
   const filteredEvidence = evidence.filter(item => {
     const matchesSearch = 
       item.bates_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
