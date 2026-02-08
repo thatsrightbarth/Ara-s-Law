@@ -6,6 +6,21 @@ import { Ionicons } from '@expo/vector-icons';
 export default function HomeScreen() {
   const router = useRouter();
 
+  // Check if onboarding is complete
+  React.useEffect(() => {
+    const checkOnboarding = async () => {
+      try {
+        const completed = await AsyncStorage.getItem('onboarding_complete');
+        if (!completed) {
+          router.replace('/onboarding');
+        }
+      } catch (error) {
+        console.log('Error checking onboarding:', error);
+      }
+    };
+    checkOnboarding();
+  }, []);
+
   return (
     <View style={styles.container}>
       {/* Header */}
