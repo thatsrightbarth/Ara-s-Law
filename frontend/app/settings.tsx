@@ -335,4 +335,18 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
     marginTop: 4,
   },
+  backupInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#333333',
+    gap: 8,
+  },
+  backupInfoText: {
+    flex: 1,
+    color: '#4CAF50',
+    fontSize: 12,
+  },
 });
