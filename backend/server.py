@@ -615,6 +615,205 @@ async def get_stats():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# UNIVERSAL EVIDENCE INTELLIGENCE - Court Analysis
+@app.post("/api/analyze/court")
+async def analyze_for_court():
+    """Universal Evidence Intelligence - Analyze vault for court patterns"""
+    try:
+        # Get all evidence
+        cursor = evidence_collection.find({}).sort("timestamp", 1)
+        items = await cursor.to_list(length=None)
+        
+        if not items:
+            raise HTTPException(status_code=404, detail="No evidence found to analyze")
+        
+        # Initialize counters
+        total_alienation = 0
+        total_reconciliation_user = 0
+        total_reconciliation_other = 0
+        total_threats = 0
+        threats_with_child = 0
+        total_drug_alcohol = 0
+        total_custody_blocks = 0
+        total_financial_control = 0
+        
+        evidence_by_strength = {"STRONG": 0, "MODERATE": 0, "WEAK": 0}
+        timeline_events = []
+        
+        # Analyze each piece of evidence
+        for item in items:
+            description = item.get("description", "")
+            evidence_type = item.get("type", "document")
+            timestamp = item.get("timestamp", "")
+            
+            # Pattern analysis
+            patterns = analyze_text_for_patterns(description)
+            
+            total_alienation += patterns["alienation_count"]
+            total_reconciliation_user += patterns["reconciliation_count"]  # Assume user is trying
+            total_threats += patterns["threat_count"]
+            if patterns["threat_count"] > 0 and patterns["child_present"]:
+                threats_with_child += 1
+            total_drug_alcohol += patterns["drug_alcohol_count"]
+            total_custody_blocks += patterns["custody_block_count"]
+            total_financial_control += patterns["financial_control_count"]
+            
+            # Evidence strength
+            strength, reason = assess_evidence_strength(evidence_type)
+            evidence_by_strength[strength] = evidence_by_strength.get(strength, 0) + 1
+            
+            # Track significant events
+            if patterns["alienation_count"] > 0 or patterns["threat_count"] > 0 or patterns["custody_block_count"] > 0:
+                timeline_events.append({
+                    "bates": item.get("bates_number"),
+                    "date": timestamp[:10] if timestamp else "Unknown",
+                    "type": evidence_type,
+                    "flags": {
+                        "alienation": patterns["alienation_count"],
+                        "threats": patterns["threat_count"],
+                        "custody_block": patterns["custody_block_count"]
+                    }
+                })
+        
+        # Calculate violation heat
+        violation_heat = calculate_violation_heat(total_alienation, total_threats, total_custody_blocks)
+        
+        # Generate analysis result
+        analysis = {
+            "summary": {
+                "total_evidence_items": len(items),
+                "analysis_date": datetime.utcnow().isoformat(),
+                "violation_heat": violation_heat
+            },
+            "alienation": {
+                "total_hits": total_alienation,
+                "reconciliation_attempts_user": total_reconciliation_user,
+                "reconciliation_attempts_other": total_reconciliation_other,
+                "ratio": f"{total_alienation}:{total_reconciliation_user}" if total_reconciliation_user > 0 else f"{total_alienation}:0"
+            },
+            "threats": {
+                "total_count": total_threats,
+                "with_child_present": threats_with_child,
+                "severity": "HIGH" if threats_with_child > 3 else "MODERATE" if total_threats > 5 else "LOW"
+            },
+            "family_law_flags": {
+                "drug_alcohol_references": total_drug_alcohol,
+                "custody_blocks": total_custody_blocks,
+                "financial_control": total_financial_control
+            },
+            "evidence_strength": evidence_by_strength,
+            "exhibit_readiness": {
+                "strong_evidence": evidence_by_strength.get("STRONG", 0),
+                "requires_authentication": evidence_by_strength.get("WEAK", 0),
+                "ready_for_court": evidence_by_strength.get("STRONG", 0) + evidence_by_strength.get("MODERATE", 0)
+            },
+            "timeline_highlights": timeline_events[:10]  # Top 10 events
+        }
+        
+        return analysis
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/analyze/court/report")
+async def generate_court_risk_report():
+    """Generate 1-page Court Risk Report PDF"""
+    try:
+        # Run analysis
+        analysis_result = await analyze_for_court()
+        
+        # Create PDF
+        pdf_path = f"/tmp/court_risk_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+        c = canvas.Canvas(pdf_path, pagesize=letter)
+        width, height = letter
+        
+        # Header
+        c.setFillColor(HexColor("#DC143C"))
+        c.rect(0, height - 80, width, 80, fill=True, stroke=False)
+        c.setFillColor(HexColor("#FFFFFF"))
+        c.setFont("Helvetica-Bold", 28)
+        c.drawString(50, height - 50, "COURT RISK REPORT")
+        c.setFont("Helvetica", 12)
+        c.drawString(50, height - 70, f"Generated: {datetime.now().strftime('%B %d, %Y at %I:%M %p')}")
+        
+        # Reset to black
+        c.setFillColor(HexColor("#000000"))
+        
+        y_pos = height - 120
+        
+        # Violation Heat
+        heat_color = {
+            "RED": HexColor("#DC143C"),
+            "YELLOW": HexColor("#FFA500"),
+            "GREEN": HexColor("#4CAF50")
+        }
+        c.setFillColor(heat_color.get(analysis_result["summary"]["violation_heat"], HexColor("#000000")))
+        c.setFont("Helvetica-Bold", 16)
+        c.drawString(50, y_pos, f"Violation Heat: {analysis_result['summary']['violation_heat']}")
+        y_pos -= 30
+        
+        # Reset to black
+        c.setFillColor(HexColor("#000000"))
+        c.setFont("Helvetica", 11)
+        
+        # Key Numbers
+        c.setFont("Helvetica-Bold", 14)
+        c.drawString(50, y_pos, "KEY FINDINGS:")
+        y_pos -= 25
+        
+        c.setFont("Helvetica", 11)
+        findings = [
+            f"• {analysis_result['alienation']['total_hits']} alienation hits detected",
+            f"• {analysis_result['alienation']['reconciliation_attempts_user']} reconciliation attempts by user",
+            f"• Alienation ratio: {analysis_result['alienation']['ratio']}",
+            "",
+            f"• {analysis_result['threats']['total_count']} threat indicators found",
+            f"• {analysis_result['threats']['with_child_present']} threats with child present",
+            f"• Threat severity: {analysis_result['threats']['severity']}",
+            "",
+            f"• {analysis_result['family_law_flags']['drug_alcohol_references']} drug/alcohol references",
+            f"• {analysis_result['family_law_flags']['custody_blocks']} custody blocking instances",
+            f"• {analysis_result['family_law_flags']['financial_control']} financial control indicators",
+        ]
+        
+        for finding in findings:
+            c.drawString(70, y_pos, finding)
+            y_pos -= 18
+        
+        y_pos -= 10
+        
+        # Evidence Strength
+        c.setFont("Helvetica-Bold", 14)
+        c.drawString(50, y_pos, "EXHIBIT READINESS:")
+        y_pos -= 25
+        
+        c.setFont("Helvetica", 11)
+        exhibit_lines = [
+            f"• Strong evidence (audio/video): {analysis_result['exhibit_readiness']['strong_evidence']} items",
+            f"• Requires authentication (text/screenshots): {analysis_result['exhibit_readiness']['requires_authentication']} items",
+            f"• Court-ready exhibits: {analysis_result['exhibit_readiness']['ready_for_court']} items",
+            f"• Total evidence analyzed: {analysis_result['summary']['total_evidence_items']} items"
+        ]
+        
+        for line in exhibit_lines:
+            c.drawString(70, y_pos, line)
+            y_pos -= 18
+        
+        # Footer disclaimer
+        c.setFont("Helvetica", 9)
+        c.setFillColor(HexColor("#666666"))
+        c.drawString(50, 50, "DISCLAIMER: This report is for informational purposes only. Not legal advice. Consult with licensed attorney.")
+        c.drawString(50, 35, f"Analysis performed by Ara's Law Evidence Intelligence v2.0 | Total Evidence: {analysis_result['summary']['total_evidence_items']} items")
+        
+        c.save()
+        
+        return FileResponse(
+            pdf_path,
+            media_type="application/pdf",
+            filename=f"court_risk_report_{datetime.now().strftime('%Y%m%d')}.pdf"
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
