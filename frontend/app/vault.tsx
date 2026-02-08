@@ -162,13 +162,13 @@ export default function VaultScreen() {
             tintColor="#DC143C"
           />
         }
-        ListEmptyComponent=(
+        ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Ionicons name="folder-open-outline" size={64} color="#666666" />
             <Text style={styles.emptyText}>No evidence found</Text>
             <Text style={styles.emptySubtext}>Try adjusting your search</Text>
           </View>
-        )
+        }
       />
     </View>
   );
