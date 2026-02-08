@@ -179,9 +179,15 @@ export default function VaultScreen() {
         <Text style={styles.statsText}>
           Showing {filteredEvidence.length} of {evidence.length} items
         </Text>
-        <TouchableOpacity style={styles.filterButton}>
-          <Ionicons name="filter" size={18} color="#DC143C" />
-          <Text style={styles.filterText}>Filter</Text>
+        <TouchableOpacity 
+          style={styles.analyzeButton}
+          onPress={analyzeForCourt}
+          disabled={analyzing || evidence.length === 0}
+        >
+          <Ionicons name="analytics" size={18} color="#FFFFFF" />
+          <Text style={styles.analyzeText}>
+            {analyzing ? 'Analyzing...' : 'Analyze for Court'}
+          </Text>
         </TouchableOpacity>
       </View>
 
