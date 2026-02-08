@@ -1,0 +1,375 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Image,
+  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
+  Share,
+} from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
+
+const BACKEND_URL = Constants.expoConfig?.extra?.backendUrl || process.env.EXPO_PUBLIC_BACKEND_URL;
+
+interface Evidence {
+  _id: string;
+  bates_number: string;
+  timestamp: string;
+  type: string;
+  tags: string[];
+  description: string;
+  file_data: string;
+  location?: { lat: number; lng: number };
+  metadata?: any;
+}
+
+export default function EvidenceDetailScreen() {
+  const { id } = useLocalSearchParams();
+  const router = useRouter();
+  const [evidence, setEvidence] = useState<Evidence | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchEvidence();
+  }, [id]);
+
+  const fetchEvidence = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/evidence/${id}`);
+      if (response.ok) {
+        const data = await response.json();
+        setEvidence(data);
+      } else {
+        Alert.alert('Error', 'Evidence not found');
+        router.back();
+      }
+    } catch (error) {
+      console.error('Error fetching evidence:', error);
+      Alert.alert('Error', 'Failed to load evidence');
+      router.back();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleShare = async () => {
+    if (!evidence) return;
+    
+    try {
+      await Share.share({
+        message: `Evidence: ${evidence.bates_number}\n${evidence.description}\nTags: ${evidence.tags.join(', ')}`,
+      });
+    } catch (error) {
+      console.error('Error sharing:', error);
+    }
+  };
+
+  const handleDelete = () => {
+    Alert.alert(
+      'Delete Evidence',
+      `Are you sure you want to delete ${evidence?.bates_number}? This cannot be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const response = await fetch(`${BACKEND_URL}/api/evidence/${id}`, {
+                method: 'DELETE',
+              });
+              if (response.ok) {
+                Alert.alert('Deleted', 'Evidence has been removed');
+                router.back();
+              }
+            } catch (error) {
+              console.error('Error deleting:', error);
+              Alert.alert('Error', 'Failed to delete evidence');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#DC143C" />
+      </View>
+    );
+  }
+
+  if (!evidence) {
+    return (
+      <View style={styles.loadingContainer}>
+        <Text style={styles.errorText}>Evidence not found</Text>
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      {/* Bates Stamp Header */}
+      <View style={styles.header}>
+        <View style={styles.batesStamp}>
+          <Text style={styles.batesNumber}>{evidence.bates_number}</Text>
+          <Text style={styles.timestamp}>
+            {new Date(evidence.timestamp).toLocaleString()}
+          </Text>
+        </View>
+      </View>
+
+      {/* Image Preview */}
+      {evidence.file_data && evidence.type !== 'audio' && (
+        <View style={styles.imageContainer}>
+          <Image
+            source={{ uri: evidence.file_data }}
+            style={styles.image}
+            resizeMode="contain"
+          />
+        </View>
+      )}
+
+      {/* Type Badge */}
+      <View style={styles.typeBadge}>
+        <Ionicons
+          name={
+            evidence.type === 'photo'
+              ? 'camera'
+              : evidence.type === 'audio'
+              ? 'mic'
+              : evidence.type === 'video'
+              ? 'videocam'
+              : 'document'
+          }
+          size={16}
+          color="#FFFFFF"
+        />
+        <Text style={styles.typeText}>{evidence.type.toUpperCase()}</Text>
+      </View>
+
+      {/* Description */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>DESCRIPTION</Text>
+        <Text style={styles.description}>{evidence.description}</Text>
+      </View>
+
+      {/* Tags */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>TAGS</Text>
+        <View style={styles.tagsContainer}>
+          {evidence.tags.map((tag, idx) => (
+            <View key={idx} style={styles.tag}>
+              <Text style={styles.tagText}>{tag}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      {/* Location */}
+      {evidence.location && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>LOCATION</Text>
+          <View style={styles.locationCard}>
+            <Ionicons name="location" size={24} color="#4CAF50" />
+            <View style={styles.locationInfo}>
+              <Text style={styles.locationText}>
+                Latitude: {evidence.location.lat.toFixed(6)}
+              </Text>
+              <Text style={styles.locationText}>
+                Longitude: {evidence.location.lng.toFixed(6)}
+              </Text>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {/* Metadata */}
+      {evidence.metadata && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>METADATA</Text>
+          <View style={styles.metadataCard}>
+            {Object.entries(evidence.metadata).map(([key, value]) => (
+              <View key={key} style={styles.metadataRow}>
+                <Text style={styles.metadataKey}>{key}:</Text>
+                <Text style={styles.metadataValue}>{String(value)}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
+
+      {/* Actions */}
+      <View style={styles.actions}>
+        <TouchableOpacity style={styles.actionButton} onPress={handleShare}>
+          <Ionicons name="share-outline" size={24} color="#DC143C" />
+          <Text style={styles.actionText}>Share</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.actionButton} onPress={handleDelete}>
+          <Ionicons name="trash-outline" size={24} color="#FF4444" />
+          <Text style={[styles.actionText, { color: '#FF4444' }]}>Delete</Text>
+        </TouchableOpacity>
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#000000',
+  },
+  content: {
+    paddingBottom: 40,
+  },
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: '#000000',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  errorText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+  },
+  header: {
+    padding: 16,
+    alignItems: 'flex-end',
+  },
+  batesStamp: {
+    backgroundColor: '#DC143C',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  batesNumber: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  timestamp: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    marginTop: 4,
+  },
+  imageContainer: {
+    width: '100%',
+    height: 400,
+    backgroundColor: '#1A1A1A',
+    marginBottom: 16,
+  },
+  image: {
+    width: '100%',
+    height: '100%',
+  },
+  typeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: '#1A1A1A',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    marginHorizontal: 16,
+    marginBottom: 16,
+    gap: 6,
+  },
+  typeText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  section: {
+    paddingHorizontal: 16,
+    marginBottom: 24,
+  },
+  sectionTitle: {
+    color: '#888888',
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1,
+    marginBottom: 8,
+  },
+  description: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  tagsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  tag: {
+    backgroundColor: '#DC143C',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  tagText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  locationCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1A1A1A',
+    padding: 16,
+    borderRadius: 12,
+    gap: 12,
+  },
+  locationInfo: {
+    flex: 1,
+  },
+  locationText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+  },
+  metadataCard: {
+    backgroundColor: '#1A1A1A',
+    padding: 16,
+    borderRadius: 12,
+  },
+  metadataRow: {
+    flexDirection: 'row',
+    paddingVertical: 6,
+  },
+  metadataKey: {
+    color: '#888888',
+    fontSize: 14,
+    width: 120,
+  },
+  metadataValue: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    flex: 1,
+  },
+  actions: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    gap: 16,
+  },
+  actionButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#1A1A1A',
+    paddingVertical: 16,
+    borderRadius: 12,
+    gap: 8,
+  },
+  actionText: {
+    color: '#DC143C',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+});
