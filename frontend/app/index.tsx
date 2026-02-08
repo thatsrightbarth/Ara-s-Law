@@ -116,9 +116,12 @@ const styles = StyleSheet.create({
   },
   demoBadge: {
     backgroundColor: '#DC143C',
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 10,
     borderRadius: 20,
+    gap: 8,
   },
   demoText: {
     color: '#FFFFFF',
