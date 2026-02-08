@@ -23,10 +23,14 @@ export default function HomeScreen() {
         <Text style={styles.title}>Ready. Capture?</Text>
         <Text style={styles.subtitle}>Your evidence vault is active</Text>
         
-        {/* Demo Badge */}
-        <View style={styles.demoBadge}>
-          <Text style={styles.demoText}>SCOTT MODE: 50 items pre-loaded</Text>
-        </View>
+        {/* FIX 7: Demo Badge with Quick Print */}
+        <TouchableOpacity 
+          style={styles.demoBadge}
+          onPress={() => router.push('/export')}
+        >
+          <Ionicons name="flash" size={16} color="#FFFFFF" />
+          <Text style={styles.demoText}>SCOTT MODE: 50 items | TAP TO PRINT</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Action Buttons */}
