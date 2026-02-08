@@ -17,6 +17,7 @@ export default function SettingsScreen() {
   const [batesPrefix, setBatesPrefix] = useState('SB');
   const [encryptionEnabled, setEncryptionEnabled] = useState(true);
   const [autoLocation, setAutoLocation] = useState(true);
+  const [autoBackup, setAutoBackup] = useState(false); // OFF by default
   const [firmName, setFirmName] = useState('Scott Burton - Pro Se');
 
   const handleSave = () => {
