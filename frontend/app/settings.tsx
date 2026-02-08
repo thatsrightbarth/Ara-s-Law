@@ -127,6 +127,45 @@ export default function SettingsScreen() {
         </View>
       </View>
 
+      {/* Auto-Backup */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>BACKUP & SYNC</Text>
+        <View style={styles.card}>
+          <View style={styles.switchRow}>
+            <View style={styles.switchInfo}>
+              <Ionicons name="cloud-upload" size={24} color="#DC143C" />
+              <View style={styles.switchText}>
+                <Text style={styles.switchTitle}>Auto iCloud Backup</Text>
+                <Text style={styles.switchDesc}>Optional encrypted sync (OFF by default)</Text>
+              </View>
+            </View>
+            <Switch
+              value={autoBackup}
+              onValueChange={(value) => {
+                setAutoBackup(value);
+                if (value) {
+                  Alert.alert(
+                    'Auto-Backup Enabled',
+                    'Evidence will be encrypted and synced to your iCloud Drive. You can disable this anytime.',
+                    [{ text: 'OK' }]
+                  );
+                }
+              }}
+              trackColor={{ false: '#333333', true: '#DC143C' }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+          {autoBackup && (
+            <View style={styles.backupInfo}>
+              <Ionicons name="shield-checkmark" size={16} color="#4CAF50" />
+              <Text style={styles.backupInfoText}>
+                AES-256 encrypted before upload. Only you have the keys.
+              </Text>
+            </View>
+          )}
+        </View>
+      </View>
+
       {/* About */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>ABOUT</Text>
