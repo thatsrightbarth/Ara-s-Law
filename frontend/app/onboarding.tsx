@@ -19,15 +19,35 @@ const PERSONALITY_BUBBLES = [
   { id: 'calm', label: 'The calm one?', icon: '🧘' },
   { id: 'provider', label: 'The provider?', icon: '💼' },
   { id: 'fighter', label: 'The fighter?', icon: '🥊' },
+  { id: 'always_pays', label: 'Always pays?', icon: '💳' },
+  { id: 'people_pleaser', label: 'People pleaser?', icon: '🤝' },
 ];
 
 const PARTNER_BUBBLES = [
   { id: 'kids_asleep', label: 'Kids asleep', icon: '😴' },
-  { id: 'money_fight', label: 'Fight over money', icon: '💸' },
+  { id: 'money_fight', label: 'Money fight', icon: '💸' },
   { id: 'lonely', label: 'Lonely', icon: '💔' },
-  { id: 'new_partner', label: 'New partner', icon: '👫' },
+  { id: 'new_partner', label: 'New guy', icon: '👫' },
   { id: 'family_pressure', label: 'Family pressure', icon: '👨‍👩‍👧' },
   { id: 'alcohol', label: 'Alcohol', icon: '🍷' },
+  { id: 'cps_call', label: 'CPS call', icon: '📞' },
+  { id: 'difficult', label: "You're difficult", icon: '😤' },
+];
+
+const REASON_BUBBLES = [
+  { id: 'found_texts', label: 'Found texts', icon: '📱' },
+  { id: 'money_gone', label: 'Money gone', icon: '💰' },
+  { id: 'new_guy', label: 'New guy', icon: '💔' },
+  { id: 'i_drank', label: 'I drank too much', icon: '🍺' },
+  { id: 'kids_hate', label: 'Kids hate me', icon: '😢' },
+  { id: 'cps_called', label: 'CPS called', icon: '🚨' },
+  { id: 'wants_house', label: 'She wants the house', icon: '🏠' },
+  { id: 'im_broke', label: "I'm broke", icon: '💸' },
+  { id: 'alienation', label: 'Alienation', icon: '👪' },
+  { id: 'domestic', label: 'Domestic', icon: '⚠️' },
+  { id: 'venmo_bars', label: 'Venmo to bars', icon: '🍸' },
+  { id: 'life360_off', label: 'Life360 off', icon: '📍' },
+  { id: 'gal_coming', label: 'GAL coming', icon: '👨‍⚖️' },
 ];
 
 export default function OnboardingScreen() {
