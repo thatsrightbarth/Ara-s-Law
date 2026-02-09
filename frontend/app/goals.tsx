@@ -38,6 +38,7 @@ export default function GoalsScreen() {
   const { updateProfile } = useUser();
   
   const [step, setStep] = useState(1);
+  const [loading, setLoading] = useState(false);
   const [protectingWho, setProtectingWho] = useState('');
   const [userName, setUserName] = useState('');
   const [userRole, setUserRole] = useState('');
@@ -47,7 +48,9 @@ export default function GoalsScreen() {
   const [fileStamp, setFileStamp] = useState('');
   const [goals, setGoals] = useState('');
 
-  const handleNext = () => {
+  const handleNext = async () => {
+    if (loading) return;
+    setLoading(true);
     Keyboard.dismiss();
     
     if (step === 1 && !protectingWho.trim()) {
