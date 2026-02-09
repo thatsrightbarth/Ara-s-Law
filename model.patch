@@ -1,13 +1,18 @@
-diff --git a/frontend/app/_layout.tsx b/frontend/app/_layout.tsx
-index 8229263..ee409e8 100644
---- a/frontend/app/_layout.tsx
-+++ b/frontend/app/_layout.tsx
-@@ -22,6 +22,8 @@ export default function RootLayout() {
-         <Stack.Screen name="index" options={{ headerShown: false }} />
-         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-         <Stack.Screen name="goals" options={{ headerShown: false }} />
-+        <Stack.Screen name="voice-shortcuts" options={{ title: 'Voice Commands' }} />
-+        <Stack.Screen name="lawyer-ready" options={{ title: 'Lawyer Ready' }} />
-         <Stack.Screen name="capture" options={{ title: 'Capture Evidence' }} />
-         <Stack.Screen name="vault" options={{ title: 'Evidence Vault' }} />
-         <Stack.Screen name="export" options={{ title: 'Export Binder' }} />
+diff --git a/model.patch b/model.patch
+index 45d4caf..e69de29 100644
+--- a/model.patch
++++ b/model.patch
+@@ -1,13 +0,0 @@
+-diff --git a/frontend/app/_layout.tsx b/frontend/app/_layout.tsx
+-index 8229263..ee409e8 100644
+---- a/frontend/app/_layout.tsx
+-+++ b/frontend/app/_layout.tsx
+-@@ -22,6 +22,8 @@ export default function RootLayout() {
+-         <Stack.Screen name="index" options={{ headerShown: false }} />
+-         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+-         <Stack.Screen name="goals" options={{ headerShown: false }} />
+-+        <Stack.Screen name="voice-shortcuts" options={{ title: 'Voice Commands' }} />
+-+        <Stack.Screen name="lawyer-ready" options={{ title: 'Lawyer Ready' }} />
+-         <Stack.Screen name="capture" options={{ title: 'Capture Evidence' }} />
+-         <Stack.Screen name="vault" options={{ title: 'Evidence Vault' }} />
+-         <Stack.Screen name="export" options={{ title: 'Export Binder' }} />
