@@ -336,6 +336,23 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
   },
+  warningButton: {
+    backgroundColor: '#1A1A1A',
+    borderWidth: 1,
+    borderColor: '#FF9500',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+    borderRadius: 12,
+    marginTop: 12,
+    gap: 8,
+  },
+  warningButtonText: {
+    color: '#FF9500',
+    fontSize: 14,
+    fontWeight: '600',
+  },
   dangerButton: {
     backgroundColor: '#1A1A1A',
     borderWidth: 1,
