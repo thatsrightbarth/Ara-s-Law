@@ -20,7 +20,7 @@ const US_STATES = [
   "Georgia", "Illinois", "Pennsylvania", "Ohio", "Michigan", "Mississippi"
 ];
 
-const STATE_LEGAL_CODES: { [key: string]: string } = {
+const STATE_LEGAL_CODES = {
   "Louisiana": "8.05",
   "Texas": "Rule 4.3",
   "California": "Section 32",
