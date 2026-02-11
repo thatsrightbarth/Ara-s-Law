@@ -358,8 +358,10 @@ const styles = StyleSheet.create({
   },
   roleButtons: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 12,
     marginTop: 16,
+    justifyContent: 'center',
   },
   roleButton: {
     backgroundColor: '#1A1A1A',
