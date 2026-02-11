@@ -17,7 +17,7 @@ import { useUser } from '../contexts/UserContext';
 
 const US_STATES = [
   "Louisiana", "Texas", "California", "New York", "Florida",
-  "Georgia", "Illinois", "Pennsylvania", "Ohio", "Michigan"
+  "Georgia", "Illinois", "Pennsylvania", "Ohio", "Michigan", "Mississippi"
 ];
 
 const STATE_LEGAL_CODES: Record<string, string> = {
@@ -31,6 +31,7 @@ const STATE_LEGAL_CODES: Record<string, string> = {
   "Pennsylvania": "23 Pa.C.S. § 5323",
   "Ohio": "3109.04",
   "Michigan": "MCL 722.27",
+  "Mississippi": "MS Code § 93-5-24",
 };
 
 export default function GoalsScreen() {
@@ -39,64 +40,53 @@ export default function GoalsScreen() {
   
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
-  const [protectingWho, setProtectingWho] = useState('');
+  const [kidsNames, setKidsNames] = useState('');
   const [userName, setUserName] = useState('');
-  const [userRole, setUserRole] = useState('');
+  const [userRole, setUserRole] = useState('Dad');
   const [exName, setExName] = useState('');
   const [selectedState, setSelectedState] = useState('');
   const [pickupLocation, setPickupLocation] = useState('');
   const [fileStamp, setFileStamp] = useState('');
   const [goals, setGoals] = useState('');
 
+  const handleSkip = async () => {
+    await AsyncStorage.setItem('onboarding_skipped', 'true');
+    await AsyncStorage.setItem('onboarding_complete', 'true');
+    router.replace('/');
+  };
+
   const handleNext = async () => {
     if (loading) return;
     setLoading(true);
-    Keyboard.dismiss();
     
-    if (step === 1 && !protectingWho.trim()) {
-      return;
-    }
-    if (step === 2 && (!userName.trim() || !userRole.trim())) {
-      return;
-    }
-    if (step === 3 && !exName.trim()) {
-      return;
-    }
-    if (step === 4 && !selectedState) {
-      return;
-    }
-    if (step === 5 && !pickupLocation.trim()) {
-      return;
-    }
-    if (step === 6 && !fileStamp.trim()) {
-      return;
-    }
+    Keyboard.dismiss();
     
     if (step < 7) {
       setStep(step + 1);
+      setLoading(false);
     } else {
-      completeSetup();
+      await completeSetup();
     }
   };
 
   const completeSetup = async () => {
-    // Parse kid names from protectingWho
-    const kidNames = protectingWho
-      .split(/and|,/)
+    // Parse kid names from comma-separated input
+    const kidNames = kidsNames
+      .split(',')
       .map(n => n.trim())
       .filter(n => n.length > 0);
 
     const profile = {
-      protectingWho,
+      protectingWho: kidsNames,
       protectingNames: kidNames,
-      userName,
+      userName: userName || 'User',
       userRole,
-      exName,
-      fileStamp: fileStamp.toUpperCase(),
-      state: selectedState,
-      legalCode: STATE_LEGAL_CODES[selectedState] || "8.05",
-      pickupLocation,
-      mainIssue: "custody", // Can expand this
+      exName: exName || 'Ex',
+      fileStamp: fileStamp.toUpperCase() || 'AR',
+      state: selectedState || 'Mississippi',
+      legalCode: STATE_LEGAL_CODES[selectedState] || "MS Code § 93-5-24",
+      pickupLocation: pickupLocation || 'Pickup location',
+      mainIssue: "custody",
       setupComplete: true,
     };
 
@@ -104,6 +94,7 @@ export default function GoalsScreen() {
     await AsyncStorage.setItem('user_goals', goals);
     await AsyncStorage.setItem('onboarding_complete', 'true');
     
+    setLoading(false);
     router.replace('/');
   };
 
