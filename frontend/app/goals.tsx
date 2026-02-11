@@ -173,7 +173,7 @@ export default function GoalsScreen() {
 
       case 4:
         return (
-          <ScrollView style={styles.stepContainer} contentContainerStyle={styles.scrollContent}>
+          <ScrollView style={styles.stepContainer} contentContainerStyle={{ alignItems: 'center', paddingBottom: 40 }}>
             <Ionicons name="map" size={64} color="#DC143C" />
             <Text style={styles.question}>State?</Text>
             <Text style={styles.hint}>Legal codes auto-adapt</Text>
