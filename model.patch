@@ -1,18 +1,456 @@
+diff --git a/frontend/app/goals.tsx b/frontend/app/goals.tsx
+index 11b6c70..62785e1 100644
+--- a/frontend/app/goals.tsx
++++ b/frontend/app/goals.tsx
+@@ -17,10 +17,10 @@ import { useUser } from '../contexts/UserContext';
+ 
+ const US_STATES = [
+   "Louisiana", "Texas", "California", "New York", "Florida",
+-  "Georgia", "Illinois", "Pennsylvania", "Ohio", "Michigan"
++  "Georgia", "Illinois", "Pennsylvania", "Ohio", "Michigan", "Mississippi"
+ ];
+ 
+-const STATE_LEGAL_CODES: Record<string, string> = {
++const STATE_LEGAL_CODES = {
+   "Louisiana": "8.05",
+   "Texas": "Rule 4.3",
+   "California": "Section 32",
+@@ -31,6 +31,7 @@ const STATE_LEGAL_CODES: Record<string, string> = {
+   "Pennsylvania": "23 Pa.C.S. § 5323",
+   "Ohio": "3109.04",
+   "Michigan": "MCL 722.27",
++  "Mississippi": "MS Code § 93-5-24",
+ };
+ 
+ export default function GoalsScreen() {
+@@ -39,64 +40,53 @@ export default function GoalsScreen() {
+   
+   const [step, setStep] = useState(1);
+   const [loading, setLoading] = useState(false);
+-  const [protectingWho, setProtectingWho] = useState('');
++  const [kidsNames, setKidsNames] = useState('');
+   const [userName, setUserName] = useState('');
+-  const [userRole, setUserRole] = useState('');
++  const [userRole, setUserRole] = useState('Dad');
+   const [exName, setExName] = useState('');
+   const [selectedState, setSelectedState] = useState('');
+   const [pickupLocation, setPickupLocation] = useState('');
+   const [fileStamp, setFileStamp] = useState('');
+   const [goals, setGoals] = useState('');
+ 
++  const handleSkip = async () => {
++    await AsyncStorage.setItem('onboarding_skipped', 'true');
++    await AsyncStorage.setItem('onboarding_complete', 'true');
++    router.replace('/');
++  };
++
+   const handleNext = async () => {
+     if (loading) return;
+     setLoading(true);
+-    Keyboard.dismiss();
+     
+-    if (step === 1 && !protectingWho.trim()) {
+-      return;
+-    }
+-    if (step === 2 && (!userName.trim() || !userRole.trim())) {
+-      return;
+-    }
+-    if (step === 3 && !exName.trim()) {
+-      return;
+-    }
+-    if (step === 4 && !selectedState) {
+-      return;
+-    }
+-    if (step === 5 && !pickupLocation.trim()) {
+-      return;
+-    }
+-    if (step === 6 && !fileStamp.trim()) {
+-      return;
+-    }
++    Keyboard.dismiss();
+     
+     if (step < 7) {
+       setStep(step + 1);
++      setLoading(false);
+     } else {
+-      completeSetup();
++      await completeSetup();
+     }
+   };
+ 
+   const completeSetup = async () => {
+-    // Parse kid names from protectingWho
+-    const kidNames = protectingWho
+-      .split(/and|,/)
++    // Parse kid names from comma-separated input
++    const kidNames = kidsNames
++      .split(',')
+       .map(n => n.trim())
+       .filter(n => n.length > 0);
+ 
+     const profile = {
+-      protectingWho,
++      protectingWho: kidsNames,
+       protectingNames: kidNames,
+-      userName,
++      userName: userName || 'User',
+       userRole,
+-      exName,
+-      fileStamp: fileStamp.toUpperCase(),
+-      state: selectedState,
+-      legalCode: STATE_LEGAL_CODES[selectedState] || "8.05",
+-      pickupLocation,
+-      mainIssue: "custody", // Can expand this
++      exName: exName || 'Ex',
++      fileStamp: fileStamp.toUpperCase() || 'AR',
++      state: selectedState || 'Mississippi',
++      legalCode: STATE_LEGAL_CODES[selectedState] || "MS Code § 93-5-24",
++      pickupLocation: pickupLocation || 'Pickup location',
++      mainIssue: "custody",
+       setupComplete: true,
+     };
+ 
+@@ -104,6 +94,7 @@ export default function GoalsScreen() {
+     await AsyncStorage.setItem('user_goals', goals);
+     await AsyncStorage.setItem('onboarding_complete', 'true');
+     
++    setLoading(false);
+     router.replace('/');
+   };
+ 
+@@ -113,14 +104,14 @@ export default function GoalsScreen() {
+         return (
+           <View style={styles.stepContainer}>
+             <Ionicons name="people" size={64} color="#DC143C" />
+-            <Text style={styles.question}>Who are you protecting?</Text>
+-            <Text style={styles.hint}>Your kids' names, or just "myself"</Text>
++            <Text style={styles.question}>Kids names?</Text>
++            <Text style={styles.hint}>Comma separated: KG, Alex, William</Text>
+             <TextInput
+               style={styles.input}
+-              placeholder="Ava and Jax"
++              placeholder="KG, William"
+               placeholderTextColor="#666"
+-              value={protectingWho}
+-              onChangeText={setProtectingWho}
++              value={kidsNames}
++              onChangeText={setKidsNames}
+               autoFocus
+               returnKeyType="next"
+               onSubmitEditing={handleNext}
+@@ -132,21 +123,22 @@ export default function GoalsScreen() {
+         return (
+           <View style={styles.stepContainer}>
+             <Ionicons name="person" size={64} color="#DC143C" />
+-            <Text style={styles.question}>What should I call you?</Text>
++            <Text style={styles.question}>Your name?</Text>
+             <TextInput
+               style={styles.input}
+-              placeholder="Mike"
++              placeholder="Scott"
+               placeholderTextColor="#666"
+               value={userName}
+               onChangeText={setUserName}
+               autoFocus
+               returnKeyType="next"
++              onSubmitEditing={handleNext}
+             />
+-            <Text style={styles.question} style={[styles.question, { marginTop: 24 }]}>
++            <Text style={[styles.question, { marginTop: 24, fontSize: 20 }]}>
+               You are their...
+             </Text>
+             <View style={styles.roleButtons}>
+-              {['Dad', 'Mom', 'Guardian'].map(role => (
++              {['Mom', 'Dad', 'Guardian', 'Other'].map(role => (
+                 <TouchableOpacity
+                   key={role}
+                   style={[styles.roleButton, userRole === role && styles.roleButtonActive]}
+@@ -165,10 +157,10 @@ export default function GoalsScreen() {
+         return (
+           <View style={styles.stepContainer}>
+             <Ionicons name="person-remove" size={64} color="#DC143C" />
+-            <Text style={styles.question}>Who's the other parent?</Text>
++            <Text style={styles.question}>Other parent&apos;s name?</Text>
+             <TextInput
+               style={styles.input}
+-              placeholder="Lauren"
++              placeholder="Emily"
+               placeholderTextColor="#666"
+               value={exName}
+               onChangeText={setExName}
+@@ -183,7 +175,7 @@ export default function GoalsScreen() {
+         return (
+           <ScrollView style={styles.stepContainer} contentContainerStyle={styles.scrollContent}>
+             <Ionicons name="map" size={64} color="#DC143C" />
+-            <Text style={styles.question}>What state?</Text>
++            <Text style={styles.question}>State?</Text>
+             <Text style={styles.hint}>Legal codes auto-adapt</Text>
+             <View style={styles.stateGrid}>
+               {US_STATES.map(state => (
+@@ -208,11 +200,11 @@ export default function GoalsScreen() {
+         return (
+           <View style={styles.stepContainer}>
+             <Ionicons name="location" size={64} color="#DC143C" />
+-            <Text style={styles.question}>Where do you pick up?</Text>
+-            <Text style={styles.hint}>Target, Wendy's, Courthouse, etc.</Text>
++            <Text style={styles.question}>Pickup location?</Text>
++            <Text style={styles.hint}>Target, Wendy&apos;s, Courthouse, etc.</Text>
+             <TextInput
+               style={styles.input}
+-              placeholder="Target parking lot"
++              placeholder="Chili's"
+               placeholderTextColor="#666"
+               value={pickupLocation}
+               onChangeText={setPickupLocation}
+@@ -227,11 +219,11 @@ export default function GoalsScreen() {
+         return (
+           <View style={styles.stepContainer}>
+             <Ionicons name="pricetag" size={64} color="#DC143C" />
+-            <Text style={styles.question}>Your file stamp?</Text>
+-            <Text style={styles.hint}>MB-001, SJ-001, CJ-001, etc.</Text>
++            <Text style={styles.question}>File stamp?</Text>
++            <Text style={styles.hint}>SB, MB, AR, etc.</Text>
+             <TextInput
+               style={styles.input}
+-              placeholder="MB"
++              placeholder="SB"
+               placeholderTextColor="#666"
+               value={fileStamp}
+               onChangeText={(text) => setFileStamp(text.toUpperCase())}
+@@ -251,11 +243,11 @@ export default function GoalsScreen() {
+         return (
+           <View style={styles.stepContainer}>
+             <Ionicons name="flag" size={64} color="#DC143C" />
+-            <Text style={styles.question}>Your goals. Three things.</Text>
+-            <Text style={styles.hint}>Keep the kids. End it fast. Stay sober.</Text>
++            <Text style={styles.question}>Your goals?</Text>
++            <Text style={styles.hint}>Keep kids. Stay sober. End it fast.</Text>
+             <TextInput
+               style={[styles.input, styles.multilineInput]}
+-              placeholder="Keep Ava and Jax.&#10;Sell the house.&#10;End it fast."
++              placeholder="Keep KG and William.&#10;Stay sober.&#10;End it fast."
+               placeholderTextColor="#666"
+               value={goals}
+               onChangeText={setGoals}
+@@ -284,14 +276,24 @@ export default function GoalsScreen() {
+ 
+       {renderStep()}
+ 
+-      <TouchableOpacity
+-        style={[styles.nextButton, loading && styles.nextButtonDisabled]}
+-        onPress={handleNext}
+-      >
+-        <Text style={styles.nextButtonText}>
+-          {step === 7 ? "Let's Go" : 'Next'}
+-        </Text>
+-      </TouchableOpacity>
++      <View style={styles.buttonContainer}>
++        <TouchableOpacity
++          style={styles.nextButton}
++          onPress={handleNext}
++          disabled={loading}
++        >
++          <Text style={styles.nextButtonText}>
++            {step === 7 ? "Let's Go" : 'Next'}
++          </Text>
++        </TouchableOpacity>
++
++        <TouchableOpacity
++          style={styles.skipButton}
++          onPress={handleSkip}
++        >
++          <Text style={styles.skipButtonText}>Skip onboarding</Text>
++        </TouchableOpacity>
++      </View>
+     </KeyboardAvoidingView>
+   );
+ }
+@@ -356,8 +358,10 @@ const styles = StyleSheet.create({
+   },
+   roleButtons: {
+     flexDirection: 'row',
++    flexWrap: 'wrap',
+     gap: 12,
+     marginTop: 16,
++    justifyContent: 'center',
+   },
+   roleButton: {
+     backgroundColor: '#1A1A1A',
+@@ -418,20 +422,29 @@ const styles = StyleSheet.create({
+     marginTop: 12,
+     fontWeight: '600',
+   },
++  buttonContainer: {
++    paddingHorizontal: 24,
++    paddingBottom: 40,
++  },
+   nextButton: {
+     backgroundColor: '#DC143C',
+-    marginHorizontal: 24,
+-    marginBottom: 40,
+     paddingVertical: 18,
+     borderRadius: 12,
+     alignItems: 'center',
+-  },
+-  nextButtonDisabled: {
+-    opacity: 0.5,
++    marginBottom: 12,
+   },
+   nextButtonText: {
+     color: '#FFFFFF',
+     fontSize: 18,
+     fontWeight: '700',
+   },
++  skipButton: {
++    paddingVertical: 12,
++    alignItems: 'center',
++  },
++  skipButtonText: {
++    color: '#888888',
++    fontSize: 14,
++    textDecorationLine: 'underline',
++  },
+ });
+diff --git a/frontend/app/index.tsx b/frontend/app/index.tsx
+index 2641e3c..7f120e9 100644
+--- a/frontend/app/index.tsx
++++ b/frontend/app/index.tsx
+@@ -7,6 +7,21 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
+ export default function HomeScreen() {
+   const router = useRouter();
+ 
++  // Reset onboarding state for testing
++  const resetOnboarding = async () => {
++    try {
++      await AsyncStorage.multiRemove([
++        'onboarding_complete',
++        'onboarding_skipped',
++        'user_profile',
++        'user_goals'
++      ]);
++      router.replace('/onboarding');
++    } catch (error) {
++      console.log('Error resetting onboarding:', error);
++    }
++  };
++
+   // Check if onboarding is complete
+   React.useEffect(() => {
+     const checkOnboarding = async () => {
+diff --git a/frontend/app/settings.tsx b/frontend/app/settings.tsx
+index 1a808c6..e54afcb 100644
+--- a/frontend/app/settings.tsx
++++ b/frontend/app/settings.tsx
+@@ -11,6 +11,7 @@ import {
+ } from 'react-native';
+ import { Ionicons } from '@expo/vector-icons';
+ import { useRouter } from 'expo-router';
++import AsyncStorage from '@react-native-async-storage/async-storage';
+ 
+ export default function SettingsScreen() {
+   const router = useRouter();
+@@ -41,6 +42,34 @@ export default function SettingsScreen() {
+     );
+   };
+ 
++  const handleResetOnboarding = () => {
++    Alert.alert(
++      'Reset Onboarding',
++      'This will reset the onboarding flow and take you back to the setup process.',
++      [
++        { text: 'Cancel', style: 'cancel' },
++        {
++          text: 'Reset',
++          style: 'destructive',
++          onPress: async () => {
++            try {
++              await AsyncStorage.multiRemove([
++                'onboarding_complete',
++                'onboarding_skipped',
++                'user_profile',
++                'user_goals'
++              ]);
++              router.replace('/onboarding');
++            } catch (error) {
++              console.log('Error resetting onboarding:', error);
++              Alert.alert('Error', 'Failed to reset onboarding');
++            }
++          },
++        },
++      ]
++    );
++  };
++
+   return (
+     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+       {/* User Info */}
+@@ -191,6 +220,11 @@ export default function SettingsScreen() {
+           <Text style={styles.primaryButtonText}>SAVE SETTINGS</Text>
+         </TouchableOpacity>
+ 
++        <TouchableOpacity style={styles.warningButton} onPress={handleResetOnboarding}>
++          <Ionicons name="refresh" size={20} color="#FF9500" />
++          <Text style={styles.warningButtonText}>RESET ONBOARDING</Text>
++        </TouchableOpacity>
++
+         <TouchableOpacity style={styles.dangerButton} onPress={handleClearVault}>
+           <Ionicons name="trash" size={20} color="#FF4444" />
+           <Text style={styles.dangerButtonText}>CLEAR EVIDENCE VAULT</Text>
+@@ -199,8 +233,8 @@ export default function SettingsScreen() {
+ 
+       {/* Footer */}
+       <View style={styles.footer}>
+-        <Text style={styles.footerText}>Ara's Law - Evidence Vault</Text>
+-        <Text style={styles.footerSubtext}>"Receipts in. Proof out."</Text>
++        <Text style={styles.footerText}>Ara&apos;s Law - Evidence Vault</Text>
++        <Text style={styles.footerSubtext}>&quot;Receipts in. Proof out.&quot;</Text>
+       </View>
+     </ScrollView>
+   );
+@@ -302,6 +336,23 @@ const styles = StyleSheet.create({
+     fontSize: 16,
+     fontWeight: '700',
+   },
++  warningButton: {
++    backgroundColor: '#1A1A1A',
++    borderWidth: 1,
++    borderColor: '#FF9500',
++    flexDirection: 'row',
++    alignItems: 'center',
++    justifyContent: 'center',
++    paddingVertical: 16,
++    borderRadius: 12,
++    marginTop: 12,
++    gap: 8,
++  },
++  warningButtonText: {
++    color: '#FF9500',
++    fontSize: 14,
++    fontWeight: '600',
++  },
+   dangerButton: {
+     backgroundColor: '#1A1A1A',
+     borderWidth: 1,
 diff --git a/model.patch b/model.patch
-index 45d4caf..e69de29 100644
+index df6f614..42013dc 100644
 --- a/model.patch
 +++ b/model.patch
-@@ -1,13 +0,0 @@
--diff --git a/frontend/app/_layout.tsx b/frontend/app/_layout.tsx
--index 8229263..ee409e8 100644
----- a/frontend/app/_layout.tsx
--+++ b/frontend/app/_layout.tsx
--@@ -22,6 +22,8 @@ export default function RootLayout() {
--         <Stack.Screen name="index" options={{ headerShown: false }} />
--         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
--         <Stack.Screen name="goals" options={{ headerShown: false }} />
--+        <Stack.Screen name="voice-shortcuts" options={{ title: 'Voice Commands' }} />
--+        <Stack.Screen name="lawyer-ready" options={{ title: 'Lawyer Ready' }} />
--         <Stack.Screen name="capture" options={{ title: 'Capture Evidence' }} />
--         <Stack.Screen name="vault" options={{ title: 'Evidence Vault' }} />
--         <Stack.Screen name="export" options={{ title: 'Export Binder' }} />
+@@ -1,18 +0,0 @@
+-diff --git a/model.patch b/model.patch
+-index 45d4caf..e69de29 100644
+---- a/model.patch
+-+++ b/model.patch
+-@@ -1,13 +0,0 @@
+--diff --git a/frontend/app/_layout.tsx b/frontend/app/_layout.tsx
+--index 8229263..ee409e8 100644
+----- a/frontend/app/_layout.tsx
+--+++ b/frontend/app/_layout.tsx
+--@@ -22,6 +22,8 @@ export default function RootLayout() {
+--         <Stack.Screen name="index" options={{ headerShown: false }} />
+--         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+--         <Stack.Screen name="goals" options={{ headerShown: false }} />
+--+        <Stack.Screen name="voice-shortcuts" options={{ title: 'Voice Commands' }} />
+--+        <Stack.Screen name="lawyer-ready" options={{ title: 'Lawyer Ready' }} />
+--         <Stack.Screen name="capture" options={{ title: 'Capture Evidence' }} />
+--         <Stack.Screen name="vault" options={{ title: 'Evidence Vault' }} />
+--         <Stack.Screen name="export" options={{ title: 'Export Binder' }} />
