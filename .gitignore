@@ -79,3 +79,5 @@ agenthub/agents/youtube/db
 # Mobile development
 android-sdk/ evidence_raw/evidence.zip
 evidence_raw/evidence.zip
+frontend.zip
+project.zip
