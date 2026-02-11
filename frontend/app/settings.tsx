@@ -233,8 +233,8 @@ export default function SettingsScreen() {
 
       {/* Footer */}
       <View style={styles.footer}>
-        <Text style={styles.footerText}>Ara's Law - Evidence Vault</Text>
-        <Text style={styles.footerSubtext}>"Receipts in. Proof out."</Text>
+        <Text style={styles.footerText}>Ara&apos;s Law - Evidence Vault</Text>
+        <Text style={styles.footerSubtext}>&quot;Receipts in. Proof out.&quot;</Text>
       </View>
     </ScrollView>
   );
