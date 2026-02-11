@@ -422,20 +422,29 @@ const styles = StyleSheet.create({
     marginTop: 12,
     fontWeight: '600',
   },
+  buttonContainer: {
+    paddingHorizontal: 24,
+    paddingBottom: 40,
+  },
   nextButton: {
     backgroundColor: '#DC143C',
-    marginHorizontal: 24,
-    marginBottom: 40,
     paddingVertical: 18,
     borderRadius: 12,
     alignItems: 'center',
-  },
-  nextButtonDisabled: {
-    opacity: 0.5,
+    marginBottom: 12,
   },
   nextButtonText: {
     color: '#FFFFFF',
     fontSize: 18,
     fontWeight: '700',
+  },
+  skipButton: {
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  skipButtonText: {
+    color: '#888888',
+    fontSize: 14,
+    textDecorationLine: 'underline',
   },
 });
