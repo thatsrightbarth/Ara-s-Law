@@ -157,7 +157,7 @@ export default function GoalsScreen() {
         return (
           <View style={styles.stepContainer}>
             <Ionicons name="person-remove" size={64} color="#DC143C" />
-            <Text style={styles.question}>Other parent's name?</Text>
+            <Text style={styles.question}>Other parent&apos;s name?</Text>
             <TextInput
               style={styles.input}
               placeholder="Emily"
