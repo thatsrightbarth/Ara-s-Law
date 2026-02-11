@@ -7,6 +7,21 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 export default function HomeScreen() {
   const router = useRouter();
 
+  // Reset onboarding state for testing
+  const resetOnboarding = async () => {
+    try {
+      await AsyncStorage.multiRemove([
+        'onboarding_complete',
+        'onboarding_skipped',
+        'user_profile',
+        'user_goals'
+      ]);
+      router.replace('/onboarding');
+    } catch (error) {
+      console.log('Error resetting onboarding:', error);
+    }
+  };
+
   // Check if onboarding is complete
   React.useEffect(() => {
     const checkOnboarding = async () => {
