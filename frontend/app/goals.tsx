@@ -201,7 +201,7 @@ export default function GoalsScreen() {
           <View style={styles.stepContainer}>
             <Ionicons name="location" size={64} color="#DC143C" />
             <Text style={styles.question}>Pickup location?</Text>
-            <Text style={styles.hint}>Target, Wendy's, Courthouse, etc.</Text>
+            <Text style={styles.hint}>Target, Wendy&apos;s, Courthouse, etc.</Text>
             <TextInput
               style={styles.input}
               placeholder="Chili's"
