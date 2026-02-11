@@ -31,6 +31,7 @@ from truth_engine import (
     ChristLayerEngine,
     YanaSpeakEngine
 )
+from auto_tag_engine import AutoTagEngine
 
 load_dotenv()
 
