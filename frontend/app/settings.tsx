@@ -42,6 +42,34 @@ export default function SettingsScreen() {
     );
   };
 
+  const handleResetOnboarding = () => {
+    Alert.alert(
+      'Reset Onboarding',
+      'This will reset the onboarding flow and take you back to the setup process.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reset',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await AsyncStorage.multiRemove([
+                'onboarding_complete',
+                'onboarding_skipped',
+                'user_profile',
+                'user_goals'
+              ]);
+              router.replace('/onboarding');
+            } catch (error) {
+              console.log('Error resetting onboarding:', error);
+              Alert.alert('Error', 'Failed to reset onboarding');
+            }
+          },
+        },
+      ]
+    );
+  };
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* User Info */}
