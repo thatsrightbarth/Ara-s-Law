@@ -220,6 +220,11 @@ export default function SettingsScreen() {
           <Text style={styles.primaryButtonText}>SAVE SETTINGS</Text>
         </TouchableOpacity>
 
+        <TouchableOpacity style={styles.warningButton} onPress={handleResetOnboarding}>
+          <Ionicons name="refresh" size={20} color="#FF9500" />
+          <Text style={styles.warningButtonText}>RESET ONBOARDING</Text>
+        </TouchableOpacity>
+
         <TouchableOpacity style={styles.dangerButton} onPress={handleClearVault}>
           <Ionicons name="trash" size={20} color="#FF4444" />
           <Text style={styles.dangerButtonText}>CLEAR EVIDENCE VAULT</Text>
