@@ -104,14 +104,14 @@ export default function GoalsScreen() {
         return (
           <View style={styles.stepContainer}>
             <Ionicons name="people" size={64} color="#DC143C" />
-            <Text style={styles.question}>Who are you protecting?</Text>
-            <Text style={styles.hint}>Your kids' names, or just "myself"</Text>
+            <Text style={styles.question}>Kids names?</Text>
+            <Text style={styles.hint}>Comma separated: KG, Alex, William</Text>
             <TextInput
               style={styles.input}
-              placeholder="Ava and Jax"
+              placeholder="KG, William"
               placeholderTextColor="#666"
-              value={protectingWho}
-              onChangeText={setProtectingWho}
+              value={kidsNames}
+              onChangeText={setKidsNames}
               autoFocus
               returnKeyType="next"
               onSubmitEditing={handleNext}
@@ -123,21 +123,22 @@ export default function GoalsScreen() {
         return (
           <View style={styles.stepContainer}>
             <Ionicons name="person" size={64} color="#DC143C" />
-            <Text style={styles.question}>What should I call you?</Text>
+            <Text style={styles.question}>Your name?</Text>
             <TextInput
               style={styles.input}
-              placeholder="Mike"
+              placeholder="Scott"
               placeholderTextColor="#666"
               value={userName}
               onChangeText={setUserName}
               autoFocus
               returnKeyType="next"
+              onSubmitEditing={handleNext}
             />
-            <Text style={styles.question} style={[styles.question, { marginTop: 24 }]}>
+            <Text style={[styles.question, { marginTop: 24, fontSize: 20 }]}>
               You are their...
             </Text>
             <View style={styles.roleButtons}>
-              {['Dad', 'Mom', 'Guardian'].map(role => (
+              {['Mom', 'Dad', 'Guardian', 'Other'].map(role => (
                 <TouchableOpacity
                   key={role}
                   style={[styles.roleButton, userRole === role && styles.roleButtonActive]}
@@ -156,10 +157,10 @@ export default function GoalsScreen() {
         return (
           <View style={styles.stepContainer}>
             <Ionicons name="person-remove" size={64} color="#DC143C" />
-            <Text style={styles.question}>Who's the other parent?</Text>
+            <Text style={styles.question}>Other parent's name?</Text>
             <TextInput
               style={styles.input}
-              placeholder="Lauren"
+              placeholder="Emily"
               placeholderTextColor="#666"
               value={exName}
               onChangeText={setExName}
@@ -174,7 +175,7 @@ export default function GoalsScreen() {
         return (
           <ScrollView style={styles.stepContainer} contentContainerStyle={styles.scrollContent}>
             <Ionicons name="map" size={64} color="#DC143C" />
-            <Text style={styles.question}>What state?</Text>
+            <Text style={styles.question}>State?</Text>
             <Text style={styles.hint}>Legal codes auto-adapt</Text>
             <View style={styles.stateGrid}>
               {US_STATES.map(state => (
@@ -199,11 +200,11 @@ export default function GoalsScreen() {
         return (
           <View style={styles.stepContainer}>
             <Ionicons name="location" size={64} color="#DC143C" />
-            <Text style={styles.question}>Where do you pick up?</Text>
+            <Text style={styles.question}>Pickup location?</Text>
             <Text style={styles.hint}>Target, Wendy's, Courthouse, etc.</Text>
             <TextInput
               style={styles.input}
-              placeholder="Target parking lot"
+              placeholder="Chili's"
               placeholderTextColor="#666"
               value={pickupLocation}
               onChangeText={setPickupLocation}
@@ -218,11 +219,11 @@ export default function GoalsScreen() {
         return (
           <View style={styles.stepContainer}>
             <Ionicons name="pricetag" size={64} color="#DC143C" />
-            <Text style={styles.question}>Your file stamp?</Text>
-            <Text style={styles.hint}>MB-001, SJ-001, CJ-001, etc.</Text>
+            <Text style={styles.question}>File stamp?</Text>
+            <Text style={styles.hint}>SB, MB, AR, etc.</Text>
             <TextInput
               style={styles.input}
-              placeholder="MB"
+              placeholder="SB"
               placeholderTextColor="#666"
               value={fileStamp}
               onChangeText={(text) => setFileStamp(text.toUpperCase())}
@@ -242,11 +243,11 @@ export default function GoalsScreen() {
         return (
           <View style={styles.stepContainer}>
             <Ionicons name="flag" size={64} color="#DC143C" />
-            <Text style={styles.question}>Your goals. Three things.</Text>
-            <Text style={styles.hint}>Keep the kids. End it fast. Stay sober.</Text>
+            <Text style={styles.question}>Your goals?</Text>
+            <Text style={styles.hint}>Keep kids. Stay sober. End it fast.</Text>
             <TextInput
               style={[styles.input, styles.multilineInput]}
-              placeholder="Keep Ava and Jax.&#10;Sell the house.&#10;End it fast."
+              placeholder="Keep KG and William.&#10;Stay sober.&#10;End it fast."
               placeholderTextColor="#666"
               value={goals}
               onChangeText={setGoals}
