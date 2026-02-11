@@ -276,14 +276,24 @@ export default function GoalsScreen() {
 
       {renderStep()}
 
-      <TouchableOpacity
-        style={[styles.nextButton, loading && styles.nextButtonDisabled]}
-        onPress={handleNext}
-      >
-        <Text style={styles.nextButtonText}>
-          {step === 7 ? "Let's Go" : 'Next'}
-        </Text>
-      </TouchableOpacity>
+      <View style={styles.buttonContainer}>
+        <TouchableOpacity
+          style={styles.nextButton}
+          onPress={handleNext}
+          disabled={loading}
+        >
+          <Text style={styles.nextButtonText}>
+            {step === 7 ? "Let's Go" : 'Next'}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.skipButton}
+          onPress={handleSkip}
+        >
+          <Text style={styles.skipButtonText}>Skip onboarding</Text>
+        </TouchableOpacity>
+      </View>
     </KeyboardAvoidingView>
   );
 }
