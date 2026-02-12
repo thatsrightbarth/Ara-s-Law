@@ -236,11 +236,52 @@ export default function EvidenceDetailScreen() {
         <Text style={styles.typeText}>{evidence.type.toUpperCase()}</Text>
       </View>
 
-      {/* Description */}
+      {/* Description / Quote for transcripts */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>DESCRIPTION</Text>
-        <Text style={styles.description}>{evidence.description}</Text>
+        <Text style={styles.sectionTitle}>
+          {isTranscript ? 'QUOTE' : 'DESCRIPTION'}
+        </Text>
+        {isTranscript ? (
+          <Text style={styles.quoteText}>"{evidence.description}"</Text>
+        ) : (
+          <Text style={styles.description}>{evidence.description}</Text>
+        )}
       </View>
+
+      {/* User Note - bottom-left gray tag */}
+      {evidence.user_note && (
+        <View style={styles.section}>
+          <View style={styles.noteHeader}>
+            <View style={styles.noteTag}>
+              <Text style={styles.noteTagText}>Note</Text>
+            </View>
+            {evidence.note_timestamp && (
+              <Text style={styles.noteTimestamp}>
+                {new Date(evidence.note_timestamp).toLocaleString()}
+              </Text>
+            )}
+          </View>
+          <Text style={styles.noteText}>{evidence.user_note}</Text>
+        </View>
+      )}
+
+      {/* Transcript Source Info */}
+      {isTranscript && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>SOURCE</Text>
+          <View style={styles.transcriptSourceCard}>
+            <Ionicons name="document-text" size={24} color="#D4AF37" />
+            <View style={styles.transcriptSourceInfo}>
+              <Text style={styles.transcriptSourceFile}>
+                {evidence.source_filename || 'Unknown file'}
+              </Text>
+              <Text style={styles.transcriptSourceMeta}>
+                Page {evidence.page_number} • {evidence.person_name} • {evidence.hearing_date}
+              </Text>
+            </View>
+          </View>
+        </View>
+      )}
 
       {/* Tags */}
       <View style={styles.section}>
