@@ -614,6 +614,282 @@ async def export_pdf(export_request: ExportRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# =============================================================================
+# BINDER EXPORT - Court-Ready PDF with Full Legal Formatting
+# =============================================================================
+
+class BinderExportRequest(BaseModel):
+    evidence_ids: Optional[List[str]] = None
+    tags: Optional[List[str]] = None
+
+@app.post("/api/export/binder")
+async def export_binder(request: BinderExportRequest):
+    """Generate court-ready evidence binder PDF
+    
+    Format per page:
+    - Title: "Ara's Law – Burton v Burton – Evidence Binder"
+    - Each evidence on its own page
+    - Bates number stamp
+    - ALR badge (if applicable)
+    - Claim/quote text
+    - User's note
+    - Rebuttal analysis (if available)
+    - Verified signature: "Scott Burton, Pro Se Respondent – Verified [Date]"
+    - Perjury declaration
+    - Timestamp
+    - Chain of custody note
+    """
+    try:
+        query = {}
+        if request.evidence_ids:
+            query["_id"] = {"$in": [ObjectId(id) for id in request.evidence_ids]}
+        if request.tags:
+            query["tags"] = {"$in": request.tags}
+        
+        cursor = evidence_collection.find(query).sort("sequence", 1)
+        items = await cursor.to_list(length=None)
+        
+        if not items:
+            raise HTTPException(status_code=404, detail="No evidence found for binder export")
+        
+        pdf_path = f"/tmp/Aras_Law_Burton_v_Burton_Evidence_Binder_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+        c = canvas.Canvas(pdf_path, pagesize=letter)
+        width, height = letter
+        
+        # ===== TITLE PAGE =====
+        # Header bar
+        c.setFillColor(HexColor("#DC143C"))
+        c.rect(0, height - 100, width, 100, fill=True, stroke=False)
+        
+        # Title
+        c.setFillColor(HexColor("#FFFFFF"))
+        c.setFont("Helvetica-Bold", 28)
+        c.drawCentredString(width / 2, height - 50, "Ara's Law")
+        c.setFont("Helvetica-Bold", 18)
+        c.drawCentredString(width / 2, height - 75, "Burton v Burton – Evidence Binder")
+        
+        # Document info
+        c.setFillColor(HexColor("#000000"))
+        c.setFont("Helvetica", 12)
+        y_pos = height - 140
+        
+        c.drawString(50, y_pos, f"Generated: {datetime.now().strftime('%B %d, %Y at %I:%M %p')}")
+        y_pos -= 20
+        c.drawString(50, y_pos, f"Total Evidence Items: {len(items)}")
+        y_pos -= 20
+        
+        if request.tags:
+            c.drawString(50, y_pos, f"Filtered by Tags: {', '.join(request.tags)}")
+            y_pos -= 20
+        
+        # Table of contents
+        y_pos -= 30
+        c.setFont("Helvetica-Bold", 14)
+        c.drawString(50, y_pos, "TABLE OF CONTENTS")
+        y_pos -= 25
+        c.setFont("Helvetica", 11)
+        
+        for idx, item in enumerate(items[:30]):  # Limit TOC to 30 items
+            bates = item.get('bates_number', f'Item {idx + 1}')
+            desc = item.get('description', '')[:50] + ('...' if len(item.get('description', '')) > 50 else '')
+            c.drawString(60, y_pos, f"{idx + 2}. {bates} – {desc}")
+            y_pos -= 15
+            if y_pos < 100:
+                break
+        
+        # Footer on title page
+        c.setFont("Helvetica", 9)
+        c.setFillColor(HexColor("#666666"))
+        c.drawCentredString(width / 2, 50, "CONFIDENTIAL – FOR COURT USE ONLY")
+        c.drawCentredString(width / 2, 35, "Prepared by YANAspeak Evidence Management System")
+        
+        c.showPage()
+        
+        # ===== EVIDENCE PAGES =====
+        for idx, item in enumerate(items):
+            page_num = idx + 2  # Page 1 is title page
+            file_data = item.get("file_data", "")
+            
+            # Decrypt if needed
+            if item.get("encrypted") and file_data.startswith("encrypted:"):
+                encrypted_part = file_data[10:]
+                file_data = decrypt_data(encrypted_part)
+            
+            # === TOP SECTION: Bates Stamp & ALR Badge ===
+            # Red header bar with Bates number
+            c.setFillColor(HexColor("#DC143C"))
+            c.rect(0, height - 60, width, 60, fill=True, stroke=False)
+            
+            # Bates number (left)
+            c.setFillColor(HexColor("#FFFFFF"))
+            c.setFont("Helvetica-Bold", 20)
+            c.drawString(50, height - 40, item.get('bates_number', 'SB-XXXX'))
+            
+            # Page number (right)
+            c.setFont("Helvetica", 12)
+            c.drawRightString(width - 50, height - 35, f"Binder Page {page_num}")
+            
+            # Date under bates
+            c.setFont("Helvetica", 10)
+            timestamp = item.get('timestamp', '')
+            date_str = timestamp[:10] if timestamp else datetime.now().strftime('%Y-%m-%d')
+            c.drawString(50, height - 55, date_str)
+            
+            # ALR Badge (if applicable)
+            if item.get('badge') == 'ALR':
+                c.setFillColor(HexColor("#D4AF37"))
+                c.roundRect(width - 100, height - 55, 45, 20, 5, fill=True, stroke=False)
+                c.setFillColor(HexColor("#000000"))
+                c.setFont("Helvetica-Bold", 10)
+                c.drawCentredString(width - 77.5, height - 50, "ALR")
+            
+            y_pos = height - 90
+            
+            # === EVIDENCE TYPE & SOURCE ===
+            c.setFillColor(HexColor("#666666"))
+            c.setFont("Helvetica", 10)
+            ev_type = item.get('type', 'document').replace('-', ' ').title()
+            source = item.get('source_filename', item.get('metadata', {}).get('source', ''))
+            c.drawString(50, y_pos, f"Evidence Type: {ev_type}")
+            if source:
+                c.drawString(250, y_pos, f"Source: {source}")
+            y_pos -= 25
+            
+            # === CLAIM/QUOTE (The testimony or claim) ===
+            c.setFillColor(HexColor("#000000"))
+            c.setFont("Helvetica-Bold", 12)
+            c.drawString(50, y_pos, "CLAIM / TESTIMONY:")
+            y_pos -= 18
+            
+            # Quote box
+            c.setFillColor(HexColor("#F5F5F5"))
+            quote_text = item.get('description', 'No description provided')
+            
+            # Calculate quote box height
+            words = quote_text.split()
+            lines = []
+            current_line = ""
+            for word in words:
+                if len(current_line + word) < 80:
+                    current_line += word + " "
+                else:
+                    lines.append(current_line.strip())
+                    current_line = word + " "
+            if current_line:
+                lines.append(current_line.strip())
+            
+            box_height = max(40, len(lines[:8]) * 15 + 20)
+            c.rect(45, y_pos - box_height, width - 90, box_height, fill=True, stroke=False)
+            
+            # Draw quote text
+            c.setFillColor(HexColor("#000000"))
+            c.setFont("Helvetica-Oblique", 11)
+            text_y = y_pos - 15
+            for line in lines[:8]:
+                c.drawString(55, text_y, f'"{line}"' if lines.index(line) == 0 else line)
+                text_y -= 15
+            if len(lines) > 8:
+                c.drawString(55, text_y, "[...]")
+            
+            y_pos -= box_height + 20
+            
+            # === USER'S NOTE ===
+            user_note = item.get('user_note', '')
+            if user_note:
+                c.setFillColor(HexColor("#000000"))
+                c.setFont("Helvetica-Bold", 12)
+                c.drawString(50, y_pos, "MY NOTE (Why this matters):")
+                y_pos -= 18
+                
+                c.setFillColor(HexColor("#DC143C"))
+                c.setFont("Helvetica", 11)
+                
+                # Wrap note text
+                note_words = user_note.split()
+                note_lines = []
+                current_line = ""
+                for word in note_words:
+                    if len(current_line + word) < 85:
+                        current_line += word + " "
+                    else:
+                        note_lines.append(current_line.strip())
+                        current_line = word + " "
+                if current_line:
+                    note_lines.append(current_line.strip())
+                
+                for line in note_lines[:4]:
+                    c.drawString(50, y_pos, line)
+                    y_pos -= 15
+                
+                y_pos -= 10
+            
+            # === TAGS ===
+            tags = item.get('tags', [])
+            if tags:
+                c.setFillColor(HexColor("#666666"))
+                c.setFont("Helvetica", 10)
+                c.drawString(50, y_pos, f"Tags: {', '.join(tags[:10])}")
+                y_pos -= 25
+            
+            # === CHAIN OF CUSTODY ===
+            chain = item.get('chain_of_custody', [])
+            if chain:
+                c.setFillColor(HexColor("#333333"))
+                c.setFont("Helvetica-Bold", 10)
+                c.drawString(50, y_pos, "CHAIN OF CUSTODY:")
+                y_pos -= 15
+                c.setFont("Helvetica", 9)
+                first_entry = chain[0] if chain else {}
+                c.drawString(50, y_pos, f"Captured: {first_entry.get('timestamp', 'Unknown')[:19]}")
+                y_pos -= 12
+                c.drawString(50, y_pos, f"Device: {first_entry.get('device_id', 'Unknown')} | Hash: {first_entry.get('file_hash', 'N/A')}")
+                y_pos -= 20
+            
+            # === BOTTOM SECTION: Legal Declarations ===
+            # Draw separator line
+            c.setStrokeColor(HexColor("#CCCCCC"))
+            c.line(50, 140, width - 50, 140)
+            
+            # Perjury Declaration
+            c.setFillColor(HexColor("#000000"))
+            c.setFont("Helvetica", 9)
+            c.drawString(50, 125, "DECLARATION UNDER PENALTY OF PERJURY:")
+            c.setFont("Helvetica", 8)
+            c.drawString(50, 112, "I declare under penalty of perjury under the laws of the State of Louisiana that the foregoing is true and correct.")
+            
+            # Verified Signature
+            c.setFont("Helvetica-Bold", 10)
+            verify_date = datetime.now().strftime('%B %d, %Y')
+            c.drawString(50, 90, f"Scott Burton, Pro Se Respondent – Verified {verify_date}")
+            
+            # Timestamp
+            c.setFillColor(HexColor("#666666"))
+            c.setFont("Helvetica", 8)
+            c.drawString(50, 75, f"Document generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S UTC')}")
+            
+            # Bates stamp footer (redundant for legal purposes)
+            c.setFillColor(HexColor("#DC143C"))
+            c.setFont("Helvetica-Bold", 12)
+            c.drawRightString(width - 50, 75, item.get('bates_number', 'SB-XXXX'))
+            
+            # Footer
+            c.setFillColor(HexColor("#999999"))
+            c.setFont("Helvetica", 7)
+            c.drawCentredString(width / 2, 40, f"Ara's Law – Burton v Burton – Evidence Binder | Page {page_num} of {len(items) + 1}")
+            c.drawCentredString(width / 2, 30, "Generated by YANAspeak Evidence Management System | CONFIDENTIAL")
+            
+            c.showPage()
+        
+        c.save()
+        
+        return FileResponse(
+            pdf_path,
+            media_type="application/pdf",
+            filename=f"Aras_Law_Burton_v_Burton_Evidence_Binder_{datetime.now().strftime('%Y%m%d')}.pdf"
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 # FIX 4: CSV Export
 @app.post("/api/export/csv")
 async def export_csv(export_request: ExportRequest):
