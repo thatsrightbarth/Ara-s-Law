@@ -82,12 +82,13 @@ interface Evidence {
   file_data: string;
   location?: { lat: number; lng: number };
   metadata?: any;
-  // Transcript-specific fields
+  // Document-specific fields
   title?: string;
   badge?: string;
   page_number?: number;
   person_name?: string;
   hearing_date?: string;
+  doc_date?: string;
   source_filename?: string;
   user_note?: string;
   note_timestamp?: string;
