@@ -545,4 +545,86 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 20,
   },
+  // ALR Badge styles
+  alrBadge: {
+    backgroundColor: '#D4AF37',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 4,
+  },
+  alrBadgeText: {
+    color: '#000000',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  // Transcript-specific styles
+  transcriptTitleContainer: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#1A1A1A',
+    marginBottom: 16,
+  },
+  transcriptTitle: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+    lineHeight: 22,
+  },
+  quoteText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    lineHeight: 24,
+    fontStyle: 'italic',
+  },
+  // Note styles - gray tag, bottom-left
+  noteHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 8,
+  },
+  noteTag: {
+    backgroundColor: '#666666',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 4,
+  },
+  noteTagText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  noteTimestamp: {
+    color: '#666666',
+    fontSize: 11,
+  },
+  noteText: {
+    color: '#AAAAAA',
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  // Transcript source card
+  transcriptSourceCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1A1A1A',
+    padding: 16,
+    borderRadius: 12,
+    gap: 12,
+    borderLeftWidth: 3,
+    borderLeftColor: '#D4AF37',
+  },
+  transcriptSourceInfo: {
+    flex: 1,
+  },
+  transcriptSourceFile: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  transcriptSourceMeta: {
+    color: '#888888',
+    fontSize: 12,
+    marginTop: 4,
+  },
 });
