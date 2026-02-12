@@ -447,4 +447,35 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
+  // Synopsis styles - Ara's Law
+  synopsisCard: {
+    backgroundColor: '#1A1A1A',
+    borderRadius: 12,
+    padding: 16,
+    borderLeftWidth: 4,
+    borderLeftColor: '#D4AF37',
+  },
+  synopsisHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 8,
+  },
+  synopsisTitle: {
+    color: '#D4AF37',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  synopsisCitation: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontStyle: 'italic',
+    marginBottom: 10,
+    opacity: 0.9,
+  },
+  synopsisRelevance: {
+    color: '#CCCCCC',
+    fontSize: 13,
+    lineHeight: 20,
+  },
 });
