@@ -87,7 +87,7 @@ export default function TranscriptImportScreen() {
       } else {
         // For native, use FileSystem
         base64Data = await FileSystem.readAsStringAsync(asset.uri, {
-          encoding: FileSystem.EncodingType.Base64,
+          encoding: 'base64' as const,
         });
       }
 
