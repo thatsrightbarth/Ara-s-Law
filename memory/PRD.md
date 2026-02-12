@@ -181,9 +181,10 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 - [x] Binder Export with tag filtering (DONE - Feb 12, 2026)
 - [x] Binder Preview Modal (DONE - Feb 12, 2026)
 - [x] Voice Capture - "Hey Ara" (DONE - Feb 12, 2026)
+- [x] Floating Mic Button on Vault (DONE - Feb 12, 2026)
+- [x] Read Aloud - Flat legal tone (DONE - Feb 12, 2026)
 
 ### P1 - High (Next Session)
-- [ ] Read Aloud - Expo Speech, flat legal tone
 - [ ] Therapy Hub - Booking, mood tracking, therapist notes
 
 ### P2 - Medium
