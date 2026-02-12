@@ -347,7 +347,7 @@ export default function VaultScreen() {
           </TouchableOpacity>
           <TouchableOpacity 
             style={[styles.exportButton, exporting && styles.exportButtonDisabled]}
-            onPress={exportBinder}
+            onPress={openPreview}
             disabled={exporting || filteredEvidence.length === 0}
           >
             <Ionicons name="document" size={16} color="#FFFFFF" />
