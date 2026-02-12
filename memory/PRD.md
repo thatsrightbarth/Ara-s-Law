@@ -129,14 +129,14 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 
 ## Backlog (Priority Order)
 
-### P0 - Critical
+### P0 - Critical (COMPLETED)
 - [x] Hearing Transcript Import (DONE)
 - [x] Court Doc Vault (DONE)
-- [ ] Voice upload → transcribe (PocketSphinx) → ALR tag
+- [x] ALR Scan + Rebuttal Engine (DONE)
+- [x] Binder Export with tag filtering (DONE - Feb 12, 2026)
 
 ### P1 - High (Next Session)
-- [ ] ALR Scan Engine - Auto-detect lies, contradictions, red flags
-- [ ] Rebuttal Engine - Cross-check against vault, link evidence
+- [ ] Voice upload → transcribe (PocketSphinx) → ALR tag
 - [ ] Read Aloud - Expo Speech, flat legal tone
 - [ ] Therapy Hub - Booking, mood tracking, therapist notes
 
