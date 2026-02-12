@@ -178,6 +178,8 @@ export default function EvidenceDetailScreen() {
     );
   }
 
+  const isTranscript = evidence.type === 'hearing-transcript';
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* Bates Stamp Header */}
@@ -188,10 +190,23 @@ export default function EvidenceDetailScreen() {
             {new Date(evidence.timestamp).toLocaleString()}
           </Text>
         </View>
+        {/* ALR Badge for transcripts */}
+        {evidence.badge === 'ALR' && (
+          <View style={styles.alrBadge}>
+            <Text style={styles.alrBadgeText}>ALR</Text>
+          </View>
+        )}
       </View>
 
-      {/* Image Preview */}
-      {evidence.file_data && evidence.type !== 'audio' && (
+      {/* Transcript Title */}
+      {isTranscript && evidence.title && (
+        <View style={styles.transcriptTitleContainer}>
+          <Text style={styles.transcriptTitle}>{evidence.title}</Text>
+        </View>
+      )}
+
+      {/* Image Preview - skip for transcripts */}
+      {evidence.file_data && evidence.type !== 'audio' && !isTranscript && (
         <View style={styles.imageContainer}>
           <Image
             source={{ uri: evidence.file_data }}
@@ -211,6 +226,8 @@ export default function EvidenceDetailScreen() {
               ? 'mic'
               : evidence.type === 'video'
               ? 'videocam'
+              : evidence.type === 'hearing-transcript'
+              ? 'document-text'
               : 'document'
           }
           size={16}
