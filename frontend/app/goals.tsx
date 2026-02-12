@@ -273,7 +273,7 @@ export default function GoalsScreen() {
           </View>
         );
 
-      case 7:
+      case 8:
         return (
           <View style={styles.stepContainer}>
             <Ionicons name="flag" size={64} color="#DC143C" />
