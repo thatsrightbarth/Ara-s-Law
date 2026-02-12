@@ -16,6 +16,62 @@ import Constants from 'expo-constants';
 
 const BACKEND_URL = Constants.expoConfig?.extra?.backendUrl || process.env.EXPO_PUBLIC_BACKEND_URL;
 
+// Mississippi Law Synopsis - Plain citations for court
+const MS_LAW_SYNOPSIS: { [key: string]: { title: string; citation: string; relevance: string } } = {
+  custody: {
+    title: "Best Interest Standard",
+    citation: "Albright v. Albright, 437 So.2d 1003 (Miss. 1983)",
+    relevance: "Court weighs 12 factors: age, health, continuity, moral fitness, home stability, employment, parenting skills, emotional ties, willingness to facilitate relationship, preference of child, stability of home environment, physical/mental health."
+  },
+  visitation: {
+    title: "Visitation Rights",
+    citation: "UCCR 8.05 - Uniform Chancery Court Rules",
+    relevance: "Standard visitation: alternate weekends, alternating holidays, extended summer. Denial of court-ordered visitation is contempt."
+  },
+  contempt: {
+    title: "Contempt of Court",
+    citation: "Farese v. Farese, 595 So.2d 1268 (Miss. 1992)",
+    relevance: "Willful disobedience of court order. Must prove: valid order existed, party knew of order, party violated order. Penalty: fine and/or jail."
+  },
+  alienation: {
+    title: "Parental Alienation",
+    citation: "MS Code § 93-5-24(5)(e)",
+    relevance: "Willingness to facilitate relationship with other parent is Albright factor. Documented alienation behavior is grounds for modification."
+  },
+  modification: {
+    title: "Modification of Custody",
+    citation: "Riley v. Doerner, 677 So.2d 740 (Miss. 1996)",
+    relevance: "Material change in circumstances required. Change must adversely affect child. Burden on moving party."
+  },
+  evidence: {
+    title: "Evidence Authentication",
+    citation: "MRE 901 - Mississippi Rules of Evidence",
+    relevance: "Screenshots/texts require authentication. Audio/video strongest. Metadata supports chain of custody."
+  }
+};
+
+function getSynopsisForEvidence(tags: string[], description: string): { title: string; citation: string; relevance: string } | null {
+  const text = (tags.join(' ') + ' ' + description).toLowerCase();
+  
+  if (text.includes('denied') || text.includes('blocked') || text.includes('cancel')) {
+    return MS_LAW_SYNOPSIS.contempt;
+  }
+  if (text.includes('late') || text.includes('pickup') || text.includes('dropoff') || text.includes('visit')) {
+    return MS_LAW_SYNOPSIS.visitation;
+  }
+  if (text.includes('custody') || text.includes('court') || text.includes('judge')) {
+    return MS_LAW_SYNOPSIS.custody;
+  }
+  if (text.includes('alienat') || text.includes('bad') || text.includes('hate') || text.includes('against')) {
+    return MS_LAW_SYNOPSIS.alienation;
+  }
+  if (text.includes('change') || text.includes('modify') || text.includes('move')) {
+    return MS_LAW_SYNOPSIS.modification;
+  }
+  // Default to evidence authentication
+  return MS_LAW_SYNOPSIS.evidence;
+}
+
 interface Evidence {
   _id: string;
   bates_number: string;
