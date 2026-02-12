@@ -9,12 +9,43 @@ import {
   ActivityIndicator,
   Alert,
   Share,
+  Modal,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 
 const BACKEND_URL = Constants.expoConfig?.extra?.backendUrl || process.env.EXPO_PUBLIC_BACKEND_URL;
+
+// Rebuttal interface
+interface RebuttalData {
+  claim: {
+    evidence_id: string;
+    bates_number: string;
+    text: string;
+    person: string;
+    page: number;
+    type: string[];
+  };
+  rebuttal: {
+    evidence_count: number;
+    evidence_range: string;
+    total_amount: number | null;
+    evidence: Array<{
+      _id: string;
+      bates_number: string;
+      description: string;
+      type: string;
+      tags: string[];
+    }>;
+    summary: string;
+  };
+  motion: {
+    text: string;
+    evidence_cited: string[];
+  };
+  status: string;
+}
 
 // Mississippi Law Synopsis - Plain citations for court
 const MS_LAW_SYNOPSIS: { [key: string]: { title: string; citation: string; relevance: string } } = {
