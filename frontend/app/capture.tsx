@@ -591,4 +591,33 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
+  transcriptButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#1A1A1A',
+    borderWidth: 1,
+    borderColor: '#D4AF37',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: 12,
+    gap: 8,
+    marginTop: 16,
+  },
+  transcriptButtonText: {
+    color: '#D4AF37',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  alrBadgeMini: {
+    backgroundColor: '#D4AF37',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 3,
+  },
+  alrBadgeMiniText: {
+    color: '#000000',
+    fontSize: 9,
+    fontWeight: '800',
+  },
 });
