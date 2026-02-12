@@ -202,7 +202,7 @@ async def health():
 # Evidence endpoints
 @app.post("/api/evidence")
 async def create_evidence(evidence: EvidenceItem):
-    """Create new evidence item with chain-of-custody"""
+    """Create new evidence item with chain-of-custody and auto-tagging"""
     try:
         last_evidence = await evidence_collection.find_one(
             {"prefix": evidence.prefix},
@@ -216,13 +216,17 @@ async def create_evidence(evidence: EvidenceItem):
         if evidence.encrypted and not file_data.startswith("encrypted:"):
             file_data = f"encrypted:{encrypt_data(file_data)}"
         
-        # FIX 2: Chain-of-custody entry
+        # AUTO-TAG: Extract factual tags from description
+        user_profile = evidence.metadata.get("user_profile", {}) if evidence.metadata else {}
+        auto_tags = AutoTagEngine.extract_tags(evidence.description, evidence.tags, user_profile)
+        
+        # Chain-of-custody entry
         chain_entry = {
             "timestamp": datetime.utcnow().isoformat(),
             "action": "CAPTURED",
             "device_id": evidence.metadata.get("device", "unknown") if evidence.metadata else "unknown",
             "file_hash": calculate_hash(file_data),
-            "user": evidence.metadata.get("user", "Scott Burton") if evidence.metadata else "Scott Burton"
+            "user": evidence.metadata.get("user", "User") if evidence.metadata else "User"
         }
         
         evidence_doc = {
@@ -232,7 +236,8 @@ async def create_evidence(evidence: EvidenceItem):
             "timestamp": evidence.timestamp,
             "type": evidence.type,
             "file_data": file_data,
-            "tags": evidence.tags,
+            "tags": auto_tags,  # Use auto-generated tags
+            "ai_tags": [t for t in auto_tags if t not in (evidence.tags or [])],  # Track AI-suggested tags
             "description": evidence.description,
             "location": evidence.location,
             "metadata": evidence.metadata,
@@ -248,6 +253,8 @@ async def create_evidence(evidence: EvidenceItem):
             "_id": str(result.inserted_id),
             "bates_number": bates_number,
             "sequence": next_sequence,
+            "tags": auto_tags,
+            "ai_tags": evidence_doc["ai_tags"],
             "chain_of_custody": chain_entry
         }
     except Exception as e:
