@@ -388,6 +388,112 @@ async def get_all_tags():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# AUTO-TAG ENDPOINTS
+@app.post("/api/auto-tag")
+async def auto_tag_text(request: dict):
+    """Extract factual tags from text - no emotions, just facts
+    Input: {"text": "Katie Grace late 9pm pickup", "user_profile": {...}}
+    Output: {"tags": ["katie", "grace", "late", "9pm", "pickup"]}
+    """
+    try:
+        text = request.get("text", "")
+        user_profile = request.get("user_profile", {})
+        existing_tags = request.get("existing_tags", [])
+        
+        tags = AutoTagEngine.extract_tags(text, existing_tags, user_profile)
+        ai_suggested = AutoTagEngine.get_ai_suggested_tags(text, existing_tags)
+        
+        return {
+            "tags": tags,
+            "ai_suggested": ai_suggested,
+            "source": "auto_tag_engine"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/evidence/{evidence_id}/auto-tag")
+async def auto_tag_evidence(evidence_id: str, user_profile: dict = None):
+    """Re-process an evidence item to extract/update tags"""
+    try:
+        evidence = await evidence_collection.find_one({"_id": ObjectId(evidence_id)})
+        if not evidence:
+            raise HTTPException(status_code=404, detail="Evidence not found")
+        
+        description = evidence.get("description", "")
+        existing_tags = evidence.get("tags", [])
+        
+        # Extract new tags
+        new_tags = AutoTagEngine.extract_tags(description, existing_tags, user_profile or {})
+        ai_suggested = [t for t in new_tags if t not in existing_tags]
+        
+        # Update the evidence with new tags
+        await evidence_collection.update_one(
+            {"_id": ObjectId(evidence_id)},
+            {
+                "$set": {
+                    "tags": new_tags,
+                    "ai_tags": ai_suggested
+                },
+                "$push": {
+                    "chain_of_custody": {
+                        "timestamp": datetime.utcnow().isoformat(),
+                        "action": "AUTO_TAGGED",
+                        "device_id": "system",
+                        "file_hash": calculate_hash(str(new_tags)),
+                        "user": "AutoTagEngine"
+                    }
+                }
+            }
+        )
+        
+        return {
+            "evidence_id": evidence_id,
+            "bates_number": evidence.get("bates_number"),
+            "previous_tags": existing_tags,
+            "new_tags": new_tags,
+            "ai_suggested": ai_suggested
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/evidence/batch-auto-tag")
+async def batch_auto_tag(user_profile: dict = None):
+    """Re-process all evidence to extract/update tags"""
+    try:
+        cursor = evidence_collection.find({})
+        items = await cursor.to_list(length=None)
+        
+        results = []
+        for item in items:
+            description = item.get("description", "")
+            existing_tags = item.get("tags", [])
+            
+            new_tags = AutoTagEngine.extract_tags(description, existing_tags, user_profile or {})
+            ai_suggested = [t for t in new_tags if t not in existing_tags]
+            
+            if ai_suggested:  # Only update if there are new tags
+                await evidence_collection.update_one(
+                    {"_id": item["_id"]},
+                    {
+                        "$set": {
+                            "tags": new_tags,
+                            "ai_tags": ai_suggested
+                        }
+                    }
+                )
+                results.append({
+                    "bates_number": item.get("bates_number"),
+                    "new_ai_tags": ai_suggested
+                })
+        
+        return {
+            "processed": len(items),
+            "updated": len(results),
+            "results": results
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 # FIX 1: Tamper-proof PDF with embedded Bates text
 @app.post("/api/export/pdf")
 async def export_pdf(export_request: ExportRequest):
