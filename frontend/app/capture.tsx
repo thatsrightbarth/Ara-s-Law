@@ -351,7 +351,7 @@ export default function CaptureScreen() {
           {/* Transcript Import Button */}
           <TouchableOpacity
             style={styles.transcriptButton}
-            onPress={() => router.push('/transcript-import')}
+            onPress={() => router.push('/transcript-import' as any)}
             data-testid="transcript-import-btn"
           >
             <Ionicons name="document-text" size={20} color="#D4AF37" />
