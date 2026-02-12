@@ -228,6 +228,25 @@ export default function EvidenceDetailScreen() {
         </View>
       </View>
 
+      {/* Mississippi Law Synopsis - Ara's Law */}
+      {(() => {
+        const synopsis = getSynopsisForEvidence(evidence.tags, evidence.description);
+        if (!synopsis) return null;
+        return (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>ARA'S LAW SYNOPSIS</Text>
+            <View style={styles.synopsisCard}>
+              <View style={styles.synopsisHeader}>
+                <Ionicons name="book" size={20} color="#D4AF37" />
+                <Text style={styles.synopsisTitle}>{synopsis.title}</Text>
+              </View>
+              <Text style={styles.synopsisCitation}>{synopsis.citation}</Text>
+              <Text style={styles.synopsisRelevance}>{synopsis.relevance}</Text>
+            </View>
+          </View>
+        );
+      })()}
+
       {/* Location */}
       {evidence.location && (
         <View style={styles.section}>
