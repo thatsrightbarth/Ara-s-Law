@@ -55,6 +55,7 @@ export default function GoalsScreen() {
   const [userRole, setUserRole] = useState('Dad');
   const [exName, setExName] = useState('');
   const [selectedState, setSelectedState] = useState('');
+  const [divorceStage, setDivorceStage] = useState('');
   const [pickupLocation, setPickupLocation] = useState('');
   const [fileStamp, setFileStamp] = useState('');
   const [goals, setGoals] = useState('');
