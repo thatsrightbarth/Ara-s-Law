@@ -15,6 +15,16 @@ import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useUser } from '../contexts/UserContext';
 
+const DIVORCE_STAGES = [
+  "Just served",
+  "In mediation", 
+  "Discovery phase",
+  "Trial prep",
+  "Post-judgment",
+  "Contempt filing",
+  "Modification"
+];
+
 const US_STATES = [
   "Louisiana", "Texas", "California", "New York", "Florida",
   "Georgia", "Illinois", "Pennsylvania", "Ohio", "Michigan", "Mississippi"
