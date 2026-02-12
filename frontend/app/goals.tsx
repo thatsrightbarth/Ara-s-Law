@@ -308,17 +308,9 @@ export default function GoalsScreen() {
         )}
       </View>
 
-      <ScrollView 
-        style={{ flex: 1 }}
-        contentContainerStyle={{ 
-          alignItems: 'center', 
-          padding: 20, 
-          flexGrow: 1 
-        }}
-        keyboardShouldPersistTaps="handled"
-      >
+      <View style={styles.contentArea}>
         {renderStep()}
-      </ScrollView>
+      </View>
 
       <View style={styles.buttonContainer}>
         <TouchableOpacity
