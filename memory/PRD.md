@@ -15,7 +15,7 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 ```
 /app
 ├── backend/
-│   ├── server.py          # FastAPI with evidence CRUD, auto-tagging, exports
+│   ├── server.py          # FastAPI with evidence CRUD, auto-tagging, exports, transcript OCR
 │   ├── auto_tag_engine.py # FACTUAL tag extraction (no emotions)
 │   ├── truth_engine.py    # Pattern detection for legal analysis
 │   └── tests/             # Pytest test files
@@ -25,10 +25,11 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 │   │   ├── index.tsx      # Entry point
 │   │   ├── onboarding.tsx # Bubble-based personality intake
 │   │   ├── goals.tsx      # 8-step intake (includes divorce stage)
-│   │   ├── vault.tsx      # Evidence grid view
-│   │   ├── capture.tsx    # Evidence capture with file validation
+│   │   ├── vault.tsx      # Evidence grid view with ALR badges
+│   │   ├── capture.tsx    # Evidence capture with transcript import button
+│   │   ├── transcript-import.tsx # PDF transcript import flow
 │   │   ├── lawyer-ready.tsx # Export options
-│   │   └── evidence/[id].tsx # Evidence detail + MS Law Synopsis
+│   │   └── evidence/[id].tsx # Evidence detail + MS Law Synopsis + Note section
 │   └── contexts/
 │       └── UserContext.tsx  # Universal Spine for user adaptation
 └── evidence_raw/            # Raw evidence files
@@ -46,6 +47,16 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 - **File Import Safety**: Try/catch for web crashes, extension validation
 - **Divorce Stage Field**: Step 5 of 8 in onboarding (Just served, In mediation, Discovery, Trial prep, etc.)
 - **Mississippi Law Synopsis**: Under every evidence log (Albright, UCCR 8.05, Farese, MS Code § 93-5-24)
+- **Hearing Transcript Import**: PDF OCR, page-level quoting, auto-title, ALR badge, Note field
+
+### NEW: Hearing Transcript Import Feature (Feb 12, 2026)
+- **Flow**: Select PDF → OCR all pages → Enter page number → Enter/paste quote → Enter person name → Enter date → Add optional note → Review → Save
+- **Auto-Title Format**: `SB-XXXX – [Date] – Page [Number] – [Person] Testimony`
+- **Auto-Bates**: Increments from vault count (SB-0069, SB-0070, etc.)
+- **Tags**: `lie`, `testimony`, `hearing-transcript`, `[person name]`
+- **ALR Badge**: Gold badge indicating Ara's Law Record
+- **Note Field**: Gray "Note" tag with timestamp - user's context ("why it's bullshit")
+- **Source Card**: Shows PDF filename, page number, person, date
 
 ### API Endpoints
 - `POST /api/evidence` - Create with auto-tagging
@@ -54,6 +65,9 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 - `POST /api/evidence/batch-auto-tag` - Batch re-tagging
 - `POST /api/analyze/court` - Court pattern analysis
 - `POST /api/export/pdf|csv|zip` - Export options (full, no limit)
+- `GET /api/transcript/next-bates` - Get next Bates number for transcript
+- `POST /api/transcript/ocr-base64` - Extract text from PDF pages
+- `POST /api/transcript/create-evidence` - Create hearing-transcript evidence
 
 ## Mississippi Law Citations (Synopsis)
 - **Albright v. Albright, 437 So.2d 1003 (Miss. 1983)** - Best Interest Standard, 12 custody factors
@@ -64,13 +78,21 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 - **MRE 901** - Evidence authentication rules
 
 ## Technology Stack
-- **Frontend**: Expo (React Native), expo-router, React Context
-- **Backend**: FastAPI, MongoDB, reportlab (PDFs)
+- **Frontend**: Expo (React Native), expo-router, React Context, expo-document-picker
+- **Backend**: FastAPI, MongoDB, reportlab (PDFs), PyMuPDF (PDF OCR)
 - **Security**: AES-256 encryption, chain-of-custody tracking
 
 ## Completed Work (Feb 2026)
 
-### Session 2 (Current)
+### Session 3 (Current - Feb 12, 2026)
+- **Hearing Transcript Import**: Full PDF import flow with OCR (PyMuPDF)
+- **ALR Badge**: Gold badge for transcript evidence
+- **Note Field**: Gray tag with timestamp for user context
+- **Auto-Bates**: Increments correctly from vault count
+- **Evidence Detail**: Shows QUOTE, Note, SOURCE sections for transcripts
+- **Vault View**: ALR badge and document icon for transcript type
+
+### Session 2
 - **Auto-Tag Engine Integration**: Extracts factual tags (17/17 tests passed)
 - **File Import Crash Fix**: Try/catch wrapper, extension validation
 - **YANAspeak Branding**: Header logo, footer, modal
@@ -82,6 +104,7 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 ## Backlog (Priority Order)
 
 ### P0 - Critical
+- [x] Hearing Transcript Import (DONE)
 - [ ] Voice upload -> transcribe (pocketsphinx) -> ALR tag (gold circle)
 
 ### P1 - High
@@ -93,12 +116,15 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 - [ ] Drip-feed User Profiling
 
 ## Testing Status
-- Backend: 14/14 tests passed (100%)
-- Test files: `/app/backend/tests/test_*.py`
-- Test reports: `/app/test_reports/iteration_1.json`, `/app/test_reports/iteration_2.json`
+- Backend: 25/25 tests passed (100%)
+- Transcript Import: 11/11 tests passed
+- Test files: `/app/backend/tests/test_*.py`, `/app/backend/tests/test_transcript_import.py`
+- Test reports: `/app/test_reports/iteration_1.json`, `/app/test_reports/iteration_2.json`, `/app/test_reports/iteration_3.json`
 
 ## Notes
 - Auto-tag extracts FACTUAL tags only: "Katie Grace late", "Emily denied", "SB-0007 clean"
 - No emotional words like "crying", "upset", "angry"
 - PDF export uses `to_list(length=None)` for full binder export
 - ZIP export handles base64 padding gracefully
+- Transcript evidence uses PyMuPDF (fitz) for PDF text extraction
+- ALR = Ara's Law Record (gold badge for official transcript evidence)
