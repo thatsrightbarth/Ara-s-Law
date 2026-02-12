@@ -114,7 +114,11 @@ export default function GoalsScreen() {
     switch (step) {
       case 1:
         return (
-          <View style={styles.stepContainer}>
+          <ScrollView 
+            style={{ flex: 1 }} 
+            contentContainerStyle={{ alignItems: 'center', padding: 24, paddingTop: 40 }}
+            keyboardShouldPersistTaps="handled"
+          >
             <Ionicons name="people" size={64} color="#DC143C" />
             <Text style={styles.question}>Kids names?</Text>
             <Text style={styles.hint}>Comma separated: KG, Alex, William</Text>
@@ -128,12 +132,16 @@ export default function GoalsScreen() {
               returnKeyType="next"
               onSubmitEditing={handleNext}
             />
-          </View>
+          </ScrollView>
         );
 
       case 2:
         return (
-          <View style={styles.stepContainer}>
+          <ScrollView 
+            style={{ flex: 1 }} 
+            contentContainerStyle={{ alignItems: 'center', padding: 24, paddingTop: 40 }}
+            keyboardShouldPersistTaps="handled"
+          >
             <Ionicons name="person" size={64} color="#DC143C" />
             <Text style={styles.question}>Your name?</Text>
             <TextInput
@@ -162,12 +170,16 @@ export default function GoalsScreen() {
                 </TouchableOpacity>
               ))}
             </View>
-          </View>
+          </ScrollView>
         );
 
       case 3:
         return (
-          <View style={styles.stepContainer}>
+          <ScrollView 
+            style={{ flex: 1 }} 
+            contentContainerStyle={{ alignItems: 'center', padding: 24, paddingTop: 40 }}
+            keyboardShouldPersistTaps="handled"
+          >
             <Ionicons name="person-remove" size={64} color="#DC143C" />
             <Text style={styles.question}>Other parent&apos;s name?</Text>
             <TextInput
@@ -180,7 +192,7 @@ export default function GoalsScreen() {
               returnKeyType="next"
               onSubmitEditing={handleNext}
             />
-          </View>
+          </ScrollView>
         );
 
       case 4:
