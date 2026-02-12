@@ -107,47 +107,63 @@ export default function VaultScreen() {
     return matchesSearch && matchesTags;
   });
 
-  const renderItem = ({ item }: { item: EvidenceItem }) => (
-    <TouchableOpacity
-      style={styles.card}
-      onPress={() => router.push(`/evidence/${item._id}`)}
-    >
-      {/* Bates Stamp */}
-      <View style={styles.batesStamp}>
-        <Text style={styles.batesText}>{item.bates_number}</Text>
-        <Text style={styles.dateText}>
-          {new Date(item.timestamp).toLocaleDateString()}
-        </Text>
-      </View>
-
-      {/* Thumbnail */}
-      <View style={styles.thumbnailContainer}>
-        {item.file_data && (
-          <Image
-            source={{ uri: item.file_data }}
-            style={styles.thumbnail}
-            resizeMode="cover"
-          />
-        )}
-      </View>
-
-      {/* Info */}
-      <View style={styles.info}>
-        <Text style={styles.description} numberOfLines={2}>
-          {item.description}
-        </Text>
-        <View style={styles.tagsContainer}>
-          {item.tags.slice(0, 3).map((tag, idx) => (
-            <View key={idx} style={styles.tag}>
-              <Text style={styles.tagText}>{tag}</Text>
-            </View>
-          ))}
+  const renderItem = ({ item }: { item: EvidenceItem }) => {
+    const isTranscript = item.type === 'hearing-transcript';
+    
+    return (
+      <TouchableOpacity
+        style={styles.card}
+        onPress={() => router.push(`/evidence/${item._id}`)}
+      >
+        {/* Bates Stamp */}
+        <View style={styles.batesStamp}>
+          <Text style={styles.batesText}>{item.bates_number}</Text>
+          <Text style={styles.dateText}>
+            {new Date(item.timestamp).toLocaleDateString()}
+          </Text>
         </View>
-      </View>
 
-      <Ionicons name="chevron-forward" size={20} color="#666666" />
-    </TouchableOpacity>
-  );
+        {/* Thumbnail or Transcript Icon */}
+        <View style={styles.thumbnailContainer}>
+          {isTranscript ? (
+            <View style={styles.transcriptIcon}>
+              <Ionicons name="document-text" size={28} color="#D4AF37" />
+            </View>
+          ) : item.file_data ? (
+            <Image
+              source={{ uri: item.file_data }}
+              style={styles.thumbnail}
+              resizeMode="cover"
+            />
+          ) : null}
+        </View>
+
+        {/* Info */}
+        <View style={styles.info}>
+          <Text style={styles.description} numberOfLines={2}>
+            {isTranscript ? `"${item.description}"` : item.description}
+          </Text>
+          <View style={styles.tagsRow}>
+            {/* ALR Badge */}
+            {item.badge === 'ALR' && (
+              <View style={styles.alrBadgeMini}>
+                <Text style={styles.alrBadgeMiniText}>ALR</Text>
+              </View>
+            )}
+            <View style={styles.tagsContainer}>
+              {item.tags.slice(0, 2).map((tag, idx) => (
+                <View key={idx} style={styles.tag}>
+                  <Text style={styles.tagText}>{tag}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </View>
+
+        <Ionicons name="chevron-forward" size={20} color="#666666" />
+      </TouchableOpacity>
+    );
+  };
 
   if (loading) {
     return (
