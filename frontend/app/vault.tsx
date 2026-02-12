@@ -608,4 +608,152 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginTop: 8,
   },
+  // New styles for filter and export
+  statsLeft: {
+    flex: 1,
+  },
+  clearTagsBtn: {
+    marginTop: 4,
+  },
+  clearTagsText: {
+    color: '#DC143C',
+    fontSize: 12,
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  exportButton: {
+    backgroundColor: '#D4AF37',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    gap: 6,
+  },
+  exportButtonDisabled: {
+    opacity: 0.5,
+  },
+  exportText: {
+    color: '#000000',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  selectedTagsContainer: {
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+    maxHeight: 40,
+  },
+  selectedTag: {
+    backgroundColor: '#DC143C',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+    marginRight: 8,
+    gap: 4,
+  },
+  selectedTagText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  // Modal styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#1A1A1A',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 20,
+    paddingBottom: 40,
+    maxHeight: '70%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    marginBottom: 8,
+  },
+  modalTitle: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '700',
+  },
+  modalSubtitle: {
+    color: '#888888',
+    fontSize: 13,
+    paddingHorizontal: 20,
+    marginBottom: 16,
+  },
+  tagsList: {
+    paddingHorizontal: 20,
+  },
+  tagFilterItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#2A2A2A',
+  },
+  tagFilterItemSelected: {
+    backgroundColor: 'rgba(220, 20, 60, 0.1)',
+    marginHorizontal: -20,
+    paddingHorizontal: 20,
+  },
+  tagFilterLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  tagFilterText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+  },
+  tagFilterTextSelected: {
+    color: '#DC143C',
+    fontWeight: '600',
+  },
+  tagFilterCount: {
+    color: '#666666',
+    fontSize: 13,
+  },
+  modalFooter: {
+    flexDirection: 'row',
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    gap: 12,
+  },
+  modalClearBtn: {
+    flex: 1,
+    backgroundColor: '#2A2A2A',
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  modalClearText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  modalApplyBtn: {
+    flex: 2,
+    backgroundColor: '#DC143C',
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  modalApplyText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
+  },
 });
