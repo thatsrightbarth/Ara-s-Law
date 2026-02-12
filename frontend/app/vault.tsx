@@ -25,6 +25,8 @@ interface EvidenceItem {
   tags: string[];
   description: string;
   file_data: string;
+  badge?: string;
+  title?: string;
 }
 
 export default function VaultScreen() {
