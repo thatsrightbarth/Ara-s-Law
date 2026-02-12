@@ -276,76 +276,88 @@ export default function GoalsScreen() {
 
       case 6:
         return (
-          <ScrollView 
-            style={{ flex: 1 }} 
-            contentContainerStyle={{ alignItems: 'center', padding: 24, paddingTop: 40 }}
-            keyboardShouldPersistTaps="handled"
-          >
-            <Ionicons name="location" size={64} color="#DC143C" />
-            <Text style={styles.question}>Pickup location?</Text>
-            <Text style={styles.hint}>Target, Wendy&apos;s, Courthouse, etc.</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Chili's"
-              placeholderTextColor="#666"
-              value={pickupLocation}
-              onChangeText={setPickupLocation}
-              autoFocus
-              returnKeyType="next"
-              onSubmitEditing={handleNext}
-            />
-          </ScrollView>
+          <View style={{ flex: 1, paddingHorizontal: 24 }}>
+            <ScrollView 
+              style={{ flex: 1 }} 
+              contentContainerStyle={{ paddingTop: 40, paddingBottom: 40 }}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View style={{ width: '100%' }}>
+                <Ionicons name="location" size={64} color="#DC143C" style={{ alignSelf: 'center' }} />
+              </View>
+              <Text style={[styles.question, { textAlign: 'center' }]}>Pickup location?</Text>
+              <Text style={[styles.hint, { textAlign: 'center' }]}>Target, Wendy&apos;s, Courthouse, etc.</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Chili's"
+                placeholderTextColor="#666"
+                value={pickupLocation}
+                onChangeText={setPickupLocation}
+                autoFocus
+                returnKeyType="next"
+                onSubmitEditing={handleNext}
+              />
+            </ScrollView>
+          </View>
         );
 
       case 7:
         return (
-          <ScrollView 
-            style={{ flex: 1 }} 
-            contentContainerStyle={{ alignItems: 'center', padding: 24, paddingTop: 40 }}
-            keyboardShouldPersistTaps="handled"
-          >
-            <Ionicons name="pricetag" size={64} color="#DC143C" />
-            <Text style={styles.question}>File stamp?</Text>
-            <Text style={styles.hint}>SB, MB, AR, etc.</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="SB"
-              placeholderTextColor="#666"
-              value={fileStamp}
-              onChangeText={(text) => setFileStamp(text.toUpperCase())}
-              autoFocus
-              maxLength={4}
-              autoCapitalize="characters"
-              returnKeyType="next"
-              onSubmitEditing={handleNext}
-            />
-            {fileStamp && (
-              <Text style={styles.stampPreview}>Preview: {fileStamp}-0001</Text>
-            )}
-          </ScrollView>
+          <View style={{ flex: 1, paddingHorizontal: 24 }}>
+            <ScrollView 
+              style={{ flex: 1 }} 
+              contentContainerStyle={{ paddingTop: 40, paddingBottom: 40 }}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View style={{ width: '100%' }}>
+                <Ionicons name="pricetag" size={64} color="#DC143C" style={{ alignSelf: 'center' }} />
+              </View>
+              <Text style={[styles.question, { textAlign: 'center' }]}>File stamp?</Text>
+              <Text style={[styles.hint, { textAlign: 'center' }]}>SB, MB, AR, etc.</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="SB"
+                placeholderTextColor="#666"
+                value={fileStamp}
+                onChangeText={(text) => setFileStamp(text.toUpperCase())}
+                autoFocus
+                maxLength={4}
+                autoCapitalize="characters"
+                returnKeyType="next"
+                onSubmitEditing={handleNext}
+              />
+              {fileStamp && (
+                <Text style={[styles.stampPreview, { textAlign: 'center' }]}>Preview: {fileStamp}-0001</Text>
+              )}
+            </ScrollView>
+          </View>
         );
 
       case 8:
         return (
-          <ScrollView 
-            style={{ flex: 1 }} 
-            contentContainerStyle={{ alignItems: 'center', padding: 24, paddingTop: 40 }}
-            keyboardShouldPersistTaps="handled"
-          >
-            <Ionicons name="flag" size={64} color="#DC143C" />
-            <Text style={styles.question}>Your goals?</Text>
-            <Text style={styles.hint}>Keep kids. Stay sober. End it fast.</Text>
-            <TextInput
-              style={[styles.input, styles.multilineInput]}
-              placeholder="Keep KG and William.&#10;Stay sober.&#10;End it fast."
-              placeholderTextColor="#666"
-              value={goals}
-              onChangeText={setGoals}
-              multiline
-              numberOfLines={4}
-              autoFocus
-            />
-          </ScrollView>
+          <View style={{ flex: 1, paddingHorizontal: 24 }}>
+            <ScrollView 
+              style={{ flex: 1 }} 
+              contentContainerStyle={{ paddingTop: 40, paddingBottom: 40 }}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View style={{ width: '100%' }}>
+                <Ionicons name="flag" size={64} color="#DC143C" style={{ alignSelf: 'center' }} />
+              </View>
+              <Text style={[styles.question, { textAlign: 'center' }]}>Your goals?</Text>
+              <Text style={[styles.hint, { textAlign: 'center' }]}>Keep kids. Stay sober. End it fast.</Text>
+              <TextInput
+                style={[styles.input, styles.multilineInput]}
+                placeholder="Keep KG and William.&#10;Stay sober.&#10;End it fast."
+                placeholderTextColor="#666"
+                value={goals}
+                onChangeText={setGoals}
+                multiline
+                numberOfLines={4}
+                autoFocus
+              />
+            </ScrollView>
+          </View>
         );
     }
   };
