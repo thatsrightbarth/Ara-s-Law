@@ -100,10 +100,13 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 - `POST /api/evidence/batch-auto-tag` - Batch re-tagging
 - `POST /api/analyze/court` - Court pattern analysis
 - `POST /api/export/pdf|csv|zip` - Export options (full, no limit)
+- `POST /api/export/binder` - Court-ready evidence binder PDF (NEW)
+- `GET /api/tags` - Get all tags with counts
 - `GET /api/transcript/next-bates` - Get next Bates number
 - `POST /api/transcript/ocr-base64` - Extract text from PDF pages
 - `POST /api/transcript/create-evidence` - Create hearing-transcript evidence
 - `POST /api/court-doc/create` - Create court-document evidence
+- `GET /api/rebuttal/{id}` - Generate rebuttal for evidence
 
 ## Completed Work (Feb 2026)
 
