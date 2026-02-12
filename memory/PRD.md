@@ -122,6 +122,22 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
   - "Kids were late for school"
   - "Venmo payment sent $500"
 
+### NEW: Floating Mic + Quick Voice (Feb 12, 2026)
+- **Floating mic button**: Red circular button, bottom-right corner of vault screen
+- **No navigation**: Records in-place, no new screen needed
+- **Pulse animation**: Red glow while recording
+- **Processing indicator**: Shows spinner while transcribing
+- **Toast notification**: Shows "SB-XXXX saved" after successful save
+- **Auto-refresh**: Vault list updates to show new evidence
+
+### NEW: Read Aloud (Feb 12, 2026)
+- **Speaker button**: On each evidence card
+- **Flat legal tone**: Using expo-speech with pitch 0.9, rate 0.85
+- **No robot voice**: Natural speech synthesis
+- **Reads**: Bates number + date + description
+- **Toggle**: Tap to play, tap again to stop
+- **Visual indicator**: Button turns red when speaking
+
 ### API Endpoints
 - `POST /api/evidence` - Create with auto-tagging
 - `POST /api/auto-tag` - Standalone tag extraction
