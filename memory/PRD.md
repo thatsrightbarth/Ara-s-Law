@@ -76,6 +76,12 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 - **Tag-based filtering**: Filter vault by tags before export
 - **Export Binder button**: Gold button on vault screen
 - **Filter modal**: Select tags with checkboxes, shows tag counts
+- **Binder Preview Modal**: Shows thumbnails of all pages before export
+  - Title page preview (red, shows "Ara's Law" and item count)
+  - Evidence page thumbnails with Bates numbers
+  - Remove button on each thumbnail to exclude from export
+  - Tap thumbnail to see full-size preview
+  - Big red "Export X Pages" button at bottom
 - **Court-ready PDF**: "Ara's Law – Burton v Burton – Evidence Binder"
 - **Per-page content**:
   - Red header with Bates number
@@ -92,6 +98,29 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 - **Table of Contents**: Auto-generated on title page
 - **API Endpoint**: `POST /api/export/binder`
 - **Test result**: 14 filtered evidence items → 15-page PDF (1 title + 14 evidence)
+
+### NEW: Voice Capture - "Hey Ara" (Feb 12, 2026)
+- **Voice Capture Screen**: `/voice-capture`
+- **Big red mic button**: Tap to start recording
+- **Recording animation**: Pulse effect while recording
+- **Stop button**: Tap to stop and transcribe
+- **Processing state**: Shows "Ara is listening" while transcribing
+- **OpenAI Whisper Integration**: Uses `whisper-1` model for transcription
+- **Auto-tagging**: Extracts names, events, times from transcript
+- **Auto-tags added**: `voice-memo`, `hey-ara`
+- **ALR Badge**: Gold badge for all voice memos
+- **Success state**: Shows evidence card preview with:
+  - Bates number
+  - ALR badge
+  - Transcript text
+  - Auto-extracted tags
+- **View in Vault**: Navigate to saved evidence
+- **New Recording**: Quick reset for another capture
+- **API Endpoint**: `POST /api/voice/transcribe-and-save`
+- **Example prompts shown**:
+  - "Emily missed the brace again"
+  - "Kids were late for school"
+  - "Venmo payment sent $500"
 
 ### API Endpoints
 - `POST /api/evidence` - Create with auto-tagging
