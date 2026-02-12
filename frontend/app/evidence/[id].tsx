@@ -250,7 +250,7 @@ export default function EvidenceDetailScreen() {
           <Text style={styles.quoteText}>"{evidence.description}"</Text>
         ) : (
           <Text style={styles.description}>{evidence.description}</Text>
-        )}}
+        )}
       </View>
 
       {/* User Note - bottom-left gray tag */}
