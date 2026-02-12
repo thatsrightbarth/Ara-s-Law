@@ -441,6 +441,167 @@ export default function VaultScreen() {
         </View>
       </Modal>
 
+      {/* Binder Preview Modal */}
+      <Modal
+        visible={showPreview}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setShowPreview(false)}
+      >
+        <View style={styles.previewOverlay}>
+          <View style={styles.previewContent}>
+            {/* Header */}
+            <View style={styles.previewHeader}>
+              <View>
+                <Text style={styles.previewTitle}>Binder Preview</Text>
+                <Text style={styles.previewSubtitle}>
+                  {previewItems.length} pages • Tap to view, swipe to remove
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setShowPreview(false)}>
+                <Ionicons name="close" size={24} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+
+            {/* Thumbnail Grid */}
+            <ScrollView style={styles.previewGrid} contentContainerStyle={styles.previewGridContent}>
+              {/* Title Page Card */}
+              <View style={styles.titlePageCard}>
+                <View style={styles.titlePageInner}>
+                  <Text style={styles.titlePageTitle}>Ara's Law</Text>
+                  <Text style={styles.titlePageSubtitle}>Burton v Burton</Text>
+                  <Text style={styles.titlePageSubtitle}>Evidence Binder</Text>
+                  <Text style={styles.titlePageCount}>{previewItems.length} items</Text>
+                </View>
+                <Text style={styles.pageNumber}>Page 1</Text>
+              </View>
+
+              {/* Evidence Thumbnails */}
+              {previewItems.map((item, index) => (
+                <TouchableOpacity
+                  key={item._id}
+                  style={styles.thumbnailCard}
+                  onPress={() => setSelectedPreviewItem(item)}
+                >
+                  {/* Remove Button */}
+                  <TouchableOpacity
+                    style={styles.removeBtn}
+                    onPress={() => removeFromPreview(item._id)}
+                  >
+                    <Ionicons name="close-circle" size={22} color="#DC143C" />
+                  </TouchableOpacity>
+
+                  {/* Thumbnail Content */}
+                  <View style={styles.thumbnailInner}>
+                    <View style={styles.thumbnailBates}>
+                      <Text style={styles.thumbnailBatesText}>{item.bates_number}</Text>
+                    </View>
+                    {item.badge === 'ALR' && (
+                      <View style={styles.thumbnailALR}>
+                        <Text style={styles.thumbnailALRText}>ALR</Text>
+                      </View>
+                    )}
+                    <Text style={styles.thumbnailDesc} numberOfLines={3}>
+                      {item.description}
+                    </Text>
+                  </View>
+                  <Text style={styles.pageNumber}>Page {index + 2}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            {/* Export Button */}
+            <TouchableOpacity
+              style={[styles.exportBinderBtn, previewItems.length === 0 && styles.exportBinderBtnDisabled]}
+              onPress={exportBinder}
+              disabled={previewItems.length === 0 || exporting}
+            >
+              <Ionicons name="download" size={20} color="#FFFFFF" />
+              <Text style={styles.exportBinderText}>
+                {exporting ? 'Generating PDF...' : `Export ${previewItems.length + 1} Pages`}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Full-size Preview Detail Modal */}
+      <Modal
+        visible={selectedPreviewItem !== null}
+        animationType="fade"
+        transparent={true}
+        onRequestClose={() => setSelectedPreviewItem(null)}
+      >
+        <TouchableOpacity 
+          style={styles.detailOverlay}
+          activeOpacity={1}
+          onPress={() => setSelectedPreviewItem(null)}
+        >
+          <View style={styles.detailCard}>
+            {selectedPreviewItem && (
+              <>
+                {/* Bates Header */}
+                <View style={styles.detailHeader}>
+                  <Text style={styles.detailBates}>{selectedPreviewItem.bates_number}</Text>
+                  {selectedPreviewItem.badge === 'ALR' && (
+                    <View style={styles.detailALR}>
+                      <Text style={styles.detailALRText}>ALR</Text>
+                    </View>
+                  )}
+                </View>
+
+                {/* Type & Date */}
+                <Text style={styles.detailMeta}>
+                  {selectedPreviewItem.type.replace('-', ' ').toUpperCase()} • {selectedPreviewItem.timestamp?.slice(0, 10)}
+                </Text>
+
+                {/* Claim/Description */}
+                <Text style={styles.detailLabel}>CLAIM / TESTIMONY</Text>
+                <View style={styles.detailQuoteBox}>
+                  <Text style={styles.detailQuote}>"{selectedPreviewItem.description}"</Text>
+                </View>
+
+                {/* User Note */}
+                {selectedPreviewItem.user_note && (
+                  <>
+                    <Text style={styles.detailLabel}>MY NOTE</Text>
+                    <Text style={styles.detailNote}>{selectedPreviewItem.user_note}</Text>
+                  </>
+                )}
+
+                {/* Tags */}
+                <View style={styles.detailTags}>
+                  {selectedPreviewItem.tags.slice(0, 5).map((tag, idx) => (
+                    <View key={idx} style={styles.detailTag}>
+                      <Text style={styles.detailTagText}>{tag}</Text>
+                    </View>
+                  ))}
+                </View>
+
+                {/* Footer */}
+                <Text style={styles.detailFooter}>
+                  Scott Burton, Pro Se Respondent – Verified
+                </Text>
+
+                {/* Remove Button */}
+                <TouchableOpacity
+                  style={styles.detailRemoveBtn}
+                  onPress={() => {
+                    removeFromPreview(selectedPreviewItem._id);
+                    setSelectedPreviewItem(null);
+                  }}
+                >
+                  <Ionicons name="trash" size={18} color="#FFFFFF" />
+                  <Text style={styles.detailRemoveText}>Remove from Binder</Text>
+                </TouchableOpacity>
+
+                <Text style={styles.detailTapHint}>Tap anywhere to close</Text>
+              </>
+            )}
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
       {/* Evidence List */}
       <FlatList
         data={filteredEvidence}
