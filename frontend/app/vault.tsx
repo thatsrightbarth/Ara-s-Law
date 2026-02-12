@@ -95,22 +95,40 @@ export default function VaultScreen() {
     );
   };
 
-  const exportBinder = async () => {
+  // Open preview instead of exporting directly
+  const openPreview = () => {
     if (filteredEvidence.length === 0) {
       Alert.alert('No Evidence', 'Please select evidence to export.');
       return;
     }
+    setPreviewItems([...filteredEvidence]);
+    setShowPreview(true);
+  };
+
+  // Remove item from preview
+  const removeFromPreview = (itemId: string) => {
+    setPreviewItems(prev => prev.filter(item => item._id !== itemId));
+  };
+
+  // Export the binder with current preview items
+  const exportBinder = async () => {
+    if (previewItems.length === 0) {
+      Alert.alert('No Evidence', 'Add some evidence to the binder first.');
+      return;
+    }
 
     setExporting(true);
+    setShowPreview(false);
+    setSelectedPreviewItem(null);
+    
     try {
-      const evidenceIds = filteredEvidence.map(e => e._id);
+      const evidenceIds = previewItems.map(e => e._id);
       
       const response = await fetch(`${BACKEND_URL}/api/export/binder`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
           evidence_ids: evidenceIds,
-          tags: selectedTags.length > 0 ? selectedTags : undefined
         }),
       });
 
@@ -132,7 +150,7 @@ export default function VaultScreen() {
         
         Alert.alert(
           'Binder Exported!',
-          `${filteredEvidence.length} evidence cards exported as PDF.\n\nTitle: Ara's Law – Burton v Burton – Evidence Binder`,
+          `${previewItems.length} evidence cards exported as PDF.\n\nTitle: Ara's Law – Burton v Burton – Evidence Binder`,
           [{ text: 'OK' }]
         );
       } else {
@@ -152,7 +170,7 @@ export default function VaultScreen() {
         
         Alert.alert(
           'Binder Exported!',
-          `${filteredEvidence.length} evidence cards exported.`,
+          `${previewItems.length} evidence cards exported.`,
           [{ text: 'OK' }]
         );
       }
