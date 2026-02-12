@@ -967,6 +967,172 @@ async def generate_court_risk_report():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# =============================================================================
+# TRANSCRIPT IMPORT - PDF OCR ENDPOINTS
+# =============================================================================
+
+class TranscriptEvidenceRequest(BaseModel):
+    pdf_file_base64: str  # Base64 encoded PDF
+    pdf_filename: str
+    page_number: int
+    quote: str
+    person_name: str
+    date_str: str  # e.g., "Jan 24 2026" or extracted from filename
+    user_note: Optional[str] = None  # User's context note
+
+@app.post("/api/transcript/ocr")
+async def ocr_pdf(file: UploadFile = File(...)):
+    """Extract text from all pages of a PDF using PyMuPDF"""
+    try:
+        # Read the uploaded file
+        contents = await file.read()
+        
+        # Open PDF with PyMuPDF
+        pdf_document = fitz.open(stream=contents, filetype="pdf")
+        
+        pages_text = []
+        for page_num in range(len(pdf_document)):
+            page = pdf_document[page_num]
+            text = page.get_text()
+            pages_text.append({
+                "page": page_num + 1,  # 1-indexed
+                "text": text
+            })
+        
+        pdf_document.close()
+        
+        return {
+            "total_pages": len(pages_text),
+            "filename": file.filename,
+            "pages": pages_text
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"OCR failed: {str(e)}")
+
+@app.post("/api/transcript/ocr-base64")
+async def ocr_pdf_base64(request: dict):
+    """Extract text from all pages of a base64-encoded PDF"""
+    try:
+        pdf_base64 = request.get("pdf_base64", "")
+        filename = request.get("filename", "transcript.pdf")
+        
+        # Remove data URI prefix if present
+        if "base64," in pdf_base64:
+            pdf_base64 = pdf_base64.split("base64,")[1]
+        
+        # Decode base64
+        pdf_bytes = base64.b64decode(pdf_base64)
+        
+        # Open PDF with PyMuPDF
+        pdf_document = fitz.open(stream=pdf_bytes, filetype="pdf")
+        
+        pages_text = []
+        for page_num in range(len(pdf_document)):
+            page = pdf_document[page_num]
+            text = page.get_text()
+            pages_text.append({
+                "page": page_num + 1,  # 1-indexed
+                "text": text
+            })
+        
+        pdf_document.close()
+        
+        return {
+            "total_pages": len(pages_text),
+            "filename": filename,
+            "pages": pages_text
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"OCR failed: {str(e)}")
+
+@app.get("/api/transcript/next-bates")
+async def get_next_bates_number(prefix: str = "SB"):
+    """Get the next Bates number based on current vault count"""
+    try:
+        count = await evidence_collection.count_documents({"prefix": prefix})
+        next_number = count + 1
+        bates_number = f"{prefix}-{next_number:04d}"
+        return {
+            "current_count": count,
+            "next_sequence": next_number,
+            "next_bates": bates_number
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/transcript/create-evidence")
+async def create_transcript_evidence(request: TranscriptEvidenceRequest):
+    """Create a hearing-transcript evidence item with auto-generated Bates number"""
+    try:
+        # Get next Bates number
+        last_evidence = await evidence_collection.find_one(
+            {"prefix": "SB"},
+            sort=[("sequence", -1)]
+        )
+        next_sequence = (last_evidence["sequence"] + 1) if last_evidence else 1
+        bates_number = f"SB-{next_sequence:04d}"
+        
+        # Format title: SB-XXXX – [Date] – Page [Number] – [Person] Testimony
+        title = f"{bates_number} – {request.date_str} – Page {request.page_number} – {request.person_name} Testimony"
+        
+        # Build tags: lie, testimony, person name (lowercase)
+        tags = ["lie", "testimony", "hearing-transcript", request.person_name.lower()]
+        
+        # Auto-tag the quote text for additional factual tags
+        additional_tags = AutoTagEngine.extract_tags(request.quote, tags, {})
+        all_tags = list(set(tags + additional_tags))
+        
+        # Chain-of-custody entry
+        chain_entry = {
+            "timestamp": datetime.utcnow().isoformat(),
+            "action": "TRANSCRIPT_CAPTURED",
+            "device_id": "web-transcript-import",
+            "file_hash": calculate_hash(request.quote),
+            "user": "User"
+        }
+        
+        # Create evidence document
+        evidence_doc = {
+            "bates_number": bates_number,
+            "prefix": "SB",
+            "sequence": next_sequence,
+            "timestamp": datetime.utcnow().isoformat(),
+            "type": "hearing-transcript",
+            "file_data": request.pdf_file_base64,  # Store PDF for reference
+            "tags": all_tags,
+            "ai_tags": [t for t in all_tags if t not in tags],
+            "description": request.quote,  # The quoted testimony
+            "title": title,
+            "source_filename": request.pdf_filename,
+            "page_number": request.page_number,
+            "person_name": request.person_name,
+            "hearing_date": request.date_str,
+            "user_note": request.user_note,  # User's context ("why it's bullshit")
+            "note_timestamp": datetime.utcnow().isoformat() if request.user_note else None,
+            "badge": "ALR",  # Ara's Law Record badge
+            "metadata": {
+                "source": "transcript-import",
+                "user": "Scott Burton"
+            },
+            "encrypted": False,
+            "chain_of_custody": [chain_entry],
+            "created_at": datetime.utcnow().isoformat()
+        }
+        
+        result = await evidence_collection.insert_one(evidence_doc)
+        
+        return {
+            "_id": str(result.inserted_id),
+            "bates_number": bates_number,
+            "title": title,
+            "tags": all_tags,
+            "badge": "ALR",
+            "sequence": next_sequence,
+            "chain_of_custody": chain_entry
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
