@@ -179,6 +179,8 @@ export default function EvidenceDetailScreen() {
   }
 
   const isTranscript = evidence.type === 'hearing-transcript';
+  const isCourtDoc = evidence.type === 'court-document';
+  const isDocType = isTranscript || isCourtDoc;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -190,7 +192,7 @@ export default function EvidenceDetailScreen() {
             {new Date(evidence.timestamp).toLocaleString()}
           </Text>
         </View>
-        {/* ALR Badge for transcripts */}
+        {/* ALR Badge */}
         {evidence.badge === 'ALR' && (
           <View style={styles.alrBadge}>
             <Text style={styles.alrBadgeText}>ALR</Text>
