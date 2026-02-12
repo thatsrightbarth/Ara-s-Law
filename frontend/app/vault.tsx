@@ -100,6 +100,134 @@ export default function VaultScreen() {
     fetchTags();
   }, []);
 
+  // Pulse animation for recording
+  useEffect(() => {
+    if (isRecording) {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulseAnim, { toValue: 1.4, duration: 600, useNativeDriver: true }),
+          Animated.timing(pulseAnim, { toValue: 1, duration: 600, useNativeDriver: true }),
+        ])
+      ).start();
+    } else {
+      pulseAnim.setValue(1);
+    }
+  }, [isRecording]);
+
+  // Toast auto-hide
+  useEffect(() => {
+    if (toast) {
+      const timer = setTimeout(() => setToast(null), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [toast]);
+
+  // ========== FLOATING MIC - VOICE RECORDING ==========
+  const startQuickRecording = async () => {
+    try {
+      const { granted } = await Audio.requestPermissionsAsync();
+      if (!granted) {
+        Alert.alert('Permission Required', 'Microphone access is needed for voice capture.');
+        return;
+      }
+
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: true,
+        playsInSilentModeIOS: true,
+      });
+
+      const { recording: newRecording } = await Audio.Recording.createAsync(
+        Audio.RecordingOptionsPresets.HIGH_QUALITY
+      );
+      setRecording(newRecording);
+      setIsRecording(true);
+    } catch (error) {
+      console.error('Recording error:', error);
+      Alert.alert('Error', 'Failed to start recording');
+    }
+  };
+
+  const stopQuickRecording = async () => {
+    if (!recording) return;
+
+    setIsRecording(false);
+    setVoiceProcessing(true);
+
+    try {
+      await recording.stopAndUnloadAsync();
+      const uri = recording.getURI();
+      setRecording(null);
+
+      if (uri) {
+        // Send to backend for transcription
+        const formData = new FormData();
+        const filename = uri.split('/').pop() || 'recording.m4a';
+        const match = /\.(\w+)$/.exec(filename);
+        const type = match ? `audio/${match[1]}` : 'audio/m4a';
+
+        if (Platform.OS === 'web') {
+          const response = await fetch(uri);
+          const blob = await response.blob();
+          formData.append('audio', blob, filename);
+        } else {
+          formData.append('audio', { uri, name: filename, type } as any);
+        }
+
+        const response = await fetch(`${BACKEND_URL}/api/voice/transcribe-and-save`, {
+          method: 'POST',
+          body: formData,
+        });
+
+        if (!response.ok) throw new Error('Transcription failed');
+
+        const result = await response.json();
+        setToast(`${result.evidence.bates_number} saved`);
+        fetchEvidence(); // Refresh the list
+      }
+    } catch (error) {
+      console.error('Voice processing error:', error);
+      setToast('Failed to save');
+    } finally {
+      setVoiceProcessing(false);
+    }
+  };
+
+  const handleMicPress = () => {
+    if (isRecording) {
+      stopQuickRecording();
+    } else {
+      startQuickRecording();
+    }
+  };
+
+  // ========== READ ALOUD ==========
+  const speakEvidence = (item: EvidenceItem) => {
+    // If already speaking this item, stop it
+    if (speakingId === item._id) {
+      Speech.stop();
+      setSpeakingId(null);
+      return;
+    }
+
+    // Stop any current speech
+    Speech.stop();
+
+    // Build the text to speak
+    const dateStr = item.timestamp ? new Date(item.timestamp).toLocaleDateString() : '';
+    const textToSpeak = `${item.bates_number}. ${dateStr}. ${item.description}`;
+
+    setSpeakingId(item._id);
+
+    Speech.speak(textToSpeak, {
+      language: 'en-US',
+      pitch: 0.9,       // Slightly lower pitch for flat/serious tone
+      rate: 0.85,       // Slower for legal clarity
+      onDone: () => setSpeakingId(null),
+      onStopped: () => setSpeakingId(null),
+      onError: () => setSpeakingId(null),
+    });
+  };
+
   const toggleTag = (tag: string) => {
     setSelectedTags(prev => 
       prev.includes(tag) 
