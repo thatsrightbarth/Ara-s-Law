@@ -1133,6 +1133,88 @@ async def create_transcript_evidence(request: TranscriptEvidenceRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# =============================================================================
+# COURT DOC VAULT - Create court document evidence
+# =============================================================================
+
+class CourtDocRequest(BaseModel):
+    pdf_file_base64: str
+    pdf_filename: str
+    page_number: int
+    quote: str
+    person_name: str
+    date_str: str
+    user_note: Optional[str] = None
+
+@app.post("/api/court-doc/create")
+async def create_court_doc_evidence(request: CourtDocRequest):
+    """Create a court-document evidence item"""
+    try:
+        # Get next Bates number
+        last_evidence = await evidence_collection.find_one(
+            {"prefix": "SB"},
+            sort=[("sequence", -1)]
+        )
+        next_sequence = (last_evidence["sequence"] + 1) if last_evidence else 1
+        bates_number = f"SB-{next_sequence:04d}"
+        
+        # Format title: SB-XXXX – Page [Number] – [Person]
+        title = f"{bates_number} – {request.date_str} – Page {request.page_number} – {request.person_name}"
+        
+        # Build tags
+        tags = ["court-document", request.person_name.lower()]
+        
+        # Auto-tag the quote
+        additional_tags = AutoTagEngine.extract_tags(request.quote, tags, {})
+        all_tags = list(set(tags + additional_tags))
+        
+        # Chain-of-custody
+        chain_entry = {
+            "timestamp": datetime.utcnow().isoformat(),
+            "action": "COURT_DOC_CAPTURED",
+            "device_id": "web-court-vault",
+            "file_hash": calculate_hash(request.quote),
+            "user": "User"
+        }
+        
+        # Create document
+        evidence_doc = {
+            "bates_number": bates_number,
+            "prefix": "SB",
+            "sequence": next_sequence,
+            "timestamp": datetime.utcnow().isoformat(),
+            "type": "court-document",
+            "file_data": request.pdf_file_base64,
+            "tags": all_tags,
+            "ai_tags": [t for t in all_tags if t not in tags],
+            "description": request.quote,
+            "title": title,
+            "source_filename": request.pdf_filename,
+            "page_number": request.page_number,
+            "person_name": request.person_name,
+            "doc_date": request.date_str,
+            "user_note": request.user_note,
+            "note_timestamp": datetime.utcnow().isoformat() if request.user_note else None,
+            "badge": "ALR",
+            "metadata": {"source": "court-vault", "user": "Scott Burton"},
+            "encrypted": False,
+            "chain_of_custody": [chain_entry],
+            "created_at": datetime.utcnow().isoformat()
+        }
+        
+        result = await evidence_collection.insert_one(evidence_doc)
+        
+        return {
+            "_id": str(result.inserted_id),
+            "bates_number": bates_number,
+            "title": title,
+            "tags": all_tags,
+            "badge": "ALR",
+            "sequence": next_sequence
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
