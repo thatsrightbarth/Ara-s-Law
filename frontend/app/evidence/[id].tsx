@@ -342,6 +342,119 @@ export default function EvidenceDetailScreen() {
         </View>
       )}
 
+      {/* REBUTTAL READY - One-tap for document types */}
+      {isDocType && (
+        <View style={styles.section}>
+          <TouchableOpacity
+            style={styles.rebuttalButton}
+            onPress={fetchRebuttal}
+            disabled={rebuttalLoading}
+            data-testid="rebuttal-ready-btn"
+          >
+            {rebuttalLoading ? (
+              <ActivityIndicator size="small" color="#000" />
+            ) : (
+              <>
+                <Ionicons name="shield-checkmark" size={20} color="#000" />
+                <Text style={styles.rebuttalButtonText}>REBUTTAL READY</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Rebuttal Modal */}
+      <Modal
+        visible={showRebuttalModal}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setShowRebuttalModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.rebuttalModal}>
+            <View style={styles.rebuttalModalHeader}>
+              <Text style={styles.rebuttalModalTitle}>REBUTTAL READY</Text>
+              <TouchableOpacity onPress={() => setShowRebuttalModal(false)}>
+                <Ionicons name="close" size={24} color="#FFF" />
+              </TouchableOpacity>
+            </View>
+
+            {rebuttal && (
+              <ScrollView style={styles.rebuttalContent}>
+                {/* Claim */}
+                <View style={styles.rebuttalSection}>
+                  <Text style={styles.rebuttalLabel}>CLAIM ({rebuttal.claim.bates_number})</Text>
+                  <Text style={styles.rebuttalClaimText}>"{rebuttal.claim.text}"</Text>
+                  <Text style={styles.rebuttalPerson}>— {rebuttal.claim.person}</Text>
+                </View>
+
+                {/* Status */}
+                <View style={[styles.rebuttalStatus, rebuttal.status === 'REBUTTAL_READY' ? styles.statusReady : styles.statusNone]}>
+                  <Ionicons 
+                    name={rebuttal.status === 'REBUTTAL_READY' ? 'checkmark-circle' : 'alert-circle'} 
+                    size={20} 
+                    color={rebuttal.status === 'REBUTTAL_READY' ? '#4CAF50' : '#FF9800'} 
+                  />
+                  <Text style={styles.rebuttalStatusText}>
+                    {rebuttal.status === 'REBUTTAL_READY' 
+                      ? `Contradicted by ${rebuttal.rebuttal.evidence_count} records` 
+                      : 'No contradiction found'}
+                  </Text>
+                </View>
+
+                {/* Evidence Summary */}
+                {rebuttal.rebuttal.evidence_count > 0 && (
+                  <View style={styles.rebuttalSection}>
+                    <Text style={styles.rebuttalLabel}>EVIDENCE ({rebuttal.rebuttal.evidence_range})</Text>
+                    {rebuttal.rebuttal.total_amount && (
+                      <Text style={styles.rebuttalAmount}>
+                        Total documented: ${rebuttal.rebuttal.total_amount.toLocaleString()}
+                      </Text>
+                    )}
+                    {rebuttal.rebuttal.evidence.slice(0, 5).map((ev, idx) => (
+                      <TouchableOpacity 
+                        key={idx} 
+                        style={styles.rebuttalEvidenceItem}
+                        onPress={() => {
+                          setShowRebuttalModal(false);
+                          router.push(`/evidence/${ev._id}` as any);
+                        }}
+                      >
+                        <Text style={styles.rebuttalEvidenceBates}>{ev.bates_number}</Text>
+                        <Text style={styles.rebuttalEvidenceDesc}>{ev.description}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                )}
+
+                {/* Motion Text */}
+                <View style={styles.rebuttalSection}>
+                  <Text style={styles.rebuttalLabel}>MOTION DRAFT</Text>
+                  <View style={styles.motionBox}>
+                    <Text style={styles.motionText}>{rebuttal.motion.text}</Text>
+                  </View>
+                </View>
+
+                {/* Evidence Cited */}
+                <View style={styles.rebuttalSection}>
+                  <Text style={styles.rebuttalLabel}>EXHIBITS CITED</Text>
+                  <Text style={styles.rebuttalCited}>
+                    {rebuttal.motion.evidence_cited.join(', ')}
+                  </Text>
+                </View>
+              </ScrollView>
+            )}
+
+            <TouchableOpacity 
+              style={styles.rebuttalCloseBtn}
+              onPress={() => setShowRebuttalModal(false)}
+            >
+              <Text style={styles.rebuttalCloseBtnText}>CLOSE</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       {/* Tags */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>TAGS</Text>
