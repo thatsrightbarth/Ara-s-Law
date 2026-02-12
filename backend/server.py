@@ -416,9 +416,13 @@ async def auto_tag_evidence(evidence_id: str, user_profile: dict = None):
     """Re-process an evidence item to extract/update tags"""
     try:
         evidence = await evidence_collection.find_one({"_id": ObjectId(evidence_id)})
-        if not evidence:
-            raise HTTPException(status_code=404, detail="Evidence not found")
-        
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid evidence ID format")
+    
+    if not evidence:
+        raise HTTPException(status_code=404, detail="Evidence not found")
+    
+    try:
         description = evidence.get("description", "")
         existing_tags = evidence.get("tags", [])
         
@@ -453,6 +457,8 @@ async def auto_tag_evidence(evidence_id: str, user_profile: dict = None):
             "new_tags": new_tags,
             "ai_suggested": ai_suggested
         }
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
