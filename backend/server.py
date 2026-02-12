@@ -682,16 +682,39 @@ async def export_zip(export_request: ExportRequest):
             
             # Add original files
             for item in items:
-                file_data = item.get('file_data', '')
-                if item.get('encrypted') and file_data.startswith('encrypted:'):
-                    file_data = decrypt_data(file_data[10:])
-                
-                if file_data and file_data.startswith('data:image'):
-                    file_data = file_data.split(',')[1]
+                try:
+                    file_data = item.get('file_data', '')
+                    if not file_data:
+                        continue
+                    
+                    # Decrypt if encrypted
+                    if item.get('encrypted') and file_data.startswith('encrypted:'):
+                        file_data = decrypt_data(file_data[10:])
+                    
+                    # Handle base64 data URI
+                    if file_data and file_data.startswith('data:image'):
+                        file_data = file_data.split(',')[1]
+                    
+                    # Skip if no valid data
+                    if not file_data or len(file_data) < 10:
+                        continue
+                    
+                    # Fix base64 padding
+                    padding = 4 - (len(file_data) % 4)
+                    if padding != 4:
+                        file_data += '=' * padding
+                    
                     img_bytes = base64.b64decode(file_data)
                     ext = item.get('type', 'file')
+                    if ext == 'screenshot':
+                        ext = 'png'
+                    elif ext == 'photo':
+                        ext = 'jpg'
                     filename = f"{item['bates_number']}.{ext}"
                     zipf.writestr(filename, img_bytes)
+                except Exception as e:
+                    # Skip files that can't be processed
+                    continue
         
         return FileResponse(
             zip_path,
