@@ -13,6 +13,7 @@ import {
   Modal,
   ScrollView,
   Platform,
+  Dimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,6 +22,7 @@ import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
 const BACKEND_URL = Constants.expoConfig?.extra?.backendUrl || process.env.EXPO_PUBLIC_BACKEND_URL;
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface EvidenceItem {
   _id: string;
@@ -51,6 +53,11 @@ export default function VaultScreen() {
   const [allTags, setAllTags] = useState<TagCount[]>([]);
   const [showTagFilter, setShowTagFilter] = useState(false);
   const [exporting, setExporting] = useState(false);
+  
+  // Preview state
+  const [showPreview, setShowPreview] = useState(false);
+  const [previewItems, setPreviewItems] = useState<EvidenceItem[]>([]);
+  const [selectedPreviewItem, setSelectedPreviewItem] = useState<EvidenceItem | null>(null);
 
   const fetchEvidence = async () => {
     try {
