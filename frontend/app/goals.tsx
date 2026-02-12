@@ -72,7 +72,7 @@ export default function GoalsScreen() {
     
     Keyboard.dismiss();
     
-    if (step < 7) {
+    if (step < 8) {
       setStep(step + 1);
       setLoading(false);
     } else {
