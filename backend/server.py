@@ -749,7 +749,8 @@ async def export_binder(request: BinderExportRequest):
             c.setFillColor(HexColor("#666666"))
             c.setFont("Helvetica", 10)
             ev_type = item.get('type', 'document').replace('-', ' ').title()
-            source = item.get('source_filename', item.get('metadata', {}).get('source', ''))
+            metadata = item.get('metadata') or {}
+            source = item.get('source_filename', metadata.get('source', ''))
             c.drawString(50, y_pos, f"Evidence Type: {ev_type}")
             if source:
                 c.drawString(250, y_pos, f"Source: {source}")
