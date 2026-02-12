@@ -13,6 +13,7 @@ import json
 import csv
 import zipfile
 import re
+import tempfile
 from PIL import Image
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
@@ -23,6 +24,7 @@ from Crypto.Random import get_random_bytes
 from Crypto.Util.Padding import pad, unpad
 import hashlib
 from dotenv import load_dotenv
+import fitz  # PyMuPDF for PDF processing
 from truth_engine import (
     MemoryFeedEngine,
     LiveTruthEngine,
