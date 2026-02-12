@@ -295,22 +295,126 @@ export default function VaultScreen() {
         )}
       </View>
 
-      {/* Stats */}
+      {/* Stats + Actions */}
       <View style={styles.statsBar}>
-        <Text style={styles.statsText}>
-          Showing {filteredEvidence.length} of {evidence.length} items
-        </Text>
-        <TouchableOpacity 
-          style={styles.analyzeButton}
-          onPress={analyzeForCourt}
-          disabled={analyzing || evidence.length === 0}
-        >
-          <Ionicons name="analytics" size={18} color="#FFFFFF" />
-          <Text style={styles.analyzeText}>
-            {analyzing ? 'Analyzing...' : 'Analyze for Court'}
+        <View style={styles.statsLeft}>
+          <Text style={styles.statsText}>
+            Showing {filteredEvidence.length} of {evidence.length} items
           </Text>
-        </TouchableOpacity>
+          {selectedTags.length > 0 && (
+            <TouchableOpacity 
+              style={styles.clearTagsBtn}
+              onPress={() => setSelectedTags([])}
+            >
+              <Text style={styles.clearTagsText}>Clear filters</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+        <View style={styles.actionButtons}>
+          <TouchableOpacity 
+            style={styles.filterButton}
+            onPress={() => setShowTagFilter(true)}
+          >
+            <Ionicons name="filter" size={18} color="#DC143C" />
+            <Text style={styles.filterText}>
+              Filter{selectedTags.length > 0 ? ` (${selectedTags.length})` : ''}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={[styles.exportButton, exporting && styles.exportButtonDisabled]}
+            onPress={exportBinder}
+            disabled={exporting || filteredEvidence.length === 0}
+          >
+            <Ionicons name="document" size={16} color="#FFFFFF" />
+            <Text style={styles.exportText}>
+              {exporting ? 'Exporting...' : 'Export Binder'}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
+
+      {/* Selected Tags Display */}
+      {selectedTags.length > 0 && (
+        <ScrollView 
+          horizontal 
+          style={styles.selectedTagsContainer}
+          showsHorizontalScrollIndicator={false}
+        >
+          {selectedTags.map((tag, idx) => (
+            <TouchableOpacity 
+              key={idx} 
+              style={styles.selectedTag}
+              onPress={() => toggleTag(tag)}
+            >
+              <Text style={styles.selectedTagText}>{tag}</Text>
+              <Ionicons name="close" size={14} color="#FFFFFF" />
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      )}
+
+      {/* Tag Filter Modal */}
+      <Modal
+        visible={showTagFilter}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setShowTagFilter(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Filter by Tags</Text>
+              <TouchableOpacity onPress={() => setShowTagFilter(false)}>
+                <Ionicons name="close" size={24} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.modalSubtitle}>
+              Select tags to filter evidence. Selected items will be included in the binder export.
+            </Text>
+            <ScrollView style={styles.tagsList}>
+              {allTags.map((tagItem, idx) => (
+                <TouchableOpacity
+                  key={idx}
+                  style={[
+                    styles.tagFilterItem,
+                    selectedTags.includes(tagItem.tag) && styles.tagFilterItemSelected
+                  ]}
+                  onPress={() => toggleTag(tagItem.tag)}
+                >
+                  <View style={styles.tagFilterLeft}>
+                    <Ionicons 
+                      name={selectedTags.includes(tagItem.tag) ? "checkbox" : "square-outline"} 
+                      size={20} 
+                      color={selectedTags.includes(tagItem.tag) ? "#DC143C" : "#666666"} 
+                    />
+                    <Text style={[
+                      styles.tagFilterText,
+                      selectedTags.includes(tagItem.tag) && styles.tagFilterTextSelected
+                    ]}>
+                      {tagItem.tag}
+                    </Text>
+                  </View>
+                  <Text style={styles.tagFilterCount}>{tagItem.count}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+            <View style={styles.modalFooter}>
+              <TouchableOpacity 
+                style={styles.modalClearBtn}
+                onPress={() => setSelectedTags([])}
+              >
+                <Text style={styles.modalClearText}>Clear All</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.modalApplyBtn}
+                onPress={() => setShowTagFilter(false)}
+              >
+                <Text style={styles.modalApplyText}>Apply Filter</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {/* Evidence List */}
       <FlatList
