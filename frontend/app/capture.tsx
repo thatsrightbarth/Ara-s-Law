@@ -92,22 +92,61 @@ export default function CaptureScreen() {
   const pickImage = async () => {
     setLoading(true);
     try {
+      // Wrap in try-catch for web FileReader errors
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ImagePicker.MediaTypeOptions.All, // Allow images and videos
         quality: 0.8,
         base64: true,
       });
 
-      if (!result.canceled && result.assets[0].base64) {
-        await saveEvidence(
-          `data:image/jpeg;base64,${result.assets[0].base64}`,
-          'screenshot',
-          description || 'Screenshot imported'
-        );
+      if (!result.canceled && result.assets && result.assets[0]) {
+        const asset = result.assets[0];
+        const uri = asset.uri || '';
+        
+        // Validate file type - check extension
+        if (!isValidFileType(uri) && !asset.mimeType?.startsWith('image/') && !asset.mimeType?.startsWith('video/')) {
+          Alert.alert(
+            'Unsupported File Type',
+            'Please select an image (.jpg, .png, .gif, .webp) or video (.mp4, .mov) file.',
+            [{ text: 'OK' }]
+          );
+          setLoading(false);
+          return;
+        }
+        
+        if (asset.base64) {
+          const mimeType = asset.mimeType || 'image/jpeg';
+          await saveEvidence(
+            `data:${mimeType};base64,${asset.base64}`,
+            asset.type === 'video' ? 'video' : 'screenshot',
+            description || 'Media imported from gallery'
+          );
+        } else {
+          // Fallback: Try to read file without base64 (web compatibility)
+          try {
+            await saveEvidence(
+              uri,
+              asset.type === 'video' ? 'video' : 'screenshot',
+              description || 'Media imported from gallery'
+            );
+          } catch (readError) {
+            console.error('Error reading file:', readError);
+            Alert.alert('Error', 'Could not read the selected file. Please try a different file.');
+          }
+        }
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error picking image:', error);
-      Alert.alert('Error', 'Failed to import image');
+      // Handle specific web FileReader errors
+      if (error?.message?.includes('FileReader') || error?.name === 'NotReadableError') {
+        Alert.alert(
+          'File Error',
+          'Could not read the selected file. Please try a different image or video file.',
+          [{ text: 'OK' }]
+        );
+      } else {
+        Alert.alert('Error', 'Failed to import media. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
