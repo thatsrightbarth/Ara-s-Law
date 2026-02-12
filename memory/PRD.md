@@ -72,6 +72,27 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 - **Source Card**: Shows PDF filename, page number, person, date
 - **Test File**: Burton v Burton (42 pages) - Lafayette County custody transcript Jan 9, 2026
 
+### NEW: Binder Export Feature (Feb 12, 2026)
+- **Tag-based filtering**: Filter vault by tags before export
+- **Export Binder button**: Gold button on vault screen
+- **Filter modal**: Select tags with checkboxes, shows tag counts
+- **Court-ready PDF**: "Ara's Law – Burton v Burton – Evidence Binder"
+- **Per-page content**:
+  - Red header with Bates number
+  - ALR badge (if applicable)
+  - Evidence type & source
+  - CLAIM/TESTIMONY section
+  - MY NOTE (Why this matters)
+  - Tags
+  - Chain of custody
+  - Perjury declaration (Louisiana law)
+  - Verified signature: "Scott Burton, Pro Se Respondent – Verified [Date]"
+  - Document timestamp
+  - Page footer with binder info
+- **Table of Contents**: Auto-generated on title page
+- **API Endpoint**: `POST /api/export/binder`
+- **Test result**: 14 filtered evidence items → 15-page PDF (1 title + 14 evidence)
+
 ### API Endpoints
 - `POST /api/evidence` - Create with auto-tagging
 - `POST /api/auto-tag` - Standalone tag extraction
