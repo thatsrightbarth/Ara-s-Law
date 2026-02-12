@@ -211,6 +211,28 @@ export default function GoalsScreen() {
       case 5:
         return (
           <View style={styles.stepContainer}>
+            <Ionicons name="calendar" size={64} color="#DC143C" />
+            <Text style={styles.question}>Divorce stage?</Text>
+            <Text style={styles.hint}>What to expect next</Text>
+            <View style={styles.stateGrid}>
+              {DIVORCE_STAGES.map(stage => (
+                <TouchableOpacity
+                  key={stage}
+                  style={[styles.stateButton, divorceStage === stage && styles.stateButtonActive]}
+                  onPress={() => setDivorceStage(stage)}
+                >
+                  <Text style={[styles.stateText, divorceStage === stage && styles.stateTextActive]}>
+                    {stage}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        );
+
+      case 6:
+        return (
+          <View style={styles.stepContainer}>
             <Ionicons name="location" size={64} color="#DC143C" />
             <Text style={styles.question}>Pickup location?</Text>
             <Text style={styles.hint}>Target, Wendy&apos;s, Courthouse, etc.</Text>
@@ -227,7 +249,7 @@ export default function GoalsScreen() {
           </View>
         );
 
-      case 6:
+      case 7:
         return (
           <View style={styles.stepContainer}>
             <Ionicons name="pricetag" size={64} color="#DC143C" />
