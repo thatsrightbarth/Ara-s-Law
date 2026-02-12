@@ -1215,6 +1215,223 @@ async def create_court_doc_evidence(request: CourtDocRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# =============================================================================
+# ALR SCAN + REBUTTAL ENGINE
+# =============================================================================
+
+# Keywords that indicate financial claims
+MONEY_KEYWORDS = ["money", "pay", "paid", "payment", "contribute", "contributed", "support", "child support", 
+                  "alimony", "dollars", "brace", "medical", "expense", "cost", "financial", "venmo", "check"]
+
+# Keywords that indicate location/time claims
+LOCATION_KEYWORDS = ["pickup", "pick up", "picked up", "drop off", "dropped off", "late", "on time", 
+                     "showed up", "didn't show", "no show", "location", "where", "life360", "gps"]
+
+# Keywords that indicate behavior claims
+BEHAVIOR_KEYWORDS = ["abuse", "abusive", "unstable", "violent", "threat", "threaten", "drunk", "drinking",
+                     "drugs", "neglect", "danger", "unsafe", "custody", "unfit"]
+
+def extract_claim_type(claim_text: str) -> list:
+    """Determine what type of claim is being made"""
+    claim_lower = claim_text.lower()
+    types = []
+    
+    for keyword in MONEY_KEYWORDS:
+        if keyword in claim_lower:
+            types.append("financial")
+            break
+    
+    for keyword in LOCATION_KEYWORDS:
+        if keyword in claim_lower:
+            types.append("location")
+            break
+            
+    for keyword in BEHAVIOR_KEYWORDS:
+        if keyword in claim_lower:
+            types.append("behavior")
+            break
+    
+    return types if types else ["general"]
+
+def generate_motion_text(claim_type: str, evidence_count: int, evidence_summary: str, total_amount: float = None) -> str:
+    """Generate motion text based on claim type and evidence"""
+    
+    if claim_type == "financial":
+        if total_amount:
+            return f"Your Honor, Plaintiff's claim is demonstrably false. Respondent has documented {evidence_count} financial transactions totaling ${total_amount:,.2f}. See attached exhibits."
+        return f"Your Honor, Plaintiff's claim is contradicted by {evidence_count} documented financial records. See attached exhibits."
+    
+    elif claim_type == "location":
+        return f"Your Honor, Plaintiff's claim is refuted by {evidence_count} GPS/location records. {evidence_summary} See attached exhibits."
+    
+    elif claim_type == "behavior":
+        return f"Your Honor, Plaintiff's allegation is unsupported. Respondent has {evidence_count} documented records showing otherwise. See attached exhibits."
+    
+    return f"Your Honor, Plaintiff's claim is contradicted by {evidence_count} pieces of documented evidence. See attached exhibits."
+
+@app.get("/api/rebuttal/{evidence_id}")
+async def generate_rebuttal(evidence_id: str):
+    """Generate a one-tap rebuttal for a court document claim"""
+    try:
+        # Get the claim evidence
+        claim_evidence = await evidence_collection.find_one({"_id": ObjectId(evidence_id)})
+        if not claim_evidence:
+            raise HTTPException(status_code=404, detail="Evidence not found")
+        
+        claim_text = claim_evidence.get("description", "")
+        claim_types = extract_claim_type(claim_text)
+        
+        # Search vault for contradicting evidence
+        contradicting_evidence = []
+        total_amount = 0.0
+        
+        # Get all evidence except the claim itself
+        all_evidence = await evidence_collection.find(
+            {"_id": {"$ne": ObjectId(evidence_id)}}
+        ).to_list(length=None)
+        
+        # Financial claims - look for Venmo, receipts, payments
+        if "financial" in claim_types:
+            for ev in all_evidence:
+                desc = ev.get("description", "").lower()
+                tags = [t.lower() for t in ev.get("tags", [])]
+                ev_type = ev.get("type", "").lower()
+                
+                # Check for financial evidence
+                if any(kw in desc or kw in ' '.join(tags) for kw in ["venmo", "payment", "check", "brace", "receipt", "transfer", "deposit"]):
+                    # Try to extract amount from description
+                    import re
+                    amount_match = re.search(r'\$?([\d,]+(?:\.\d{2})?)', desc)
+                    if amount_match:
+                        try:
+                            amount = float(amount_match.group(1).replace(",", ""))
+                            total_amount += amount
+                        except:
+                            pass
+                    
+                    contradicting_evidence.append({
+                        "_id": str(ev["_id"]),
+                        "bates_number": ev.get("bates_number", ""),
+                        "description": ev.get("description", "")[:100],
+                        "type": ev_type,
+                        "tags": ev.get("tags", [])[:5],
+                        "timestamp": ev.get("timestamp", "")
+                    })
+        
+        # Location claims - look for Life360, GPS, pickup records
+        if "location" in claim_types:
+            for ev in all_evidence:
+                desc = ev.get("description", "").lower()
+                tags = [t.lower() for t in ev.get("tags", [])]
+                
+                if any(kw in desc or kw in ' '.join(tags) for kw in ["life360", "gps", "location", "pickup", "drop", "on time", "arrived"]):
+                    if ev not in [e for e in contradicting_evidence if e.get("_id") == str(ev["_id"])]:
+                        contradicting_evidence.append({
+                            "_id": str(ev["_id"]),
+                            "bates_number": ev.get("bates_number", ""),
+                            "description": ev.get("description", "")[:100],
+                            "type": ev.get("type", ""),
+                            "tags": ev.get("tags", [])[:5],
+                            "timestamp": ev.get("timestamp", "")
+                        })
+        
+        # Behavior claims - look for any counter-evidence
+        if "behavior" in claim_types:
+            for ev in all_evidence:
+                desc = ev.get("description", "").lower()
+                tags = [t.lower() for t in ev.get("tags", [])]
+                
+                # Look for positive behavior evidence or contradicting records
+                if any(kw in desc or kw in ' '.join(tags) for kw in ["therapy", "counseling", "sober", "rebos", "compliance", "clean"]):
+                    if ev not in [e for e in contradicting_evidence if e.get("_id") == str(ev["_id"])]:
+                        contradicting_evidence.append({
+                            "_id": str(ev["_id"]),
+                            "bates_number": ev.get("bates_number", ""),
+                            "description": ev.get("description", "")[:100],
+                            "type": ev.get("type", ""),
+                            "tags": ev.get("tags", [])[:5],
+                            "timestamp": ev.get("timestamp", "")
+                        })
+        
+        # If no specific matches, look for general text matches
+        if not contradicting_evidence:
+            # Extract key terms from claim
+            claim_words = set(claim_text.lower().split())
+            stop_words = {"the", "a", "an", "is", "was", "were", "been", "be", "have", "has", "had", "do", "does", "did", "to", "of", "in", "for", "on", "with", "at", "by", "from", "as", "and", "or", "not", "no", "but", "if", "so", "than", "too", "very", "can", "will", "just", "should", "now", "i", "me", "my", "we", "our", "you", "your", "he", "she", "it", "they", "them", "his", "her", "its", "their"}
+            key_terms = claim_words - stop_words
+            
+            for ev in all_evidence:
+                desc = ev.get("description", "").lower()
+                ev_words = set(desc.split())
+                
+                # Check for overlapping terms
+                overlap = key_terms & ev_words
+                if len(overlap) >= 2:
+                    contradicting_evidence.append({
+                        "_id": str(ev["_id"]),
+                        "bates_number": ev.get("bates_number", ""),
+                        "description": ev.get("description", "")[:100],
+                        "type": ev.get("type", ""),
+                        "tags": ev.get("tags", [])[:5],
+                        "timestamp": ev.get("timestamp", "")
+                    })
+        
+        # Limit to top 10 most relevant
+        contradicting_evidence = contradicting_evidence[:10]
+        
+        # Generate evidence range string (e.g., "SB-0008–0049")
+        if contradicting_evidence:
+            bates_numbers = sorted([e["bates_number"] for e in contradicting_evidence if e.get("bates_number")])
+            if len(bates_numbers) > 1:
+                evidence_range = f"{bates_numbers[0]}–{bates_numbers[-1]}"
+            elif len(bates_numbers) == 1:
+                evidence_range = bates_numbers[0]
+            else:
+                evidence_range = "See attached"
+        else:
+            evidence_range = "No contradicting evidence found"
+        
+        # Generate summary
+        evidence_summary = f"Records show {len(contradicting_evidence)} entries documenting the contrary."
+        
+        # Generate motion text
+        primary_type = claim_types[0] if claim_types else "general"
+        motion_text = generate_motion_text(
+            primary_type, 
+            len(contradicting_evidence), 
+            evidence_summary,
+            total_amount if total_amount > 0 else None
+        )
+        
+        # Build rebuttal response
+        rebuttal = {
+            "claim": {
+                "evidence_id": evidence_id,
+                "bates_number": claim_evidence.get("bates_number", ""),
+                "text": claim_text,
+                "person": claim_evidence.get("person_name", "Unknown"),
+                "page": claim_evidence.get("page_number", ""),
+                "type": claim_types
+            },
+            "rebuttal": {
+                "evidence_count": len(contradicting_evidence),
+                "evidence_range": evidence_range,
+                "total_amount": total_amount if total_amount > 0 else None,
+                "evidence": contradicting_evidence,
+                "summary": f"Plaintiff's claim contradicted by {len(contradicting_evidence)} documented records. {evidence_range}."
+            },
+            "motion": {
+                "text": motion_text,
+                "evidence_cited": [e["bates_number"] for e in contradicting_evidence if e.get("bates_number")]
+            },
+            "status": "REBUTTAL_READY" if contradicting_evidence else "NO_CONTRADICTION_FOUND"
+        }
+        
+        return rebuttal
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
