@@ -1386,4 +1386,72 @@ const styles = StyleSheet.create({
     fontSize: 11,
     textAlign: 'center',
   },
+  // Play button on each card
+  playButton: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(220, 20, 60, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+  },
+  playButtonActive: {
+    backgroundColor: '#DC143C',
+  },
+  // Floating Mic Button
+  floatingMicContainer: {
+    position: 'absolute',
+    bottom: 24,
+    right: 24,
+    alignItems: 'center',
+  },
+  floatingMic: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#DC143C',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#DC143C',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  floatingMicRecording: {
+    backgroundColor: '#FF4444',
+  },
+  floatingMicProcessing: {
+    backgroundColor: '#666666',
+  },
+  floatingMicLabel: {
+    color: '#DC143C',
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 6,
+  },
+  // Toast
+  toast: {
+    position: 'absolute',
+    bottom: 100,
+    alignSelf: 'center',
+    backgroundColor: '#1A1A1A',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderColor: '#4CAF50',
+  },
+  toastText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+  },
 });
