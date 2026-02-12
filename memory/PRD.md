@@ -15,9 +15,10 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 ```
 /app
 ├── backend/
-│   ├── server.py          # FastAPI with evidence CRUD, auto-tagging, exports, transcript OCR
+│   ├── server.py          # FastAPI with evidence CRUD, auto-tagging, exports, transcript OCR, court doc vault
 │   ├── auto_tag_engine.py # FACTUAL tag extraction (no emotions)
 │   ├── truth_engine.py    # Pattern detection for legal analysis
+│   ├── court_docs/        # Uploaded court documents (Burton v Burton PDF)
 │   └── tests/             # Pytest test files
 ├── frontend/
 │   ├── app/
@@ -28,8 +29,9 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 │   │   ├── vault.tsx      # Evidence grid view with ALR badges
 │   │   ├── capture.tsx    # Evidence capture with transcript import button
 │   │   ├── transcript-import.tsx # PDF transcript import flow
+│   │   ├── court-vault.tsx # Court document vault (orders, subpoenas, etc.)
 │   │   ├── lawyer-ready.tsx # Export options
-│   │   └── evidence/[id].tsx # Evidence detail + MS Law Synopsis + Note section
+│   │   └── evidence/[id].tsx # Evidence detail + MS Law Synopsis + Note section + CLAIM label
 │   └── contexts/
 │       └── UserContext.tsx  # Universal Spine for user adaptation
 └── evidence_raw/            # Raw evidence files
@@ -45,18 +47,21 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 - **Lawyer Ready Exports**: PDF binder (full export), CSV discovery, ZIP with metadata
 - **YANAspeak Branding**: Header logo, footer with modal (Join Audio Rooms)
 - **File Import Safety**: Try/catch for web crashes, extension validation
-- **Divorce Stage Field**: Step 5 of 8 in onboarding (Just served, In mediation, Discovery, Trial prep, etc.)
-- **Mississippi Law Synopsis**: Under every evidence log (Albright, UCCR 8.05, Farese, MS Code § 93-5-24)
+- **Divorce Stage Field**: Step 5 of 8 in onboarding
+- **Mississippi Law Synopsis**: Under every evidence log
 - **Hearing Transcript Import**: PDF OCR, page-level quoting, auto-title, ALR badge, Note field
+- **Court Doc Vault**: Upload any court PDF, OCR, page selection, claim entry, person, note, ALR badge
 
-### NEW: Hearing Transcript Import Feature (Feb 12, 2026)
-- **Flow**: Select PDF → OCR all pages → Enter page number → Enter/paste quote → Enter person name → Enter date → Add optional note → Review → Save
-- **Auto-Title Format**: `SB-XXXX – [Date] – Page [Number] – [Person] Testimony`
-- **Auto-Bates**: Increments from vault count (SB-0069, SB-0070, etc.)
-- **Tags**: `lie`, `testimony`, `hearing-transcript`, `[person name]`
+### NEW: Court Doc Vault Feature (Feb 12, 2026)
+- **Flow**: Select PDF → OCR all pages → Enter page number → Type claim/lie → Enter person name → Add note → Review → Save
+- **Auto-Title Format**: `SB-XXXX – [Date] – Page [Number] – [Person]`
+- **Auto-Bates**: Increments from vault count
+- **Tags**: `court-document`, `[person name]`, auto-extracted tags
 - **ALR Badge**: Gold badge indicating Ara's Law Record
-- **Note Field**: Gray "Note" tag with timestamp - user's context ("why it's bullshit")
+- **CLAIM Label**: Shows "CLAIM" section instead of "DESCRIPTION" for document types
+- **Note Field**: Gray "Note" tag with timestamp - user's context
 - **Source Card**: Shows PDF filename, page number, person, date
+- **Test File**: Burton v Burton (42 pages) - Lafayette County custody transcript Jan 9, 2026
 
 ### API Endpoints
 - `POST /api/evidence` - Create with auto-tagging
@@ -65,66 +70,57 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 - `POST /api/evidence/batch-auto-tag` - Batch re-tagging
 - `POST /api/analyze/court` - Court pattern analysis
 - `POST /api/export/pdf|csv|zip` - Export options (full, no limit)
-- `GET /api/transcript/next-bates` - Get next Bates number for transcript
+- `GET /api/transcript/next-bates` - Get next Bates number
 - `POST /api/transcript/ocr-base64` - Extract text from PDF pages
 - `POST /api/transcript/create-evidence` - Create hearing-transcript evidence
-
-## Mississippi Law Citations (Synopsis)
-- **Albright v. Albright, 437 So.2d 1003 (Miss. 1983)** - Best Interest Standard, 12 custody factors
-- **UCCR 8.05** - Uniform Chancery Court Rules, visitation standards
-- **Farese v. Farese, 595 So.2d 1268 (Miss. 1992)** - Contempt of court
-- **MS Code § 93-5-24(5)(e)** - Parental alienation factor
-- **Riley v. Doerner, 677 So.2d 740 (Miss. 1996)** - Custody modification
-- **MRE 901** - Evidence authentication rules
-
-## Technology Stack
-- **Frontend**: Expo (React Native), expo-router, React Context, expo-document-picker
-- **Backend**: FastAPI, MongoDB, reportlab (PDFs), PyMuPDF (PDF OCR)
-- **Security**: AES-256 encryption, chain-of-custody tracking
+- `POST /api/court-doc/create` - Create court-document evidence
 
 ## Completed Work (Feb 2026)
 
-### Session 3 (Current - Feb 12, 2026)
-- **Hearing Transcript Import**: Full PDF import flow with OCR (PyMuPDF)
+### Session 4 (Current - Feb 12, 2026)
+- **Court Doc Vault**: Full PDF upload flow with OCR (PyMuPDF)
+- **CLAIM Label**: Evidence detail shows "CLAIM" for document types instead of "DESCRIPTION"
+- **Burton v Burton Test**: Downloaded and OCR'd 42-page custody transcript
+- **Test Evidence**: SB-0075 with Sugar Bowl claim from page 14
+
+### Session 3 (Feb 12, 2026)
+- **Hearing Transcript Import**: Full PDF import flow with OCR
 - **ALR Badge**: Gold badge for transcript evidence
 - **Note Field**: Gray tag with timestamp for user context
-- **Auto-Bates**: Increments correctly from vault count
-- **Evidence Detail**: Shows QUOTE, Note, SOURCE sections for transcripts
-- **Vault View**: ALR badge and document icon for transcript type
 
 ### Session 2
-- **Auto-Tag Engine Integration**: Extracts factual tags (17/17 tests passed)
-- **File Import Crash Fix**: Try/catch wrapper, extension validation
+- **Auto-Tag Engine Integration**: Extracts factual tags
+- **File Import Crash Fix**: Try/catch wrapper
 - **YANAspeak Branding**: Header logo, footer, modal
-- **Divorce Stage Field**: 8-step onboarding (was 7)
-- **Mississippi Law Synopsis**: Albright, UCCR 8.05, Farese citations under each log
-- **PDF Export Full**: No limit (was 50), exports all items
-- **ZIP Export Fix**: Base64 padding error resolved
+- **Mississippi Law Synopsis**: Albright, UCCR 8.05, Farese citations
 
 ## Backlog (Priority Order)
 
 ### P0 - Critical
 - [x] Hearing Transcript Import (DONE)
-- [ ] Voice upload -> transcribe (pocketsphinx) -> ALR tag (gold circle)
+- [x] Court Doc Vault (DONE)
+- [ ] Voice upload → transcribe (PocketSphinx) → ALR tag
 
-### P1 - High
+### P1 - High (Next Session)
+- [ ] ALR Scan Engine - Auto-detect lies, contradictions, red flags
+- [ ] Rebuttal Engine - Cross-check against vault, link evidence
+- [ ] Read Aloud - Expo Speech, flat legal tone
+- [ ] Therapy Hub - Booking, mood tracking, therapist notes
+
+### P2 - Medium
+- [ ] REBOS Audio Rooms - AA/NA circles, attendance logging
+- [ ] Court-Adoptable Mode - Shared case IDs, compliance scoring, judge reports
 - [ ] Voice/Video Intelligence Pipe
 - [ ] Pro Se Court Coach Mode
 
-### P2 - Medium
-- [ ] Family Court Playbook
-- [ ] Drip-feed User Profiling
-
 ## Testing Status
-- Backend: 25/25 tests passed (100%)
-- Transcript Import: 11/11 tests passed
-- Test files: `/app/backend/tests/test_*.py`, `/app/backend/tests/test_transcript_import.py`
-- Test reports: `/app/test_reports/iteration_1.json`, `/app/test_reports/iteration_2.json`, `/app/test_reports/iteration_3.json`
+- Backend: 34/34 tests passed (100%)
+- Court Doc Vault: 9/9 tests passed
+- Test files: `/app/backend/tests/test_court_doc_vault.py`
+- Test reports: `/app/test_reports/iteration_1-4.json`
 
 ## Notes
-- Auto-tag extracts FACTUAL tags only: "Katie Grace late", "Emily denied", "SB-0007 clean"
-- No emotional words like "crying", "upset", "angry"
-- PDF export uses `to_list(length=None)` for full binder export
-- ZIP export handles base64 padding gracefully
-- Transcript evidence uses PyMuPDF (fitz) for PDF text extraction
-- ALR = Ara's Law Record (gold badge for official transcript evidence)
+- Burton v Burton PDF: `/app/backend/court_docs/burton_v_burton.pdf` (42 pages)
+- ALR = Ara's Law Record (gold badge)
+- CLAIM label for document types (hearing-transcript, court-document)
+- DESCRIPTION label for other evidence types
