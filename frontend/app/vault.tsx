@@ -780,6 +780,43 @@ export default function VaultScreen() {
           </View>
         }
       />
+
+      {/* Floating Mic Button */}
+      <Animated.View style={[
+        styles.floatingMicContainer,
+        { transform: [{ scale: isRecording ? pulseAnim : 1 }] }
+      ]}>
+        <TouchableOpacity
+          style={[
+            styles.floatingMic,
+            isRecording && styles.floatingMicRecording,
+            voiceProcessing && styles.floatingMicProcessing
+          ]}
+          onPress={handleMicPress}
+          disabled={voiceProcessing}
+        >
+          {voiceProcessing ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            <Ionicons 
+              name={isRecording ? "stop" : "mic"} 
+              size={28} 
+              color="#FFFFFF" 
+            />
+          )}
+        </TouchableOpacity>
+        {isRecording && (
+          <Text style={styles.floatingMicLabel}>Recording...</Text>
+        )}
+      </Animated.View>
+
+      {/* Toast */}
+      {toast && (
+        <Animated.View style={styles.toast}>
+          <Ionicons name="checkmark-circle" size={20} color="#4CAF50" />
+          <Text style={styles.toastText}>{toast}</Text>
+        </Animated.View>
+      )}
     </View>
   );
 }
