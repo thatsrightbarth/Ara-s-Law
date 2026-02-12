@@ -203,10 +203,12 @@ export default function GoalsScreen() {
               contentContainerStyle={{ paddingTop: 24, paddingBottom: 40 }}
               showsVerticalScrollIndicator={true}
             >
-              <View style={{ alignItems: 'center', marginBottom: 16 }}>
-                <Ionicons name="map" size={64} color="#DC143C" />
-                <Text style={styles.question}>State?</Text>
-                <Text style={styles.hint}>Legal codes auto-adapt</Text>
+              <View style={{ marginBottom: 16 }}>
+                <View style={{ width: '100%' }}>
+                  <Ionicons name="map" size={64} color="#DC143C" style={{ alignSelf: 'center' }} />
+                </View>
+                <Text style={[styles.question, { textAlign: 'center' }]}>State?</Text>
+                <Text style={[styles.hint, { textAlign: 'center' }]}>Legal codes auto-adapt</Text>
               </View>
               <View style={styles.stateGrid}>
                 {US_STATES.map(state => (
@@ -236,10 +238,12 @@ export default function GoalsScreen() {
               contentContainerStyle={{ paddingTop: 24, paddingBottom: 40 }}
               showsVerticalScrollIndicator={true}
             >
-              <View style={{ alignItems: 'center', marginBottom: 16 }}>
-                <Ionicons name="calendar" size={64} color="#DC143C" />
-                <Text style={styles.question}>Divorce stage?</Text>
-                <Text style={styles.hint}>What to expect next</Text>
+              <View style={{ marginBottom: 16 }}>
+                <View style={{ width: '100%' }}>
+                  <Ionicons name="calendar" size={64} color="#DC143C" style={{ alignSelf: 'center' }} />
+                </View>
+                <Text style={[styles.question, { textAlign: 'center' }]}>Divorce stage?</Text>
+                <Text style={[styles.hint, { textAlign: 'center' }]}>What to expect next</Text>
               </View>
               <View style={styles.stateGrid}>
                 {DIVORCE_STAGES.map(stage => (
