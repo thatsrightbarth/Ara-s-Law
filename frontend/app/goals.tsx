@@ -364,7 +364,6 @@ const styles = StyleSheet.create({
     width: '100%',
     paddingHorizontal: 24,
     paddingTop: 20,
-    alignItems: 'center',
   },
   scrollContent: {
     paddingBottom: 40,
