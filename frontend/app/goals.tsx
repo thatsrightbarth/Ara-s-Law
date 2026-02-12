@@ -114,85 +114,97 @@ export default function GoalsScreen() {
     switch (step) {
       case 1:
         return (
-          <ScrollView 
-            style={{ flex: 1 }} 
-            contentContainerStyle={{ alignItems: 'center', padding: 24, paddingTop: 40 }}
-            keyboardShouldPersistTaps="handled"
-          >
-            <Ionicons name="people" size={64} color="#DC143C" />
-            <Text style={styles.question}>Kids names?</Text>
-            <Text style={styles.hint}>Comma separated: KG, Alex, William</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="KG, William"
-              placeholderTextColor="#666"
-              value={kidsNames}
-              onChangeText={setKidsNames}
-              autoFocus
-              returnKeyType="next"
-              onSubmitEditing={handleNext}
-            />
-          </ScrollView>
+          <View style={{ flex: 1, paddingHorizontal: 24 }}>
+            <ScrollView 
+              style={{ flex: 1 }} 
+              contentContainerStyle={{ paddingTop: 40, paddingBottom: 40 }}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View style={{ width: '100%' }}>
+                <Ionicons name="people" size={64} color="#DC143C" style={{ alignSelf: 'center' }} />
+              </View>
+              <Text style={[styles.question, { textAlign: 'center' }]}>Kids names?</Text>
+              <Text style={[styles.hint, { textAlign: 'center' }]}>Comma separated: KG, Alex, William</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="KG, William"
+                placeholderTextColor="#666"
+                value={kidsNames}
+                onChangeText={setKidsNames}
+                autoFocus
+                returnKeyType="next"
+                onSubmitEditing={handleNext}
+              />
+            </ScrollView>
+          </View>
         );
 
       case 2:
         return (
-          <ScrollView 
-            style={{ flex: 1 }} 
-            contentContainerStyle={{ alignItems: 'center', padding: 24, paddingTop: 40 }}
-            keyboardShouldPersistTaps="handled"
-          >
-            <Ionicons name="person" size={64} color="#DC143C" />
-            <Text style={styles.question}>Your name?</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Scott"
-              placeholderTextColor="#666"
-              value={userName}
-              onChangeText={setUserName}
-              autoFocus
-              returnKeyType="next"
-              onSubmitEditing={handleNext}
-            />
-            <Text style={[styles.question, { marginTop: 24, fontSize: 20 }]}>
-              You are their...
-            </Text>
-            <View style={styles.roleButtons}>
-              {['Mom', 'Dad', 'Guardian', 'Other'].map(role => (
-                <TouchableOpacity
-                  key={role}
-                  style={[styles.roleButton, userRole === role && styles.roleButtonActive]}
-                  onPress={() => setUserRole(role)}
-                >
-                  <Text style={[styles.roleText, userRole === role && styles.roleTextActive]}>
-                    {role}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </ScrollView>
+          <View style={{ flex: 1, paddingHorizontal: 24 }}>
+            <ScrollView 
+              style={{ flex: 1 }} 
+              contentContainerStyle={{ paddingTop: 40, paddingBottom: 40 }}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View style={{ width: '100%' }}>
+                <Ionicons name="person" size={64} color="#DC143C" style={{ alignSelf: 'center' }} />
+              </View>
+              <Text style={[styles.question, { textAlign: 'center' }]}>Your name?</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Scott"
+                placeholderTextColor="#666"
+                value={userName}
+                onChangeText={setUserName}
+                autoFocus
+                returnKeyType="next"
+                onSubmitEditing={handleNext}
+              />
+              <Text style={[styles.question, { marginTop: 24, fontSize: 20, textAlign: 'center' }]}>
+                You are their...
+              </Text>
+              <View style={styles.roleButtons}>
+                {['Mom', 'Dad', 'Guardian', 'Other'].map(role => (
+                  <TouchableOpacity
+                    key={role}
+                    style={[styles.roleButton, userRole === role && styles.roleButtonActive]}
+                    onPress={() => setUserRole(role)}
+                  >
+                    <Text style={[styles.roleText, userRole === role && styles.roleTextActive]}>
+                      {role}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+          </View>
         );
 
       case 3:
         return (
-          <ScrollView 
-            style={{ flex: 1 }} 
-            contentContainerStyle={{ alignItems: 'center', padding: 24, paddingTop: 40 }}
-            keyboardShouldPersistTaps="handled"
-          >
-            <Ionicons name="person-remove" size={64} color="#DC143C" />
-            <Text style={styles.question}>Other parent&apos;s name?</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Emily"
-              placeholderTextColor="#666"
-              value={exName}
-              onChangeText={setExName}
-              autoFocus
-              returnKeyType="next"
-              onSubmitEditing={handleNext}
-            />
-          </ScrollView>
+          <View style={{ flex: 1, paddingHorizontal: 24 }}>
+            <ScrollView 
+              style={{ flex: 1 }} 
+              contentContainerStyle={{ paddingTop: 40, paddingBottom: 40 }}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View style={{ width: '100%' }}>
+                <Ionicons name="person-remove" size={64} color="#DC143C" style={{ alignSelf: 'center' }} />
+              </View>
+              <Text style={[styles.question, { textAlign: 'center' }]}>Other parent&apos;s name?</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Emily"
+                placeholderTextColor="#666"
+                value={exName}
+                onChangeText={setExName}
+                autoFocus
+                returnKeyType="next"
+                onSubmitEditing={handleNext}
+              />
+            </ScrollView>
+          </View>
         );
 
       case 4:
