@@ -8,7 +8,7 @@ import requests
 import os
 import base64
 
-BASE_URL = os.environ.get('EXPO_PUBLIC_BACKEND_URL', 'https://transcript-import.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('EXPO_PUBLIC_BACKEND_URL', 'https://legal-binder.preview.emergentagent.com').rstrip('/')
 
 
 class TestHealthEndpoint:
