@@ -317,7 +317,7 @@ export default function GoalsScreen() {
           disabled={loading}
         >
           <Text style={styles.nextButtonText}>
-            {step === 7 ? "Let's Go" : 'Next'}
+            {step === 8 ? "Let's Go" : 'Next'}
           </Text>
         </TouchableOpacity>
 
