@@ -356,6 +356,11 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 6,
   },
+  tagsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   tag: {
     backgroundColor: '#2A2A2A',
     paddingHorizontal: 8,
@@ -365,6 +370,23 @@ const styles = StyleSheet.create({
   tagText: {
     color: '#888888',
     fontSize: 11,
+  },
+  transcriptIcon: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#1A1A1A',
+  },
+  alrBadgeMini: {
+    backgroundColor: '#D4AF37',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 3,
+  },
+  alrBadgeMiniText: {
+    color: '#000000',
+    fontSize: 9,
+    fontWeight: '800',
   },
   emptyContainer: {
     alignItems: 'center',
