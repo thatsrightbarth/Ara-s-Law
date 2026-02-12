@@ -197,55 +197,65 @@ export default function GoalsScreen() {
 
       case 4:
         return (
-          <ScrollView 
-            style={{ flex: 1 }} 
-            contentContainerStyle={{ alignItems: 'center', padding: 24, paddingBottom: 40 }}
-          >
-            <Ionicons name="map" size={64} color="#DC143C" />
-            <Text style={styles.question}>State?</Text>
-            <Text style={styles.hint}>Legal codes auto-adapt</Text>
-            <View style={styles.stateGrid}>
-              {US_STATES.map(state => (
-                <TouchableOpacity
-                  key={state}
-                  style={[styles.stateButton, selectedState === state && styles.stateButtonActive]}
-                  onPress={() => setSelectedState(state)}
-                >
-                  <Text style={[styles.stateText, selectedState === state && styles.stateTextActive]}>
-                    {state}
-                  </Text>
-                  {selectedState === state && (
-                    <Text style={styles.legalCode}>{STATE_LEGAL_CODES[state as keyof typeof STATE_LEGAL_CODES]}</Text>
-                  )}
-                </TouchableOpacity>
-              ))}
-            </View>
-          </ScrollView>
+          <View style={{ flex: 1, paddingHorizontal: 24 }}>
+            <ScrollView 
+              style={{ flex: 1 }} 
+              contentContainerStyle={{ paddingTop: 24, paddingBottom: 40 }}
+              showsVerticalScrollIndicator={true}
+            >
+              <View style={{ alignItems: 'center', marginBottom: 16 }}>
+                <Ionicons name="map" size={64} color="#DC143C" />
+                <Text style={styles.question}>State?</Text>
+                <Text style={styles.hint}>Legal codes auto-adapt</Text>
+              </View>
+              <View style={styles.stateGrid}>
+                {US_STATES.map(state => (
+                  <TouchableOpacity
+                    key={state}
+                    style={[styles.stateButton, selectedState === state && styles.stateButtonActive]}
+                    onPress={() => setSelectedState(state)}
+                  >
+                    <Text style={[styles.stateText, selectedState === state && styles.stateTextActive]}>
+                      {state}
+                    </Text>
+                    {selectedState === state && (
+                      <Text style={styles.legalCode}>{STATE_LEGAL_CODES[state as keyof typeof STATE_LEGAL_CODES]}</Text>
+                    )}
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+          </View>
         );
 
       case 5:
         return (
-          <ScrollView 
-            style={{ flex: 1 }} 
-            contentContainerStyle={{ alignItems: 'center', padding: 24, paddingBottom: 40 }}
-          >
-            <Ionicons name="calendar" size={64} color="#DC143C" />
-            <Text style={styles.question}>Divorce stage?</Text>
-            <Text style={styles.hint}>What to expect next</Text>
-            <View style={styles.stateGrid}>
-              {DIVORCE_STAGES.map(stage => (
-                <TouchableOpacity
-                  key={stage}
-                  style={[styles.stateButton, divorceStage === stage && styles.stateButtonActive]}
-                  onPress={() => setDivorceStage(stage)}
-                >
-                  <Text style={[styles.stateText, divorceStage === stage && styles.stateTextActive]}>
-                    {stage}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </ScrollView>
+          <View style={{ flex: 1, paddingHorizontal: 24 }}>
+            <ScrollView 
+              style={{ flex: 1 }} 
+              contentContainerStyle={{ paddingTop: 24, paddingBottom: 40 }}
+              showsVerticalScrollIndicator={true}
+            >
+              <View style={{ alignItems: 'center', marginBottom: 16 }}>
+                <Ionicons name="calendar" size={64} color="#DC143C" />
+                <Text style={styles.question}>Divorce stage?</Text>
+                <Text style={styles.hint}>What to expect next</Text>
+              </View>
+              <View style={styles.stateGrid}>
+                {DIVORCE_STAGES.map(stage => (
+                  <TouchableOpacity
+                    key={stage}
+                    style={[styles.stateButton, divorceStage === stage && styles.stateButtonActive]}
+                    onPress={() => setDivorceStage(stage)}
+                  >
+                    <Text style={[styles.stateText, divorceStage === stage && styles.stateTextActive]}>
+                      {stage}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+          </View>
         );
 
       case 6:
