@@ -10,10 +10,15 @@ import {
   ActivityIndicator,
   RefreshControl,
   Alert,
+  Modal,
+  ScrollView,
+  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
+import * as FileSystem from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 
 const BACKEND_URL = Constants.expoConfig?.extra?.backendUrl || process.env.EXPO_PUBLIC_BACKEND_URL;
 
@@ -27,6 +32,12 @@ interface EvidenceItem {
   file_data: string;
   badge?: string;
   title?: string;
+  user_note?: string;
+}
+
+interface TagCount {
+  tag: string;
+  count: number;
 }
 
 export default function VaultScreen() {
@@ -37,6 +48,9 @@ export default function VaultScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
+  const [allTags, setAllTags] = useState<TagCount[]>([]);
+  const [showTagFilter, setShowTagFilter] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const fetchEvidence = async () => {
     try {
