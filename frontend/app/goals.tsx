@@ -185,7 +185,10 @@ export default function GoalsScreen() {
 
       case 4:
         return (
-          <ScrollView style={styles.stepContainer} contentContainerStyle={{ alignItems: 'center', paddingBottom: 40 }}>
+          <ScrollView 
+            style={{ flex: 1 }} 
+            contentContainerStyle={{ alignItems: 'center', padding: 24, paddingBottom: 40 }}
+          >
             <Ionicons name="map" size={64} color="#DC143C" />
             <Text style={styles.question}>State?</Text>
             <Text style={styles.hint}>Legal codes auto-adapt</Text>
@@ -200,7 +203,7 @@ export default function GoalsScreen() {
                     {state}
                   </Text>
                   {selectedState === state && (
-                    <Text style={styles.legalCode}>{STATE_LEGAL_CODES[state]}</Text>
+                    <Text style={styles.legalCode}>{STATE_LEGAL_CODES[state as keyof typeof STATE_LEGAL_CODES]}</Text>
                   )}
                 </TouchableOpacity>
               ))}
@@ -210,7 +213,10 @@ export default function GoalsScreen() {
 
       case 5:
         return (
-          <View style={styles.stepContainer}>
+          <ScrollView 
+            style={{ flex: 1 }} 
+            contentContainerStyle={{ alignItems: 'center', padding: 24, paddingBottom: 40 }}
+          >
             <Ionicons name="calendar" size={64} color="#DC143C" />
             <Text style={styles.question}>Divorce stage?</Text>
             <Text style={styles.hint}>What to expect next</Text>
@@ -227,7 +233,7 @@ export default function GoalsScreen() {
                 </TouchableOpacity>
               ))}
             </View>
-          </View>
+          </ScrollView>
         );
 
       case 6:
