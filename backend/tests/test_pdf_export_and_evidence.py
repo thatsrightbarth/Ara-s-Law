@@ -15,7 +15,7 @@ import os
 import time
 import io
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://custody-case-vault.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://transcript-import.preview.emergentagent.com').rstrip('/')
 
 
 class TestHealthEndpoint:

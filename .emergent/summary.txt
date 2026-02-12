@@ -1,0 +1,222 @@
+<analysis>Analyse the LLM message history and provide a useful summary for the next fork agent to work with.
+
+**original_problem_statement:**
+The user's final and most critical request is to implement a new feature for importing hearing transcripts.
+
+**PRODUCT REQUIREMENTS:**
+1.  **Feature: Hearing Transcript Import**
+    *   Add a new evidence type: .
+    *   Allow the user to select a PDF file.
+    *   Run Optical Character Recognition (OCR) on every page of the selected PDF.
+    *   Prompt the user to enter the page number where a specific event (a lie) occurred.
+    *   Allow the user to either highlight or manually type the exact quote from that page.
+    *   Automatically create a new evidence card with the following details:
+        *   **Title:** Formatted as  (e.g., ).
+        *   **Description:** The exact quote provided by the user, including line numbers if available.
+        *   **Tags:** Automatically add tags like , , and the person's name (e.g., ).
+        *   **Badge:** Display an  (Ara's Law Record) badge.
+        *   **Link:** Include a link that opens the full PDF anchored to the specified page number.
+2.  **Testing Scenario:**
+    *   Upload a transcript PDF dated Jan 24.
+    *   Navigate to page 14.
+    *   Select the quote: Scott hasn’t contributed in eight years.
+    *   Save the evidence and verify the generated card matches the specified format.
+
+**User's preferred language**: English
+
+**what currently exists?**
+The application is a React Native (Expo) frontend with a FastAPI/MongoDB backend. Key features implemented in this session include a backend auto-tagging engine for factual tags, YANAspeak branding in the app's layout, and an updated multi-step onboarding flow. A critical  layout bug in the onboarding screen () was resolved, and the new steps (State Selection and Divorce Stage) are now rendering correctly. A legal synopsis section has been added to the evidence detail view. The backend has been tested, and a minor ZIP export bug was fixed.
+
+**Last working item**:
+    - Last item agent was working: The agent successfully resolved a critical  layout bug in . The user was seeing a blank screen or a crash on the state selection step (Step 4) of the onboarding flow. The agent fixed it by restructuring the JSX, removing conflicting  styles, and correctly using  for scrollable content.
+    - Status: USER VERIFICATION PENDING
+    - Agent Testing Done: Y
+    - Which testing method agent to use? manual testing by curl
+    - User Testing Done: N
+
+**All Pending/In progress Issue list**:
+  - There are no pending issues. The previous bug was resolved.
+
+**In progress Task List**:
+  - There are no in-progress tasks.
+
+**Upcoming and Future Tasks**
+Upcoming Tasks:
+- **P0: Implement Hearing Transcript Import Feature**: This is the primary task mandated by the user's final command.
+    - **File to modify:**  (to add the new import flow), potentially a new screen for the PDF interaction, and  if any backend processing is needed for OCR or file handling.
+    - **Details:** Follow the detailed product requirements for creating the  evidence type, including PDF selection, OCR, user quoting, and auto-card generation.
+
+Future Tasks:
+- **P1: Implement Local Voice Transcription**: The user requested offline, on-device voice transcription using PocketSphinx.
+    - **File to modify:** The file containing the  function (likely  or a related component).
+    - **Details:** After recording, convert the audio to 16kHz mono WAV format using . Use  to transcribe the audio locally. The resulting text should be used as the evidence description and fed into the auto-tagging engine. The evidence should be saved locally with an 'ALR' badge.
+
+- **P2: Address Pre-existing TypeScript Errors**: The agent noted and ignored several TypeScript errors found by the linter in , , and . These should be fixed to improve code quality.
+
+**Completed work in this session**
+- ** Layout Fix (DONE):** Resolved a critical layout bug in  that prevented the onboarding flow from working.
+- **Onboarding Divorce Stage (DONE):** Added a new step to the user onboarding flow in .
+- **YANAspeak Branding (DONE):** Integrated the YANAspeak logo, footer, and informational modal into the main app layout ().
+- **Factual Auto-Tagging (DONE):** Implemented and tested a backend endpoint ( in ) for extracting factual tags from text.
+- **Mississippi Law Synopsis (DONE):** Added a static legal text section to the evidence detail view ().
+- **Image Picker Crash Fix (DONE):** Added  and file validation to the image picker in .
+- **ZIP Export Bug Fix (DONE):** Corrected a base64 padding issue in .
+
+**Earlier issues found/mentioned but not fixed**
+   - **Issue 1: Pre-existing TypeScript Errors**:
+     - **Debug checklist**: Run app/export.tsx(81,30): error TS2339: Property 'documentDirectory' does not exist on type 'typeof import("/app/frontend/node_modules/expo-file-system/build/index")'.
+app/lawyer-ready.tsx(116,38): error TS2339: Property 'documentDirectory' does not exist on type 'typeof import("/app/frontend/node_modules/expo-file-system/build/index")'.
+app/lawyer-ready.tsx(169,34): error TS2339: Property 'documentDirectory' does not exist on type 'typeof import("/app/frontend/node_modules/expo-file-system/build/index")'.
+app/voice-shortcuts.tsx(13,33): error TS2307: Cannot find module 'expo-intent-launcher' or its corresponding type declarations. or the linter command (
+/app/frontend/.expo/types/router.d.ts
+  1:1  error  Unused eslint-disable directive (no problems were reported)
+
+/app/frontend/app/capture.tsx
+  355:49  error  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+  355:64  error  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+
+/app/frontend/app/evidence/[id].tsx
+   95:6   warning  React Hook useEffect has a missing dependency: 'fetchEvidence'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  237:50  error    `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`                                                   react/no-unescaped-entities
+
+/app/frontend/app/export.tsx
+  10:3   warning  'Share' is defined but never used                                 @typescript-eslint/no-unused-vars
+  81:30  error    'documentDirectory' not found in imported namespace 'FileSystem'  import/namespace
+
+/app/frontend/app/index.tsx
+   1:17  warning  'useEffect' is defined but never used                                                                            @typescript-eslint/no-unused-vars
+   2:52  warning  'Image' is defined but never used                                                                                @typescript-eslint/no-unused-vars
+  11:9   warning  'resetOnboarding' is assigned a value but never used                                                             @typescript-eslint/no-unused-vars
+  38:6   warning  React Hook React.useEffect has a missing dependency: 'router'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  44:38  error    `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`                                                  react/no-unescaped-entities
+
+/app/frontend/app/lawyer-ready.tsx
+    9:3   warning  'Share' is defined but never used                                 @typescript-eslint/no-unused-vars
+  116:38  error    'documentDirectory' not found in imported namespace 'FileSystem'  import/namespace
+  169:34  error    'documentDirectory' not found in imported namespace 'FileSystem'  import/namespace
+  338:14  warning  'error' is defined but never used                                 @typescript-eslint/no-unused-vars
+  443:11  error    `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`   react/no-unescaped-entities
+  443:20  error    `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`   react/no-unescaped-entities
+  443:34  error    `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`   react/no-unescaped-entities
+  443:72  error    `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`   react/no-unescaped-entities
+
+/app/frontend/app/onboarding.tsx
+  13:9  warning  'width' is assigned a value but never used                                                                         @typescript-eslint/no-unused-vars
+  37:7  warning  'REASON_BUBBLES' is assigned a value but never used                                                                @typescript-eslint/no-unused-vars
+  66:6  warning  React Hook React.useEffect has a missing dependency: 'fadeAnim'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/app/frontend/app/vault.tsx
+  36:24  warning  'setSelectedTags' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  71:15  warning  'url' is assigned a value but never used              @typescript-eslint/no-unused-vars
+
+/app/frontend/app/voice-shortcuts.tsx
+   13:13  warning  'IntentLauncher' is defined but never used                       @typescript-eslint/no-unused-vars
+   13:33  error    Unable to resolve path to module 'expo-intent-launcher'          import/no-unresolved
+   70:44  error    `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+   70:62  error    `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+   72:44  error    `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+   72:79  error    `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+   98:44  error    `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+   98:61  error    `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+  122:29  error    `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+  122:41  error    `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`  react/no-unescaped-entities
+  122:53  error    `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+
+/app/frontend/contexts/UserContext.tsx
+  44:7  warning  'STATE_LEGAL_CODES' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/app/frontend/utils/synopsisEngine.ts
+   52:11  warning  'hasAmphetamines' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  135:11  warning  'description' is assigned a value but never used      @typescript-eslint/no-unused-vars
+  136:11  warning  'tags' is assigned a value but never used             @typescript-eslint/no-unused-vars
+  157:11  warning  'isAudio' is assigned a value but never used          @typescript-eslint/no-unused-vars
+  183:11  warning  'tags' is assigned a value but never used             @typescript-eslint/no-unused-vars
+
+✖ 42 problems (22 errors, 20 warnings)
+  1 error and 0 warnings potentially fixable with the `--fix` option.) to see the errors. The agent previously identified them in , , and .
+     - **Why to solve this issue and what will be achieved with this?**: Fixing these errors will improve code health, prevent potential runtime bugs, and make future development easier.
+     - **Should Test frontend/backend/both after fix**: Frontend
+     - **Is recurring issue?** N
+
+**Known issue recurrence from previous fork**
+  - Not applicable, as no previous fork summary was provided.
+
+**Code Architecture**
+
+
+**Key Technical Concepts**
+- **Frontend**: React Native, Expo, TypeScript, File-based Routing
+- **Backend**: Python, FastAPI
+- **Database**: MongoDB
+- **Planned Tech**: PocketSphinx (local speech-to-text), PDF OCR Library (e.g., Tesseract.js, pdf-parse)
+
+**key DB schema**
+- **evidence**: 
+- **profile**: 
+
+**changes in tech stack**
+- No changes were made. The stack remains React Native (Expo) and FastAPI (Python).
+
+**All files of reference**
+- ****: Heavily modified to add a new onboarding step and fix a critical  bug.
+- ****: Modified to add the YANAspeak branding (logo, footer, modal).
+- ****: Modified to include the Mississippi Law Synopsis.
+- ****: Modified to fix an image picker crash.
+- ****: Modified to add auto-tagging endpoints and fix a ZIP export issue.
+- ****: Created to house the logic for the factual auto-tagging engine.
+
+**Areas that need refactoring**:
+- The  file, while now functional, is complex. The  function with its large  statement could be broken down into separate components for each onboarding step to improve readability and maintainability.
+
+**key api endpoints**
+- : Generates factual tags from a given text block.
+- : Re-tags an existing piece of evidence.
+- : Exports user evidence into a ZIP archive.
+
+**Critical Info for New Agent**
+- **Your top priority is the Hearing Transcript Import feature.** The user's last command was a direct and detailed instruction to build this. Do not work on anything else until this is implemented.
+- The user specified fork flags to use: .
+- You will need to select and integrate a library for PDF OCR to accomplish the main task.
+- Be aware of the  issues on React Native Web, as seen in . The fix involved removing  from container styles and applying alignment to individual elements (e.g., , ).
+- The user is highly technical and provides specific instructions. Follow them precisely.
+
+**documents and test reports created in this job**
+- 
+-  (Generated by backend testing agent)
+
+**Last 10 User Messages and any pending HUMAN messages**
+10. : **PENDING**. This is the main directive for the next agent.
+9. : **PENDING**. Detailed requirements for the transcript import feature.
+8. : **PENDING**. (Repeated message).
+7. : **PENDING (Future Task)**. Debugging instructions for the PocketSphinx voice transcription feature.
+6. : **PENDING (Future Task)**. Initial implementation details for the voice transcription feature.
+5. : **RESOLVED**. User confirms the fix for the onboarding flow is working.
+4. : **RESOLVED**. User confirms the  bug is fixed after a restart.
+3. : **RESOLVED**. The user provided the exact technical solution to the  bug.
+2. : **RESOLVED**. The agent's plan before getting stuck on the  bug.
+1. : **RESOLVED**. Agent's confirmation after fixing the ZIP export.
+
+**Project Health Check:**
+- **Broken**: None. The critical  bug was fixed.
+- **Mocked**: None.
+
+**3rd Party Integrations**
+- **Expo React Native** (Frontend)
+- **FastAPI** (Backend)
+- **MongoDB** (Database)
+- **pocketsphinx** (Planned for offline speech-to-text, as per system prompt)
+- **An OCR Library (e.g., Tesseract.js, pdf-parse)** will need to be added to implement the transcript import feature.
+
+**Testing status**
+  - Testing agent used after significant changes: YES (for backend)
+  - Troubleshoot agent used after agent stuck in loop: N/A
+  - Test files created: []
+  - Known regressions: []
+
+**Credentials to test flow:**
+None required.
+
+**What agent forgot to execute**
+- **Implement Transcript Import Feature**: The agent did not start the primary task from the user's latest command.
+- **Implement Voice Transcription**: The agent did not implement the local voice-to-text feature requested just before the final command.
+- **Fix Pre-existing TypeScript Errors**: The agent identified but did not resolve existing TypeScript errors in the codebase.</analysis>
