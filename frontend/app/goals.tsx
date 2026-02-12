@@ -361,9 +361,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   stepContainer: {
-    flex: 1,
+    width: '100%',
     paddingHorizontal: 24,
-    paddingTop: 40,
+    paddingTop: 20,
     alignItems: 'center',
   },
   scrollContent: {
