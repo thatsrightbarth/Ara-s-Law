@@ -1,122 +1,124 @@
 """
 Auto-Tagging Engine for Evidence
-Extracts smart tags from descriptions automatically
+Extracts FACTUAL tags only - no emotions, no judgments
+Examples: "Katie Grace late", "Emily denied", "SB-0007 clean"
 """
 
 import re
 from typing import List, Set
 
 class AutoTagEngine:
-    """Extract intelligent tags from evidence descriptions"""
+    """Extract factual tags from evidence descriptions - neutral tone only"""
     
-    # Common family law keywords to auto-tag
-    KEYWORDS = [
-        "text", "call", "email", "voice", "video", "photo",
-        "pickup", "dropoff", "visit", "denied", "late", "cancel",
-        "school", "doctor", "therapy", "medication", "inhaler",
-        "police", "cops", "cps", "gal", "lawyer", "court", "judge",
-        "money", "support", "alimony", "venmo", "cash", "receipt",
-        "crying", "upset", "angry", "happy", "smile", "hug",
-        "alienation", "threat", "abuse", "conflict", "fight",
-        "counseling", "mediation", "agreement", "order"
+    # FACTUAL keywords only - no emotional words
+    FACTUAL_KEYWORDS = [
+        # Communication types
+        "text", "call", "email", "voicemail", "video", "photo", "screenshot",
+        # Events
+        "pickup", "dropoff", "visit", "exchange", "transfer",
+        # Status
+        "denied", "late", "early", "cancelled", "missed", "clean", "dirty",
+        "on-time", "no-show",
+        # Locations
+        "school", "doctor", "hospital", "therapy", "daycare", "church", "home",
+        # Legal
+        "police", "cops", "cps", "gal", "lawyer", "court", "judge", "order",
+        # Financial
+        "money", "support", "payment", "venmo", "cash", "receipt", "paid",
+        # Documentation
+        "document", "agreement", "mediation", "hearing", "deposition"
     ]
     
     # Time patterns
     TIME_PATTERNS = [
-        r'\b(\d{1,2})\s*(?:am|pm)\b',
-        r'\b(\d{1,2}):(\d{2})\s*(?:am|pm)?\b'
+        r'\b(\d{1,2})\s*(am|pm)\b',
+        r'\b(\d{1,2}):(\d{2})\s*(am|pm)?\b'
     ]
     
-    # Name patterns (will be enhanced with user's profile)
-    NAME_PATTERNS = []
+    # Date patterns (month/day format)
+    DATE_PATTERNS = [
+        r'\b(\d{1,2})[/\-](\d{1,2})\b',
+        r'\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\s+(\d{1,2})\b'
+    ]
     
     @classmethod
-    def extract_tags(cls, description: str, existing_tags: List[str] = None) -> List[str]:
-        """Extract tags from description text"""
+    def extract_tags(cls, description: str, existing_tags: List[str] = None, user_profile: dict = None) -> List[str]:
+        """Extract FACTUAL tags from description - no emotions"""
         if not description:
             return existing_tags or []
         
         tags = set(existing_tags or [])
         desc_lower = description.lower()
         
-        # Extract keyword tags
-        for keyword in cls.KEYWORDS:
+        # 1. Extract factual keyword tags
+        for keyword in cls.FACTUAL_KEYWORDS:
             if keyword in desc_lower:
                 tags.add(keyword)
         
-        # Extract time tags
+        # 2. Extract time tags (e.g., "9pm", "10:30am")
         for pattern in cls.TIME_PATTERNS:
             matches = re.finditer(pattern, desc_lower)
             for match in matches:
-                if len(match.groups()) == 1:
-                    # Simple format like "9pm"
-                    tags.add(f"{match.group(1)}pm" if 'pm' in match.group(0) else f"{match.group(1)}am")
-                else:
-                    # Format like "9:30pm"
-                    hour, minute = match.groups()
-                    time_tag = f"{hour}:{minute}"
-                    tags.add(time_tag)
+                groups = match.groups()
+                if len(groups) >= 2:
+                    hour = groups[0]
+                    am_pm = groups[-1] if groups[-1] else ""
+                    if len(groups) == 3 and groups[1]:
+                        # Format: "9:30pm"
+                        tags.add(f"{hour}:{groups[1]}{am_pm}")
+                    else:
+                        # Format: "9pm"
+                        tags.add(f"{hour}{am_pm}")
         
-        # Extract quoted text as tags
-        quoted = re.findall(r"['\"]([^'\"]+)['\"]", description)
-        for quote in quoted:
-            # Only short quotes as tags
-            if len(quote) < 30:
-                tag = quote.lower().replace(' ', '-')
-                tags.add(tag)
+        # 3. Extract NAMES from user profile if provided
+        if user_profile:
+            # Kid names
+            protecting_names = user_profile.get('protectingNames', [])
+            if isinstance(protecting_names, str):
+                protecting_names = [n.strip() for n in protecting_names.split(',')]
+            
+            for name in protecting_names:
+                if name and name.lower() in desc_lower:
+                    tags.add(name.lower())
+            
+            # Ex/other parent name
+            ex_name = user_profile.get('exName', '')
+            if ex_name and ex_name.lower() in desc_lower:
+                tags.add(ex_name.lower())
+            
+            # User's own name
+            user_name = user_profile.get('userName', '')
+            if user_name and user_name.lower() in desc_lower:
+                tags.add(user_name.lower())
         
-        # Extract names (generic pattern - will be enhanced with user profile)
-        # Capitalized words that might be names
+        # 4. Extract capitalized proper nouns (potential names)
         words = description.split()
+        skip_words = {'Text', 'Call', 'Voice', 'Photo', 'Video', 'Email', 
+                      'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
+                      'Saturday', 'Sunday', 'January', 'February', 'March',
+                      'April', 'May', 'June', 'July', 'August', 'September',
+                      'October', 'November', 'December', 'The', 'This', 'That'}
+        
         for word in words:
             if word and word[0].isupper() and len(word) > 2:
-                # Check if it's a common name pattern
                 clean_word = re.sub(r'[^a-zA-Z]', '', word)
-                if clean_word and clean_word not in ['Text', 'Call', 'Voice', 'Photo', 'Video']:
+                if clean_word and clean_word not in skip_words:
                     tags.add(clean_word.lower())
+        
+        # 5. Extract initials (e.g., "KG", "EB")
+        initials = re.findall(r'\b([A-Z]{2})\b', description)
+        for initial in initials:
+            tags.add(initial.lower())
         
         return sorted(list(tags))
     
     @classmethod
-    def enhance_with_profile(cls, tags: List[str], user_profile: dict) -> List[str]:
-        """Enhance tags with user profile context"""
-        enhanced = set(tags)
-        
-        # Add kid names if mentioned
-        if user_profile.get('protectingNames'):
-            for kid_name in user_profile['protectingNames']:
-                if kid_name.lower() in ' '.join(tags):
-                    enhanced.add(kid_name.lower())
-        
-        # Add ex name if mentioned
-        if user_profile.get('exName'):
-            ex_name = user_profile['exName'].lower()
-            if ex_name in ' '.join(tags):
-                enhanced.add(ex_name)
-        
-        return sorted(list(enhanced))
+    def get_ai_suggested_tags(cls, description: str, existing_tags: List[str]) -> List[str]:
+        """Return AI-suggested tags that aren't in existing tags"""
+        all_tags = cls.extract_tags(description, [])
+        return [tag for tag in all_tags if tag not in existing_tags]
     
     @classmethod
-    def suggest_additional_tags(cls, description: str, existing_tags: List[str]) -> List[str]:
-        """Suggest additional tags user might want to add"""
-        suggestions = []
-        desc_lower = description.lower()
-        
-        # Context-based suggestions
-        if 'denied' in desc_lower or "can't" in desc_lower or "won't" in desc_lower:
-            if 'denied' not in existing_tags:
-                suggestions.append('denied')
-        
-        if 'late' in desc_lower or 'delayed' in desc_lower:
-            if 'late' not in existing_tags:
-                suggestions.append('late')
-        
-        if 'crying' in desc_lower or 'upset' in desc_lower or 'sad' in desc_lower:
-            if 'emotional-distress' not in existing_tags:
-                suggestions.append('emotional-distress')
-        
-        if 'threat' in desc_lower or 'cops' in desc_lower or 'police' in desc_lower:
-            if 'threat' not in existing_tags:
-                suggestions.append('threat')
-        
-        return suggestions
+    def tag_from_ocr(cls, ocr_text: str, user_profile: dict = None) -> List[str]:
+        """Extract tags from OCR'd text (screenshots, documents)"""
+        return cls.extract_tags(ocr_text, [], user_profile)
