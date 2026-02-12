@@ -347,6 +347,19 @@ export default function CaptureScreen() {
           >
             <Text style={styles.primaryButtonText}>SELECT IMAGE</Text>
           </TouchableOpacity>
+          
+          {/* Transcript Import Button */}
+          <TouchableOpacity
+            style={styles.transcriptButton}
+            onPress={() => router.push('/transcript-import')}
+            data-testid="transcript-import-btn"
+          >
+            <Ionicons name="document-text" size={20} color="#D4AF37" />
+            <Text style={styles.transcriptButtonText}>IMPORT HEARING TRANSCRIPT</Text>
+            <View style={styles.alrBadgeMini}>
+              <Text style={styles.alrBadgeMiniText}>ALR</Text>
+            </View>
+          </TouchableOpacity>
         </View>
       )}
 
