@@ -22,6 +22,15 @@ const BACKEND_URL = Constants.expoConfig?.extra?.backendUrl || process.env.EXPO_
 
 type CaptureMode = 'photo' | 'audio' | 'screenshot';
 
+// Allowed file extensions
+const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.mp4', '.mov', '.wav', '.mp3', '.m4a'];
+
+const isValidFileType = (uri: string): boolean => {
+  if (!uri) return false;
+  const lowerUri = uri.toLowerCase();
+  return ALLOWED_EXTENSIONS.some(ext => lowerUri.endsWith(ext) || lowerUri.includes(ext));
+};
+
 export default function CaptureScreen() {
   const router = useRouter();
   const [mode, setMode] = useState<CaptureMode>('photo');
