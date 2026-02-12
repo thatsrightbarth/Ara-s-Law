@@ -52,7 +52,16 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 - **Hearing Transcript Import**: PDF OCR, page-level quoting, auto-title, ALR badge, Note field
 - **Court Doc Vault**: Upload any court PDF, OCR, page selection, claim entry, person, note, ALR badge
 
-### NEW: Court Doc Vault Feature (Feb 12, 2026)
+### NEW: ALR Scan + Rebuttal Engine (Feb 12, 2026)
+- **One-tap REBUTTAL READY button**: Gold button on court-document and hearing-transcript evidence
+- **Auto-scan vault**: Finds contradicting evidence (Venmo, Life360, texts, etc.)
+- **Financial detection**: Matches financial claims ("no money", "not paid") against payment records
+- **Location detection**: Matches location claims ("late", "pickup") against GPS/Life360 records
+- **Auto-calculate totals**: Sums documented amounts from contradicting evidence
+- **Motion draft**: Auto-generates court-ready motion text
+- **Evidence range**: Shows SB-XXXX–SB-YYYY range for exhibits
+- **Clickable evidence**: Tap to view any contradicting evidence
+- **Test result**: SB-0081 claim "no money in eight years" → 10 Venmo records → $12,000 total documented
 - **Flow**: Select PDF → OCR all pages → Enter page number → Type claim/lie → Enter person name → Add note → Review → Save
 - **Auto-Title Format**: `SB-XXXX – [Date] – Page [Number] – [Person]`
 - **Auto-Bates**: Increments from vault count
