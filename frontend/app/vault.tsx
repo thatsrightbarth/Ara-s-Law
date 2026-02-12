@@ -65,9 +65,97 @@ export default function VaultScreen() {
     }
   };
 
+  const fetchTags = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/tags`);
+      const data = await response.json();
+      setAllTags(data || []);
+    } catch (error) {
+      console.error('Error fetching tags:', error);
+    }
+  };
+
   useEffect(() => {
     fetchEvidence();
+    fetchTags();
   }, []);
+
+  const toggleTag = (tag: string) => {
+    setSelectedTags(prev => 
+      prev.includes(tag) 
+        ? prev.filter(t => t !== tag)
+        : [...prev, tag]
+    );
+  };
+
+  const exportBinder = async () => {
+    if (filteredEvidence.length === 0) {
+      Alert.alert('No Evidence', 'Please select evidence to export.');
+      return;
+    }
+
+    setExporting(true);
+    try {
+      const evidenceIds = filteredEvidence.map(e => e._id);
+      
+      const response = await fetch(`${BACKEND_URL}/api/export/binder`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          evidence_ids: evidenceIds,
+          tags: selectedTags.length > 0 ? selectedTags : undefined
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Export failed');
+      }
+
+      // For web, create a download link
+      if (Platform.OS === 'web') {
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Aras_Law_Burton_v_Burton_Evidence_Binder.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        Alert.alert(
+          'Binder Exported!',
+          `${filteredEvidence.length} evidence cards exported as PDF.\n\nTitle: Ara's Law – Burton v Burton – Evidence Binder`,
+          [{ text: 'OK' }]
+        );
+      } else {
+        // For native, save and share
+        const blob = await response.blob();
+        const reader = new FileReader();
+        reader.onloadend = async () => {
+          const base64data = reader.result as string;
+          const base64 = base64data.split(',')[1];
+          const fileUri = FileSystem.documentDirectory + 'Evidence_Binder.pdf';
+          await FileSystem.writeAsStringAsync(fileUri, base64, {
+            encoding: FileSystem.EncodingType.Base64,
+          });
+          await Sharing.shareAsync(fileUri);
+        };
+        reader.readAsDataURL(blob);
+        
+        Alert.alert(
+          'Binder Exported!',
+          `${filteredEvidence.length} evidence cards exported.`,
+          [{ text: 'OK' }]
+        );
+      }
+    } catch (error) {
+      console.error('Export error:', error);
+      Alert.alert('Export Failed', 'Unable to generate binder. Please try again.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const onRefresh = () => {
     setRefreshing(true);
