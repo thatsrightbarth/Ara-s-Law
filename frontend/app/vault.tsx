@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -14,12 +14,15 @@ import {
   ScrollView,
   Platform,
   Dimensions,
+  Animated,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { Audio } from 'expo-av';
+import * as Speech from 'expo-speech';
 
 const BACKEND_URL = Constants.expoConfig?.extra?.backendUrl || process.env.EXPO_PUBLIC_BACKEND_URL;
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -58,6 +61,16 @@ export default function VaultScreen() {
   const [showPreview, setShowPreview] = useState(false);
   const [previewItems, setPreviewItems] = useState<EvidenceItem[]>([]);
   const [selectedPreviewItem, setSelectedPreviewItem] = useState<EvidenceItem | null>(null);
+  
+  // Voice recording state (floating mic)
+  const [isRecording, setIsRecording] = useState(false);
+  const [recording, setRecording] = useState<Audio.Recording | null>(null);
+  const [voiceProcessing, setVoiceProcessing] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+  
+  // Read Aloud state
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
 
   const fetchEvidence = async () => {
     try {
