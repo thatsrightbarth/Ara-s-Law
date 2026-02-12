@@ -300,7 +300,7 @@ export default function GoalsScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <View style={styles.header}>
-        <Text style={styles.stepIndicator}>Step {step} of 7</Text>
+        <Text style={styles.stepIndicator}>Step {step} of 8</Text>
         {step > 1 && (
           <TouchableOpacity onPress={() => setStep(step - 1)}>
             <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
