@@ -377,12 +377,28 @@ export default function VaultScreen() {
 
   const renderItem = ({ item }: { item: EvidenceItem }) => {
     const isTranscript = item.type === 'hearing-transcript';
+    const isSpeaking = speakingId === item._id;
     
     return (
       <TouchableOpacity
         style={styles.card}
         onPress={() => router.push(`/evidence/${item._id}`)}
       >
+        {/* Play/Speaker Button */}
+        <TouchableOpacity 
+          style={[styles.playButton, isSpeaking && styles.playButtonActive]}
+          onPress={(e) => {
+            e.stopPropagation();
+            speakEvidence(item);
+          }}
+        >
+          <Ionicons 
+            name={isSpeaking ? "stop" : "volume-medium"} 
+            size={16} 
+            color={isSpeaking ? "#FFFFFF" : "#DC143C"} 
+          />
+        </TouchableOpacity>
+
         {/* Bates Stamp */}
         <View style={styles.batesStamp}>
           <Text style={styles.batesText}>{item.bates_number}</Text>
