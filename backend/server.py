@@ -1709,6 +1709,137 @@ async def generate_rebuttal(evidence_id: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# =============================================================================
+# VOICE CAPTURE - Transcribe audio and save as evidence with ALR badge
+# =============================================================================
+
+@app.post("/api/voice/transcribe-and-save")
+async def voice_transcribe_and_save(audio: UploadFile = File(...)):
+    """Transcribe audio using OpenAI Whisper and save as evidence
+    
+    Flow:
+    1. Record audio on client
+    2. Send to this endpoint
+    3. Transcribe using Whisper
+    4. Auto-tag the transcript
+    5. Save as evidence with ALR badge
+    6. Return transcript and saved evidence
+    """
+    try:
+        from emergentintegrations.llm.openai import OpenAISpeechToText
+        
+        # Get API key
+        api_key = os.getenv("EMERGENT_LLM_KEY")
+        if not api_key:
+            raise HTTPException(status_code=500, detail="EMERGENT_LLM_KEY not configured")
+        
+        # Initialize speech-to-text
+        stt = OpenAISpeechToText(api_key=api_key)
+        
+        # Read audio file
+        audio_content = await audio.read()
+        
+        # Save to temp file (Whisper needs file-like object)
+        temp_path = f"/tmp/voice_{datetime.now().strftime('%Y%m%d%H%M%S')}.m4a"
+        with open(temp_path, "wb") as f:
+            f.write(audio_content)
+        
+        # Transcribe
+        with open(temp_path, "rb") as audio_file:
+            response = await stt.transcribe(
+                file=audio_file,
+                model="whisper-1",
+                response_format="json",
+                language="en",
+                prompt="This is a voice memo about custody, family, or legal matters."
+            )
+        
+        transcript = response.text.strip()
+        
+        # Clean up temp file
+        if os.path.exists(temp_path):
+            os.remove(temp_path)
+        
+        if not transcript:
+            raise HTTPException(status_code=400, detail="Could not transcribe audio")
+        
+        # Auto-tag the transcript
+        auto_tagger = AutoTagEngine()
+        tags = auto_tagger.extract_tags(transcript)
+        
+        # Add voice-specific tags
+        tags.append("voice-memo")
+        tags.append("hey-ara")
+        
+        # Extract person names from transcript
+        person_patterns = [
+            r'\b([A-Z][a-z]+)\b',  # Capitalized words (potential names)
+        ]
+        found_names = []
+        for pattern in person_patterns:
+            matches = re.findall(pattern, transcript)
+            for name in matches:
+                if name.lower() not in ["the", "and", "but", "for", "was", "were", "has", "have", "had"]:
+                    if name not in found_names and len(name) > 2:
+                        found_names.append(name)
+                        if name.lower() not in tags:
+                            tags.append(name.lower())
+        
+        # Dedupe tags
+        tags = list(dict.fromkeys(tags))[:15]
+        
+        # Get next Bates number
+        last_evidence = await evidence_collection.find_one(
+            sort=[("sequence", -1)]
+        )
+        next_seq = (last_evidence.get("sequence", 0) if last_evidence else 0) + 1
+        bates_number = f"SB-{str(next_seq).zfill(4)}"
+        
+        # Create evidence record
+        evidence_data = {
+            "bates_number": bates_number,
+            "sequence": next_seq,
+            "timestamp": datetime.utcnow().isoformat(),
+            "type": "voice-memo",
+            "description": transcript,
+            "tags": tags,
+            "badge": "ALR",  # Gold ALR badge for voice memos
+            "file_data": "",  # No image data for voice
+            "source": "hey-ara",
+            "chain_of_custody": [{
+                "action": "Voice capture via Hey Ara",
+                "timestamp": datetime.utcnow().isoformat(),
+                "device_id": "voice-capture"
+            }],
+            "encrypted": False,
+            "metadata": {
+                "capture_method": "voice",
+                "original_filename": audio.filename,
+                "transcription_model": "whisper-1"
+            }
+        }
+        
+        result = await evidence_collection.insert_one(evidence_data)
+        evidence_data["_id"] = str(result.inserted_id)
+        
+        return {
+            "transcript": transcript,
+            "evidence": {
+                "_id": str(result.inserted_id),
+                "bates_number": bates_number,
+                "tags": tags,
+                "description": transcript,
+                "badge": "ALR",
+                "type": "voice-memo"
+            },
+            "status": "success"
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
