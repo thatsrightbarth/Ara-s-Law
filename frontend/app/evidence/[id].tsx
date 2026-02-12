@@ -130,6 +130,9 @@ export default function EvidenceDetailScreen() {
   const router = useRouter();
   const [evidence, setEvidence] = useState<Evidence | null>(null);
   const [loading, setLoading] = useState(true);
+  const [rebuttal, setRebuttal] = useState<RebuttalData | null>(null);
+  const [rebuttalLoading, setRebuttalLoading] = useState(false);
+  const [showRebuttalModal, setShowRebuttalModal] = useState(false);
 
   useEffect(() => {
     fetchEvidence();
@@ -151,6 +154,26 @@ export default function EvidenceDetailScreen() {
       router.back();
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchRebuttal = async () => {
+    if (!evidence) return;
+    setRebuttalLoading(true);
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/rebuttal/${id}`);
+      if (response.ok) {
+        const data = await response.json();
+        setRebuttal(data);
+        setShowRebuttalModal(true);
+      } else {
+        Alert.alert('Error', 'Could not generate rebuttal');
+      }
+    } catch (error) {
+      console.error('Error fetching rebuttal:', error);
+      Alert.alert('Error', 'Failed to generate rebuttal');
+    } finally {
+      setRebuttalLoading(false);
     }
   };
 
