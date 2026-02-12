@@ -250,7 +250,11 @@ export default function GoalsScreen() {
 
       case 6:
         return (
-          <View style={styles.stepContainer}>
+          <ScrollView 
+            style={{ flex: 1 }} 
+            contentContainerStyle={{ alignItems: 'center', padding: 24, paddingTop: 40 }}
+            keyboardShouldPersistTaps="handled"
+          >
             <Ionicons name="location" size={64} color="#DC143C" />
             <Text style={styles.question}>Pickup location?</Text>
             <Text style={styles.hint}>Target, Wendy&apos;s, Courthouse, etc.</Text>
@@ -264,12 +268,16 @@ export default function GoalsScreen() {
               returnKeyType="next"
               onSubmitEditing={handleNext}
             />
-          </View>
+          </ScrollView>
         );
 
       case 7:
         return (
-          <View style={styles.stepContainer}>
+          <ScrollView 
+            style={{ flex: 1 }} 
+            contentContainerStyle={{ alignItems: 'center', padding: 24, paddingTop: 40 }}
+            keyboardShouldPersistTaps="handled"
+          >
             <Ionicons name="pricetag" size={64} color="#DC143C" />
             <Text style={styles.question}>File stamp?</Text>
             <Text style={styles.hint}>SB, MB, AR, etc.</Text>
@@ -288,12 +296,16 @@ export default function GoalsScreen() {
             {fileStamp && (
               <Text style={styles.stampPreview}>Preview: {fileStamp}-0001</Text>
             )}
-          </View>
+          </ScrollView>
         );
 
       case 8:
         return (
-          <View style={styles.stepContainer}>
+          <ScrollView 
+            style={{ flex: 1 }} 
+            contentContainerStyle={{ alignItems: 'center', padding: 24, paddingTop: 40 }}
+            keyboardShouldPersistTaps="handled"
+          >
             <Ionicons name="flag" size={64} color="#DC143C" />
             <Text style={styles.question}>Your goals?</Text>
             <Text style={styles.hint}>Keep kids. Stay sober. End it fast.</Text>
@@ -307,7 +319,7 @@ export default function GoalsScreen() {
               numberOfLines={4}
               autoFocus
             />
-          </View>
+          </ScrollView>
         );
     }
   };
