@@ -200,15 +200,15 @@ export default function EvidenceDetailScreen() {
         )}
       </View>
 
-      {/* Transcript Title */}
-      {isTranscript && evidence.title && (
+      {/* Title for document types */}
+      {isDocType && evidence.title && (
         <View style={styles.transcriptTitleContainer}>
           <Text style={styles.transcriptTitle}>{evidence.title}</Text>
         </View>
       )}
 
-      {/* Image Preview - skip for transcripts */}
-      {evidence.file_data && evidence.type !== 'audio' && !isTranscript && (
+      {/* Image Preview - skip for document types */}
+      {evidence.file_data && evidence.type !== 'audio' && !isDocType && (
         <View style={styles.imageContainer}>
           <Image
             source={{ uri: evidence.file_data }}
@@ -230,6 +230,8 @@ export default function EvidenceDetailScreen() {
               ? 'videocam'
               : evidence.type === 'hearing-transcript'
               ? 'document-text'
+              : evidence.type === 'court-document'
+              ? 'document-attach'
               : 'document'
           }
           size={16}
@@ -238,16 +240,16 @@ export default function EvidenceDetailScreen() {
         <Text style={styles.typeText}>{evidence.type.toUpperCase()}</Text>
       </View>
 
-      {/* Description / Quote for transcripts */}
+      {/* Description / Quote for document types */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>
-          {isTranscript ? 'QUOTE' : 'DESCRIPTION'}
+          {isDocType ? 'CLAIM' : 'DESCRIPTION'}
         </Text>
-        {isTranscript ? (
+        {isDocType ? (
           <Text style={styles.quoteText}>"{evidence.description}"</Text>
         ) : (
           <Text style={styles.description}>{evidence.description}</Text>
-        )}
+        )}}
       </View>
 
       {/* User Note - bottom-left gray tag */}
