@@ -269,18 +269,18 @@ export default function EvidenceDetailScreen() {
         </View>
       )}
 
-      {/* Transcript Source Info */}
-      {isTranscript && (
+      {/* Source Info for document types */}
+      {isDocType && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>SOURCE</Text>
           <View style={styles.transcriptSourceCard}>
-            <Ionicons name="document-text" size={24} color="#D4AF37" />
+            <Ionicons name={isTranscript ? "document-text" : "document-attach"} size={24} color="#D4AF37" />
             <View style={styles.transcriptSourceInfo}>
               <Text style={styles.transcriptSourceFile}>
                 {evidence.source_filename || 'Unknown file'}
               </Text>
               <Text style={styles.transcriptSourceMeta}>
-                Page {evidence.page_number} • {evidence.person_name} • {evidence.hearing_date}
+                Page {evidence.page_number} • {evidence.person_name} • {evidence.hearing_date || evidence.doc_date || ''}
               </Text>
             </View>
           </View>
