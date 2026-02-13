@@ -173,6 +173,21 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
     gap: 12,
   },
+  playbookButton: {
+    backgroundColor: '#D4AF37',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 18,
+    borderRadius: 12,
+    gap: 12,
+  },
+  playbookButtonText: {
+    color: '#000000',
+    fontSize: 18,
+    fontWeight: '900',
+    letterSpacing: 1,
+  },
   primaryButton: {
     backgroundColor: '#DC143C',
     flexDirection: 'row',
