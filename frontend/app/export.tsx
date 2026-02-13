@@ -510,23 +510,23 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   tagButtonSelected: {
-    backgroundColor: '#DC143C',
-    borderColor: '#DC143C',
+    backgroundColor: '#FFD700',
+    borderColor: '#FFD700',
   },
   tagButtonText: {
-    color: '#888888',
+    color: '#FFFFFF',
     fontSize: 14,
   },
   tagButtonTextSelected: {
-    color: '#FFFFFF',
+    color: '#000000',
     fontWeight: '600',
   },
   footerPreview: {
-    backgroundColor: '#1A1A1A',
+    backgroundColor: '#0A0A0A',
     padding: 16,
     borderRadius: 12,
     borderLeftWidth: 3,
-    borderLeftColor: '#DC143C',
+    borderLeftColor: '#FFD700',
   },
   footerPreviewText: {
     color: '#CCCCCC',
