@@ -473,7 +473,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   settingsButtonText: {
-    color: '#DC143C',
+    color: '#FFD700',
     fontSize: 14,
     fontWeight: '600',
   },
