@@ -93,7 +93,8 @@ export default function RootLayout() {
             <Stack.Screen name="goals" options={{ headerShown: false }} />
             <Stack.Screen name="voice-shortcuts" options={{ title: 'Voice Commands' }} />
             <Stack.Screen name="lawyer-ready" options={{ title: 'Lawyer Ready' }} />
-            <Stack.Screen name="capture" options={{ title: 'Capture Evidence' }} />
+            <Stack.Screen name="capture" options={{ title: 'Capture Evidence (Legacy)' }} />
+            <Stack.Screen name="log-evidence" options={{ title: 'Log Evidence' }} />
             <Stack.Screen name="vault" options={{ title: 'Evidence Vault' }} />
             <Stack.Screen name="export" options={{ title: 'Export Binder' }} />
             <Stack.Screen name="settings" options={{ title: 'Settings' }} />
