@@ -766,6 +766,144 @@ const styles = StyleSheet.create({
     paddingBottom: 100,
   },
   
+  // ASK ARA
+  araContainer: {
+    flex: 1,
+  },
+  araContent: {
+    padding: 16,
+    paddingBottom: 100,
+  },
+  araHeader: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  araTitle: {
+    fontSize: 28,
+    fontWeight: '900',
+    color: '#D4AF37',
+    marginTop: 12,
+    letterSpacing: 2,
+  },
+  araSubtitle: {
+    fontSize: 14,
+    color: '#888888',
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  araInputBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 12,
+    marginBottom: 20,
+  },
+  araInput: {
+    flex: 1,
+    backgroundColor: '#1A1A1A',
+    borderRadius: 12,
+    padding: 16,
+    color: '#FFFFFF',
+    fontSize: 16,
+    minHeight: 100,
+    textAlignVertical: 'top',
+    borderWidth: 1,
+    borderColor: '#333333',
+  },
+  araButton: {
+    backgroundColor: '#D4AF37',
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  araButtonDisabled: {
+    backgroundColor: '#666666',
+  },
+  araResponseBox: {
+    backgroundColor: '#1A1A0A',
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 24,
+    borderLeftWidth: 4,
+    borderLeftColor: '#D4AF37',
+  },
+  araResponseHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 12,
+  },
+  araResponseLabel: {
+    color: '#D4AF37',
+    fontSize: 14,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  araResponseText: {
+    color: '#FFFFFF',
+    fontSize: 17,
+    lineHeight: 26,
+    fontWeight: '500',
+  },
+  araReminder: {
+    backgroundColor: '#0A0A0A',
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 24,
+    borderWidth: 1,
+    borderColor: '#D4AF37',
+  },
+  araReminderTitle: {
+    color: '#D4AF37',
+    fontSize: 14,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  araReminderText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  araReminderQuote: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontStyle: 'italic',
+    marginTop: 8,
+    lineHeight: 22,
+  },
+  araReminderFact: {
+    color: '#4CAF50',
+    fontSize: 14,
+    fontWeight: '600',
+    marginTop: 12,
+  },
+  araReminderSober: {
+    color: '#D4AF37',
+    fontSize: 13,
+    marginTop: 12,
+    fontWeight: '600',
+  },
+  quickResponses: {
+    marginBottom: 40,
+  },
+  quickTitle: {
+    color: '#888888',
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 12,
+  },
+  quickButton: {
+    backgroundColor: '#1A1A1A',
+    borderRadius: 8,
+    padding: 14,
+    marginBottom: 8,
+  },
+  quickButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+  },
+  
   // Quote Cards
   quoteCard: {
     backgroundColor: '#1A1A1A',
