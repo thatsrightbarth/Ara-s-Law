@@ -458,6 +458,99 @@ export default function PlaybookScreen() {
 
       {/* Content */}
       <View style={styles.content}>
+        {/* ASK ARA Tab */}
+        {activeTab === 'ara' && (
+          <ScrollView style={styles.araContainer} contentContainerStyle={styles.araContent}>
+            <View style={styles.araHeader}>
+              <Ionicons name="chatbubble-ellipses" size={40} color="#D4AF37" />
+              <Text style={styles.araTitle}>ASK ARA</Text>
+              <Text style={styles.araSubtitle}>Type what's happening. Get instant guidance.</Text>
+            </View>
+            
+            <View style={styles.araInputBox}>
+              <TextInput
+                style={styles.araInput}
+                value={araInput}
+                onChangeText={setAraInput}
+                placeholder="She just said... / What do I say when... / How do I respond to..."
+                placeholderTextColor="#666666"
+                multiline
+                data-testid="ara-input"
+              />
+              <TouchableOpacity 
+                style={[styles.araButton, araLoading && styles.araButtonDisabled]}
+                onPress={askAra}
+                disabled={araLoading || !araInput.trim()}
+                data-testid="ara-submit"
+              >
+                {araLoading ? (
+                  <ActivityIndicator size="small" color="#000000" />
+                ) : (
+                  <Ionicons name="send" size={20} color="#000000" />
+                )}
+              </TouchableOpacity>
+            </View>
+            
+            {araResponse && (
+              <View style={styles.araResponseBox}>
+                <View style={styles.araResponseHeader}>
+                  <Ionicons name="bulb" size={20} color="#D4AF37" />
+                  <Text style={styles.araResponseLabel}>ARA SAYS:</Text>
+                </View>
+                <Text style={styles.araResponseText}>{araResponse}</Text>
+              </View>
+            )}
+            
+            <View style={styles.araReminder}>
+              <Text style={styles.araReminderTitle}>REMEMBER:</Text>
+              <Text style={styles.araReminderText}>Mississippi § 93-5-1</Text>
+              <Text style={styles.araReminderQuote}>"Cruel and inhuman treatment means endangerment of life, limb, or health."</Text>
+              <Text style={styles.araReminderFact}>Poverty is not peril. Frustration is not cruelty.</Text>
+              <Text style={styles.araReminderSober}>Sober since: September 19, 2018</Text>
+            </View>
+            
+            <View style={styles.quickResponses}>
+              <Text style={styles.quickTitle}>QUICK RESPONSES:</Text>
+              <TouchableOpacity 
+                style={styles.quickButton}
+                onPress={() => {
+                  setAraInput("She claims I was cruel");
+                  setAraResponse("Say: 'Your Honor, the statute requires endangerment of life, limb, or health. What has been presented is frustration, not cruelty. Motion to dismiss.'");
+                }}
+              >
+                <Text style={styles.quickButtonText}>"She claims I was cruel"</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.quickButton}
+                onPress={() => {
+                  setAraInput("She says I don't pay");
+                  setAraResponse("Say: 'Your Honor, I have Venmo receipts showing every payment. May I present Exhibit SB-0081?' Then flip to your Venmo receipts.");
+                }}
+              >
+                <Text style={styles.quickButtonText}>"She says I don't pay"</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.quickButton}
+                onPress={() => {
+                  setAraInput("She's crying");
+                  setAraResponse("Don't react. Don't speak. Wait for the judge. If asked: 'Your Honor, that's theater, not testimony.'");
+                }}
+              >
+                <Text style={styles.quickButtonText}>"She's crying"</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.quickButton}
+                onPress={() => {
+                  setAraInput("She says I pick up kids late");
+                  setAraResponse("Say: 'Your Honor, I have Life360 data showing 100% on-time pickups and dropoffs. May I present Exhibit SB-0084?'");
+                }}
+              >
+                <Text style={styles.quickButtonText}>"She says I pick up late"</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
+        )}
+
         {/* LTRT Quotes Tab */}
         {activeTab === 'quotes' && playbook?.quotes && (
           <FlatList
