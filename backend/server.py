@@ -1854,6 +1854,147 @@ async def build_rebuttal_binder(request: RebuttalBinderRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# ============================================
+# LTRT BINDERS - Lawyer, Think Real Truth
+# ============================================
+
+@app.get("/api/ltrt/binders")
+async def get_ltrt_binders():
+    """Get all LTRT mini-binders matching lies to evidence"""
+    binders = build_ltrt_binders()
+    return {
+        "case": "Burton v. Burton",
+        "court": "Lafayette Chancery Court",
+        "date": "January 9, 2026",
+        "total_lies": len(binders),
+        "rebutted": len([b for b in binders if b['status'] == 'REBUTTED']),
+        "need_proof": len([b for b in binders if b['status'] == 'NEED_PROOF']),
+        "binders": binders
+    }
+
+@app.post("/api/ltrt/export-pdf")
+async def export_ltrt_pdf():
+    """Export LTRT mini-binders as court-ready PDF"""
+    try:
+        binders = build_ltrt_binders()
+        
+        pdf_path = f"/tmp/ltrt_binders_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+        c = canvas.Canvas(pdf_path, pagesize=letter)
+        width, height = letter
+        
+        # Title Page
+        c.setFillColor(HexColor("#000000"))
+        c.rect(0, 0, width, height, fill=True)
+        
+        c.setFillColor(HexColor("#FFD700"))
+        c.setFont("Helvetica-Bold", 32)
+        c.drawCentredString(width/2, height - 150, "LTRT BINDERS")
+        
+        c.setFont("Helvetica", 16)
+        c.drawCentredString(width/2, height - 190, "Lawyer, Think Real Truth")
+        
+        c.setFillColor(HexColor("#FFFFFF"))
+        c.setFont("Helvetica", 14)
+        c.drawCentredString(width/2, height - 250, "Burton v. Burton")
+        c.drawCentredString(width/2, height - 275, "Lafayette Chancery Court, Mississippi")
+        c.drawCentredString(width/2, height - 300, "January 9, 2026")
+        
+        c.setFont("Helvetica-Bold", 18)
+        c.drawCentredString(width/2, height - 360, f"{len(binders)} Lies Identified")
+        
+        rebutted = len([b for b in binders if b['status'] == 'REBUTTED'])
+        c.setFillColor(HexColor("#4CAF50"))
+        c.drawCentredString(width/2, height - 390, f"{rebutted} Rebutted with Evidence")
+        
+        # Gold dot watermark
+        c.setFillColor(HexColor("#FFD700"))
+        c.circle(width - 30, 30, 5, fill=True, stroke=False)
+        
+        # Legal footer
+        draw_legal_footer(c, width, "Scott Burton", "Mississippi", "Ara's Law LTRT Engine")
+        c.showPage()
+        
+        # One page per lie
+        for b in binders:
+            # Black background
+            c.setFillColor(HexColor("#000000"))
+            c.rect(0, 0, width, height, fill=True)
+            
+            # LTRT ID
+            c.setFillColor(HexColor("#FFD700"))
+            c.setFont("Helvetica-Bold", 24)
+            c.drawString(50, height - 50, b['ltrt_id'])
+            
+            # Category badge
+            c.setFont("Helvetica-Bold", 12)
+            c.drawRightString(width - 50, height - 50, b['category'].upper())
+            
+            # THE LIE
+            c.setFillColor(HexColor("#FF0000"))
+            c.setFont("Helvetica-Bold", 14)
+            c.drawString(50, height - 100, "THE LIE:")
+            
+            c.setFillColor(HexColor("#FFFFFF"))
+            c.setFont("Helvetica", 12)
+            c.drawString(50, height - 120, f"Transcript Line {b['transcript_line']}:")
+            
+            c.setFont("Helvetica-Oblique", 14)
+            # Wrap the quote
+            quote = b['lie_quote']
+            y_pos = height - 150
+            for i in range(0, len(quote), 70):
+                c.drawString(70, y_pos, f'"{quote[i:i+70]}"')
+                y_pos -= 20
+            
+            # THE TRUTH
+            c.setFillColor(HexColor("#4CAF50"))
+            c.setFont("Helvetica-Bold", 14)
+            c.drawString(50, y_pos - 30, "THE TRUTH:")
+            
+            c.setFillColor(HexColor("#FFFFFF"))
+            c.setFont("Helvetica-Bold", 16)
+            c.drawString(50, y_pos - 60, b['evidence_bates'])
+            
+            c.setFont("Helvetica", 12)
+            c.drawString(150, y_pos - 60, b['evidence_description'])
+            
+            # Status
+            if b['status'] == 'REBUTTED':
+                c.setFillColor(HexColor("#4CAF50"))
+                c.setFont("Helvetica-Bold", 12)
+                c.drawString(50, y_pos - 90, "STATUS: REBUTTED")
+            else:
+                c.setFillColor(HexColor("#FF0000"))
+                c.setFont("Helvetica-Bold", 12)
+                c.drawString(50, y_pos - 90, "STATUS: NEED PROOF")
+            
+            # Voice Cue
+            c.setFillColor(HexColor("#FFD700"))
+            c.setFont("Helvetica-Bold", 14)
+            c.drawString(50, y_pos - 140, "VOICE CUE:")
+            
+            c.setFillColor(HexColor("#FFFFFF"))
+            c.setFont("Helvetica-Bold", 18)
+            c.drawString(50, y_pos - 170, f'"{b["voice_cue"]}"')
+            
+            # Gold dot watermark
+            c.setFillColor(HexColor("#FFD700"))
+            c.circle(width - 30, 30, 5, fill=True, stroke=False)
+            
+            # Legal footer
+            draw_legal_footer(c, width, "Scott Burton", "Mississippi", "Ara's Law LTRT Engine")
+            c.showPage()
+        
+        c.save()
+        
+        return FileResponse(
+            pdf_path,
+            media_type="application/pdf",
+            filename=f"LTRT_Binders_Burton_v_Burton_{datetime.now().strftime('%Y%m%d')}.pdf"
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
