@@ -192,6 +192,34 @@ export default function VaultScreen() {
         </TouchableOpacity>
       </View>
 
+      {/* Quick Actions */}
+      <View style={styles.quickActions}>
+        <TouchableOpacity 
+          style={styles.quickButton}
+          onPress={() => router.push('/opponent-discovery')}
+          data-testid="opponent-discovery-btn"
+        >
+          <Ionicons name="person-circle" size={20} color="#FF6B6B" />
+          <Text style={styles.quickButtonText}>Opponent Discovery</Text>
+        </TouchableOpacity>
+        <TouchableOpacity 
+          style={styles.quickButton}
+          onPress={() => router.push('/burton-vault')}
+          data-testid="burton-vault-btn"
+        >
+          <Ionicons name="shield-checkmark" size={20} color="#FFD700" />
+          <Text style={styles.quickButtonText}>Burton Vault</Text>
+        </TouchableOpacity>
+        <TouchableOpacity 
+          style={[styles.quickButton, styles.exportQuickButton]}
+          onPress={() => router.push('/export')}
+          data-testid="export-btn"
+        >
+          <Ionicons name="download" size={20} color="#FFFFFF" />
+          <Text style={[styles.quickButtonText, { color: '#FFFFFF' }]}>Export</Text>
+        </TouchableOpacity>
+      </View>
+
       {/* Evidence List */}
       <FlatList
         data={filteredEvidence}
