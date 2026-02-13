@@ -64,9 +64,14 @@ export default function PlaybookScreen() {
   const router = useRouter();
   
   // State
-  const [activeTab, setActiveTab] = useState<TabType>('quotes');
+  const [activeTab, setActiveTab] = useState<TabType>('ara');
   const [loading, setLoading] = useState(true);
   const [playbook, setPlaybook] = useState<any>(null);
+  
+  // Ask Ara state
+  const [araInput, setAraInput] = useState('');
+  const [araResponse, setAraResponse] = useState<string | null>(null);
+  const [araLoading, setAraLoading] = useState(false);
   
   // Witnesses state
   const [witnesses, setWitnesses] = useState<Witness[]>([]);
