@@ -58,7 +58,7 @@ interface RedFlag {
   severity: string;
 }
 
-type TabType = 'quotes' | 'witnesses' | 'notes' | 'flags' | 'closer';
+type TabType = 'ara' | 'quotes' | 'witnesses' | 'notes' | 'flags' | 'closer';
 
 export default function PlaybookScreen() {
   const router = useRouter();
