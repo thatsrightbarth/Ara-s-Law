@@ -1995,6 +1995,284 @@ async def export_ltrt_pdf():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# ============================================
+# PLAYBOOK - WITNESSES TAB + NOTES + LIVE ADVICE
+# ============================================
+
+playbook_witnesses_collection = db.playbook_witnesses
+playbook_notes_collection = db.playbook_notes
+
+class WitnessEntry(BaseModel):
+    name: str
+    notes: str = ""
+    evidence: str = ""
+
+class PlaybookNote(BaseModel):
+    text: str
+    for_judge: bool = False
+
+class LiveAdviceRequest(BaseModel):
+    note_text: str
+
+# WITNESSES TAB ENDPOINTS
+@app.get("/api/playbook/witnesses")
+async def get_playbook_witnesses(pin: str):
+    """Get all witnesses in the playbook"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        cursor = playbook_witnesses_collection.find({}).sort("created_at", 1)
+        witnesses = await cursor.to_list(length=100)
+        
+        for w in witnesses:
+            w["_id"] = str(w["_id"])
+        
+        return {"witnesses": witnesses, "total": len(witnesses)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/playbook/witnesses")
+async def create_witness(witness: WitnessEntry, pin: str):
+    """Create a new witness entry"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        witness_doc = {
+            "name": witness.name,
+            "notes": witness.notes,
+            "evidence": witness.evidence,
+            "created_at": datetime.utcnow().isoformat(),
+            "updated_at": datetime.utcnow().isoformat()
+        }
+        
+        result = await playbook_witnesses_collection.insert_one(witness_doc)
+        return {
+            "_id": str(result.inserted_id),
+            "name": witness.name,
+            "message": "Witness added"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.put("/api/playbook/witnesses/{witness_id}")
+async def update_witness(witness_id: str, updates: dict, pin: str):
+    """Update a witness entry (notes or evidence)"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        # Only allow notes and evidence updates
+        allowed_updates = {}
+        if "notes" in updates:
+            allowed_updates["notes"] = updates["notes"]
+        if "evidence" in updates:
+            allowed_updates["evidence"] = updates["evidence"]
+        if "name" in updates:
+            allowed_updates["name"] = updates["name"]
+        
+        allowed_updates["updated_at"] = datetime.utcnow().isoformat()
+        
+        result = await playbook_witnesses_collection.update_one(
+            {"_id": ObjectId(witness_id)},
+            {"$set": allowed_updates}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Witness not found")
+        
+        return {"message": "Witness updated", "updated": allowed_updates}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.delete("/api/playbook/witnesses/{witness_id}")
+async def delete_witness(witness_id: str, pin: str):
+    """Delete a witness entry"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        result = await playbook_witnesses_collection.delete_one({"_id": ObjectId(witness_id)})
+        
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Witness not found")
+        
+        return {"message": "Witness deleted"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# NOTES ENDPOINTS - Human timestamps
+@app.get("/api/playbook/notes")
+async def get_playbook_notes(pin: str):
+    """Get all playbook notes"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        cursor = playbook_notes_collection.find({}).sort("created_at", 1)
+        notes = await cursor.to_list(length=500)
+        
+        for n in notes:
+            n["_id"] = str(n["_id"])
+        
+        return {"notes": notes, "total": len(notes)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/playbook/notes")
+async def create_note(note: PlaybookNote, pin: str):
+    """Create a new note with human timestamp"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        now = datetime.now()
+        hour = now.hour
+        minute = now.minute
+        am_pm = "AM" if hour < 12 else "PM"
+        hour_12 = hour if hour <= 12 else hour - 12
+        if hour_12 == 0:
+            hour_12 = 12
+        
+        human_time = f"{hour_12}:{minute:02d} {am_pm}"
+        
+        # Format: "8:17 AM – Kids cried when I left."
+        # Or if for_judge: "8:17 AM – For Judge – Kids cried when I left."
+        if note.for_judge:
+            display_text = f"{human_time} – For Judge – {note.text}"
+        else:
+            display_text = f"{human_time} – {note.text}"
+        
+        note_doc = {
+            "text": note.text,
+            "display_text": display_text,
+            "for_judge": note.for_judge,
+            "human_time": human_time,
+            "created_at": datetime.utcnow().isoformat()
+        }
+        
+        result = await playbook_notes_collection.insert_one(note_doc)
+        note_doc["_id"] = str(result.inserted_id)
+        
+        return note_doc
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.delete("/api/playbook/notes/{note_id}")
+async def delete_note(note_id: str, pin: str):
+    """Delete a note"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        result = await playbook_notes_collection.delete_one({"_id": ObjectId(note_id)})
+        
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Note not found")
+        
+        return {"message": "Note deleted"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# LIVE ADVICE - Ara whispers guidance
+@app.post("/api/playbook/live-advice")
+async def get_live_advice(request: LiveAdviceRequest, pin: str):
+    """Get live advice whisper based on note content"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        text = request.note_text.lower().strip()
+        advice = None
+        
+        # Detect if it's a question
+        is_question = "?" in text or text.startswith("what") or text.startswith("how") or text.startswith("why") or text.startswith("when") or text.startswith("should")
+        
+        # Detect fear/anxiety patterns
+        fear_words = ["scared", "afraid", "worried", "nervous", "anxious", "don't know", "what if", "help", "can't"]
+        is_scared = any(word in text for word in fear_words)
+        
+        # Detect anger patterns
+        anger_words = ["yell", "scream", "angry", "mad", "furious", "hate", "lying", "liar", "want to", "gonna"]
+        is_angry = any(word in text for word in anger_words)
+        
+        # Detect crying/emotion mentions
+        emotion_words = ["cry", "cries", "crying", "tears", "emotional", "upset"]
+        mentions_emotion = any(word in text for word in emotion_words)
+        
+        # Generate advice based on detection
+        if "lying" in text or "lie" in text or "liar" in text:
+            advice = "Say: 'Your Honor, the statute requires endangerment of life or limb. Poverty is not peril.'"
+        elif is_angry and ("yell" in text or "scream" in text):
+            advice = "Sit. Breathe. Let the receipt speak. No emotion."
+        elif mentions_emotion and ("emily" in text or "she" in text or "cries" in text):
+            advice = "Let her. Don't touch. Don't speak. Wait for the judge. Then: 'That's theater, not testimony.'"
+        elif "judge" in text and is_question:
+            advice = "Address the court directly: 'Your Honor, may I present Exhibit...' Stay factual."
+        elif "money" in text or "paid" in text or "payment" in text:
+            advice = "Flip to Venmo receipts. Let the timestamps speak."
+        elif "kids" in text or "children" in text:
+            if is_scared:
+                advice = "Breathe. You have Life360. You have receipts. Truth wins."
+            else:
+                advice = "Focus on the children's wellbeing. You showed up. That's what matters."
+        elif "late" in text or "pickup" in text:
+            advice = "Check Life360 timestamps. If you were on time, the data proves it."
+        elif is_scared:
+            advice = "You prepared. You have receipts. Breathe. Speak slowly. Truth wins."
+        elif is_angry:
+            advice = "Pause. Court rewards calm. Let the evidence do the yelling for you."
+        elif is_question:
+            advice = "Focus on facts. What does the evidence show? Lead with receipts, not emotions."
+        
+        return {
+            "has_advice": advice is not None,
+            "advice": advice,
+            "detected": {
+                "is_question": is_question,
+                "is_scared": is_scared,
+                "is_angry": is_angry,
+                "mentions_emotion": mentions_emotion
+            }
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# PLAYBOOK - Get full playbook data
+@app.get("/api/playbook")
+async def get_full_playbook(pin: str):
+    """Get the full playbook with all tabs"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        from playbook_engine import get_playbook
+        
+        # Get base playbook
+        playbook = get_playbook()
+        
+        # Get witnesses
+        witnesses = await playbook_witnesses_collection.find({}).to_list(length=100)
+        for w in witnesses:
+            w["_id"] = str(w["_id"])
+        
+        # Get notes
+        notes = await playbook_notes_collection.find({}).sort("created_at", 1).to_list(length=500)
+        for n in notes:
+            n["_id"] = str(n["_id"])
+        
+        # Get LTRT binders
+        ltrt_binders = build_ltrt_binders()
+        
+        playbook["witnesses"] = witnesses
+        playbook["notes"] = notes
+        playbook["ltrt_binders"] = ltrt_binders
+        
+        return playbook
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
