@@ -33,6 +33,7 @@ from truth_engine import (
 )
 from auto_tag_engine import AutoTagEngine
 from smart_tag_engine import SmartTagEngine
+from ltrt_engine import TRANSCRIPT_LIES, EVIDENCE_MATCHES, VOICE_CUES, build_ltrt_binders
 
 load_dotenv()
 
