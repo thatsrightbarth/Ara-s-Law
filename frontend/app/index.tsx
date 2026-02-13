@@ -67,6 +67,15 @@ export default function HomeScreen() {
       {/* Action Buttons */}
       <View style={styles.actions}>
         <TouchableOpacity 
+          style={styles.playbookButton}
+          onPress={() => router.push('/playbook')}
+          data-testid="playbook-btn"
+        >
+          <Ionicons name="book" size={24} color="#000000" />
+          <Text style={styles.playbookButtonText}>PLAYBOOK</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity 
           style={styles.primaryButton}
           onPress={() => router.push('/capture')}
         >
