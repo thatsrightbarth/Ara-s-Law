@@ -167,6 +167,9 @@ class ExportRequest(BaseModel):
     evidence_ids: Optional[List[str]] = None
     tags: Optional[List[str]] = None
     format: str = "pdf"  # pdf, csv, zip
+    respondent_name: str = "Scott Burton"
+    state: str = "Mississippi"
+    device_info: str = ""
 
 # Encryption utilities
 ENCRYPTION_KEY = b'AraSLawEvidence2025SecureVault32'
