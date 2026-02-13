@@ -1053,6 +1053,461 @@ async def generate_court_risk_report():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# ============================================
+# DISCOVERY IMPORT - Dropbox / Google Drive
+# ============================================
+
+class DiscoveryImportRequest(BaseModel):
+    link: str
+    password: Optional[str] = None
+    source: str  # 'dropbox' or 'gdrive'
+    prefix: str = "SB"
+
+class OpponentDiscoveryRequest(BaseModel):
+    link: str
+    password: Optional[str] = None
+    source: str  # 'dropbox' or 'gdrive'
+    opponent_name: str = "Emily"
+
+import aiohttp
+import tempfile
+
+def parse_dropbox_link(link: str) -> str:
+    """Convert Dropbox share link to direct download link"""
+    # https://www.dropbox.com/s/xxx/file?dl=0 -> ?dl=1
+    if 'dropbox.com' in link:
+        if '?dl=' in link:
+            link = link.replace('?dl=0', '?dl=1')
+        else:
+            link = link + '?dl=1'
+    return link
+
+def parse_gdrive_link(link: str) -> str:
+    """Convert Google Drive share link to direct download link"""
+    # https://drive.google.com/file/d/FILE_ID/view -> direct download
+    if 'drive.google.com' in link:
+        if '/file/d/' in link:
+            file_id = link.split('/file/d/')[1].split('/')[0]
+            return f"https://drive.google.com/uc?export=download&id={file_id}"
+        if '/open?id=' in link:
+            file_id = link.split('id=')[1].split('&')[0]
+            return f"https://drive.google.com/uc?export=download&id={file_id}"
+    return link
+
+@app.post("/api/discovery/import")
+async def import_discovery(request: DiscoveryImportRequest):
+    """Import files from Dropbox or Google Drive shared link"""
+    try:
+        # Parse the link based on source
+        if request.source == 'dropbox':
+            download_url = parse_dropbox_link(request.link)
+        else:
+            download_url = parse_gdrive_link(request.link)
+        
+        items_imported = 0
+        items_tagged = 0
+        
+        async with aiohttp.ClientSession() as session:
+            async with session.get(download_url) as response:
+                if response.status == 200:
+                    content = await response.read()
+                    content_type = response.headers.get('Content-Type', '')
+                    
+                    # Handle ZIP files
+                    if 'zip' in content_type or download_url.endswith('.zip'):
+                        import zipfile
+                        with tempfile.NamedTemporaryFile(delete=False, suffix='.zip') as tmp:
+                            tmp.write(content)
+                            tmp_path = tmp.name
+                        
+                        with zipfile.ZipFile(tmp_path, 'r') as zf:
+                            for file_info in zf.namelist():
+                                if file_info.endswith('/'):
+                                    continue
+                                    
+                                file_content = zf.read(file_info)
+                                file_name = file_info.split('/')[-1]
+                                
+                                # Get next sequence
+                                last_evidence = await evidence_collection.find_one(
+                                    {"prefix": request.prefix},
+                                    sort=[("sequence", -1)]
+                                )
+                                next_sequence = (last_evidence["sequence"] + 1) if last_evidence else 1
+                                bates_number = f"{request.prefix}-{next_sequence:04d}"
+                                
+                                # Determine file type
+                                ext = file_name.lower().split('.')[-1] if '.' in file_name else ''
+                                if ext in ['jpg', 'jpeg', 'png', 'gif', 'webp']:
+                                    file_type = 'photo'
+                                    file_data = f"data:image/{ext};base64,{base64.b64encode(file_content).decode()}"
+                                elif ext in ['mp4', 'mov', 'avi']:
+                                    file_type = 'video'
+                                    file_data = f"data:video/{ext};base64,{base64.b64encode(file_content).decode()}"
+                                elif ext in ['mp3', 'wav', 'm4a']:
+                                    file_type = 'audio'
+                                    file_data = f"data:audio/{ext};base64,{base64.b64encode(file_content).decode()}"
+                                elif ext == 'pdf':
+                                    file_type = 'document'
+                                    file_data = f"data:application/pdf;base64,{base64.b64encode(file_content).decode()}"
+                                else:
+                                    file_type = 'document'
+                                    file_data = f"data:application/octet-stream;base64,{base64.b64encode(file_content).decode()}"
+                                
+                                # Auto-tag from filename
+                                tags = AutoTagEngine.extract_tags(file_name, [], {})
+                                tags.append('discovery')
+                                tags.append(request.source)
+                                
+                                # Create evidence document
+                                evidence_doc = {
+                                    "bates_number": bates_number,
+                                    "prefix": request.prefix,
+                                    "sequence": next_sequence,
+                                    "timestamp": datetime.utcnow().isoformat(),
+                                    "type": file_type,
+                                    "file_data": file_data,
+                                    "tags": tags,
+                                    "ai_tags": tags,
+                                    "description": f"Discovery import: {file_name}",
+                                    "location": None,
+                                    "metadata": {
+                                        "source": request.source,
+                                        "original_link": request.link,
+                                        "original_filename": file_name,
+                                    },
+                                    "encrypted": False,
+                                    "chain_of_custody": [{
+                                        "timestamp": datetime.utcnow().isoformat(),
+                                        "action": "DISCOVERY_IMPORT",
+                                        "device_id": request.source,
+                                        "file_hash": calculate_hash(file_data[:100]),
+                                        "user": "Discovery Import"
+                                    }],
+                                    "created_at": datetime.utcnow().isoformat()
+                                }
+                                
+                                await evidence_collection.insert_one(evidence_doc)
+                                items_imported += 1
+                                if len(tags) > 2:
+                                    items_tagged += 1
+                        
+                        os.unlink(tmp_path)
+                    else:
+                        # Single file download
+                        file_name = download_url.split('/')[-1].split('?')[0] or 'downloaded_file'
+                        
+                        last_evidence = await evidence_collection.find_one(
+                            {"prefix": request.prefix},
+                            sort=[("sequence", -1)]
+                        )
+                        next_sequence = (last_evidence["sequence"] + 1) if last_evidence else 1
+                        bates_number = f"{request.prefix}-{next_sequence:04d}"
+                        
+                        ext = file_name.lower().split('.')[-1] if '.' in file_name else ''
+                        if ext in ['jpg', 'jpeg', 'png', 'gif', 'webp']:
+                            file_type = 'photo'
+                            mime = f"image/{ext}"
+                        elif ext in ['mp4', 'mov']:
+                            file_type = 'video'
+                            mime = f"video/{ext}"
+                        elif ext == 'pdf':
+                            file_type = 'document'
+                            mime = 'application/pdf'
+                        else:
+                            file_type = 'document'
+                            mime = 'application/octet-stream'
+                        
+                        file_data = f"data:{mime};base64,{base64.b64encode(content).decode()}"
+                        tags = AutoTagEngine.extract_tags(file_name, [], {})
+                        tags.append('discovery')
+                        tags.append(request.source)
+                        
+                        evidence_doc = {
+                            "bates_number": bates_number,
+                            "prefix": request.prefix,
+                            "sequence": next_sequence,
+                            "timestamp": datetime.utcnow().isoformat(),
+                            "type": file_type,
+                            "file_data": file_data,
+                            "tags": tags,
+                            "ai_tags": tags,
+                            "description": f"Discovery import: {file_name}",
+                            "location": None,
+                            "metadata": {
+                                "source": request.source,
+                                "original_link": request.link,
+                                "original_filename": file_name,
+                            },
+                            "encrypted": False,
+                            "chain_of_custody": [{
+                                "timestamp": datetime.utcnow().isoformat(),
+                                "action": "DISCOVERY_IMPORT",
+                                "device_id": request.source,
+                                "file_hash": calculate_hash(file_data[:100]),
+                                "user": "Discovery Import"
+                            }],
+                            "created_at": datetime.utcnow().isoformat()
+                        }
+                        
+                        await evidence_collection.insert_one(evidence_doc)
+                        items_imported = 1
+                        items_tagged = 1 if len(tags) > 2 else 0
+                
+                elif response.status == 401 or response.status == 403:
+                    raise HTTPException(status_code=401, detail="Link requires password or is private")
+                else:
+                    raise HTTPException(status_code=response.status, detail="Failed to download from link")
+        
+        return {
+            "success": True,
+            "items_imported": items_imported,
+            "items_tagged": items_tagged,
+            "source": request.source
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# ============================================
+# OPPONENT DISCOVERY VAULT
+# ============================================
+
+opponent_evidence_collection = db.opponent_evidence
+
+@app.post("/api/opponent-discovery/import")
+async def import_opponent_discovery(request: OpponentDiscoveryRequest):
+    """Import opponent's discovery files - separate vault with SB-OP prefix"""
+    try:
+        if request.source == 'dropbox':
+            download_url = parse_dropbox_link(request.link)
+        else:
+            download_url = parse_gdrive_link(request.link)
+        
+        items_imported = 0
+        contradictions_found = 0
+        opponent_prefix = f"SB-OP"
+        
+        async with aiohttp.ClientSession() as session:
+            async with session.get(download_url) as response:
+                if response.status == 200:
+                    content = await response.read()
+                    content_type = response.headers.get('Content-Type', '')
+                    
+                    if 'zip' in content_type or download_url.endswith('.zip'):
+                        import zipfile
+                        with tempfile.NamedTemporaryFile(delete=False, suffix='.zip') as tmp:
+                            tmp.write(content)
+                            tmp_path = tmp.name
+                        
+                        with zipfile.ZipFile(tmp_path, 'r') as zf:
+                            for file_info in zf.namelist():
+                                if file_info.endswith('/'):
+                                    continue
+                                    
+                                file_content = zf.read(file_info)
+                                file_name = file_info.split('/')[-1]
+                                
+                                last_opponent = await opponent_evidence_collection.find_one(
+                                    {},
+                                    sort=[("sequence", -1)]
+                                )
+                                next_sequence = (last_opponent["sequence"] + 1) if last_opponent else 1
+                                bates_number = f"{opponent_prefix}-{next_sequence:04d}"
+                                
+                                ext = file_name.lower().split('.')[-1] if '.' in file_name else ''
+                                if ext in ['jpg', 'jpeg', 'png', 'gif', 'webp']:
+                                    file_type = 'photo'
+                                    file_data = f"data:image/{ext};base64,{base64.b64encode(file_content).decode()}"
+                                elif ext in ['mp4', 'mov']:
+                                    file_type = 'video'
+                                    file_data = f"data:video/{ext};base64,{base64.b64encode(file_content).decode()}"
+                                elif ext == 'pdf':
+                                    file_type = 'document'
+                                    file_data = f"data:application/pdf;base64,{base64.b64encode(file_content).decode()}"
+                                else:
+                                    file_type = 'document'
+                                    file_data = f"data:application/octet-stream;base64,{base64.b64encode(file_content).decode()}"
+                                
+                                tags = AutoTagEngine.extract_tags(file_name, [], {})
+                                tags.append('opponent')
+                                tags.append(request.opponent_name.lower())
+                                tags.append('discovery')
+                                
+                                # ALR scan - check for contradictions against user's vault
+                                contradictions = []
+                                description_lower = file_name.lower()
+                                
+                                # Search user's evidence for potential contradictions
+                                user_evidence = await evidence_collection.find({}).to_list(length=None)
+                                for user_item in user_evidence:
+                                    user_desc = (user_item.get('description', '') + ' '.join(user_item.get('tags', []))).lower()
+                                    # Simple keyword matching for contradictions
+                                    for keyword in ['paid', 'payment', 'pickup', 'dropoff', 'custody', 'visit']:
+                                        if keyword in description_lower and keyword in user_desc:
+                                            contradictions.append({
+                                                "user_bates": user_item.get('bates_number'),
+                                                "keyword": keyword,
+                                                "type": "potential_rebuttal"
+                                            })
+                                            break
+                                
+                                if contradictions:
+                                    contradictions_found += 1
+                                    tags.append('contradiction_found')
+                                
+                                opponent_doc = {
+                                    "bates_number": bates_number,
+                                    "sequence": next_sequence,
+                                    "opponent_name": request.opponent_name,
+                                    "timestamp": datetime.utcnow().isoformat(),
+                                    "type": file_type,
+                                    "file_data": file_data,
+                                    "tags": tags,
+                                    "description": f"OPPONENT DISCOVERY – {request.opponent_name.upper()} – {file_name}",
+                                    "original_filename": file_name,
+                                    "source": request.source,
+                                    "original_link": request.link,
+                                    "contradictions": contradictions,
+                                    "user_notes": [],
+                                    "flags": [],
+                                    "alr_scanned": True,
+                                    "chain_of_custody": [{
+                                        "timestamp": datetime.utcnow().isoformat(),
+                                        "action": "OPPONENT_DISCOVERY_IMPORT",
+                                        "device_id": request.source,
+                                        "file_hash": calculate_hash(file_data[:100]),
+                                        "user": "Opponent Discovery Import"
+                                    }],
+                                    "created_at": datetime.utcnow().isoformat()
+                                }
+                                
+                                await opponent_evidence_collection.insert_one(opponent_doc)
+                                items_imported += 1
+                        
+                        os.unlink(tmp_path)
+                    else:
+                        # Single file
+                        file_name = download_url.split('/')[-1].split('?')[0] or 'opponent_file'
+                        
+                        last_opponent = await opponent_evidence_collection.find_one({}, sort=[("sequence", -1)])
+                        next_sequence = (last_opponent["sequence"] + 1) if last_opponent else 1
+                        bates_number = f"{opponent_prefix}-{next_sequence:04d}"
+                        
+                        ext = file_name.lower().split('.')[-1] if '.' in file_name else ''
+                        if ext in ['jpg', 'jpeg', 'png', 'gif', 'webp']:
+                            file_type = 'photo'
+                            mime = f"image/{ext}"
+                        else:
+                            file_type = 'document'
+                            mime = 'application/octet-stream'
+                        
+                        file_data = f"data:{mime};base64,{base64.b64encode(content).decode()}"
+                        tags = AutoTagEngine.extract_tags(file_name, [], {})
+                        tags.extend(['opponent', request.opponent_name.lower(), 'discovery'])
+                        
+                        opponent_doc = {
+                            "bates_number": bates_number,
+                            "sequence": next_sequence,
+                            "opponent_name": request.opponent_name,
+                            "timestamp": datetime.utcnow().isoformat(),
+                            "type": file_type,
+                            "file_data": file_data,
+                            "tags": tags,
+                            "description": f"OPPONENT DISCOVERY – {request.opponent_name.upper()} – {file_name}",
+                            "original_filename": file_name,
+                            "source": request.source,
+                            "original_link": request.link,
+                            "contradictions": [],
+                            "user_notes": [],
+                            "flags": [],
+                            "alr_scanned": True,
+                            "chain_of_custody": [{
+                                "timestamp": datetime.utcnow().isoformat(),
+                                "action": "OPPONENT_DISCOVERY_IMPORT",
+                                "device_id": request.source,
+                                "file_hash": calculate_hash(file_data[:100]),
+                                "user": "Opponent Discovery Import"
+                            }],
+                            "created_at": datetime.utcnow().isoformat()
+                        }
+                        
+                        await opponent_evidence_collection.insert_one(opponent_doc)
+                        items_imported = 1
+                
+                elif response.status in [401, 403]:
+                    raise HTTPException(status_code=401, detail="Link requires password or is private")
+                else:
+                    raise HTTPException(status_code=response.status, detail="Failed to download")
+        
+        return {
+            "success": True,
+            "items_imported": items_imported,
+            "contradictions_found": contradictions_found,
+            "opponent_name": request.opponent_name,
+            "bates_prefix": opponent_prefix
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/opponent-discovery")
+async def get_opponent_evidence(limit: int = 100, skip: int = 0):
+    """Get all opponent discovery evidence"""
+    try:
+        cursor = opponent_evidence_collection.find({}).sort("sequence", -1).skip(skip).limit(limit)
+        items = await cursor.to_list(length=limit)
+        
+        for item in items:
+            item["_id"] = str(item["_id"])
+        
+        count = await opponent_evidence_collection.count_documents({})
+        return {"items": items, "total": count, "skip": skip, "limit": limit}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/opponent-discovery/{evidence_id}/annotate")
+async def annotate_opponent_evidence(evidence_id: str, annotation: dict):
+    """Add user note or flag to opponent evidence"""
+    try:
+        update_data = {}
+        
+        if annotation.get("note"):
+            update_data["$push"] = {
+                "user_notes": {
+                    "text": annotation["note"],
+                    "timestamp": datetime.utcnow().isoformat(),
+                    "linked_evidence": annotation.get("linked_evidence")
+                }
+            }
+        
+        if annotation.get("tag"):
+            if "$push" not in update_data:
+                update_data["$push"] = {}
+            update_data["$addToSet"] = {"tags": annotation["tag"]}
+        
+        if annotation.get("flag"):
+            if "$push" not in update_data:
+                update_data["$push"] = {}
+            update_data["$push"]["flags"] = {
+                "type": annotation["flag"],
+                "timestamp": datetime.utcnow().isoformat()
+            }
+        
+        result = await opponent_evidence_collection.update_one(
+            {"_id": ObjectId(evidence_id)},
+            update_data
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Opponent evidence not found")
+        
+        return {"success": True, "message": "Annotation added"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
