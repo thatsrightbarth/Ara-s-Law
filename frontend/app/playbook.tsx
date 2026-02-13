@@ -260,8 +260,33 @@ export default function PlaybookScreen() {
     }
   };
 
+  // ASK ARA - Real-time court guidance
+  const askAra = async () => {
+    if (!araInput.trim()) return;
+    
+    setAraLoading(true);
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/playbook/ask-ara?pin=${BURTON_PIN}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: araInput.trim() }),
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setAraResponse(data.response);
+      }
+    } catch (error) {
+      console.error('Error asking Ara:', error);
+      setAraResponse("Stay calm. Focus on facts. What receipt proves this wrong?");
+    } finally {
+      setAraLoading(false);
+    }
+  };
+
   // TABS
   const tabs: { key: TabType; label: string; icon: string }[] = [
+    { key: 'ara', label: 'ASK ARA', icon: 'chatbubble-ellipses' },
     { key: 'quotes', label: 'LTRT', icon: 'document-text' },
     { key: 'witnesses', label: 'WITNESSES', icon: 'people' },
     { key: 'notes', label: 'NOTES', icon: 'pencil' },
