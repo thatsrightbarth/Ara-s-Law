@@ -5,6 +5,21 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 
 ## Key Features Implemented (Feb 13, 2026)
 
+### PLAYBOOK - Game Day Prep (LATEST)
+- **WITNESSES Tab** - Editable notes and evidence fields per witness
+  - Real-time save on every keystroke
+  - Clean interface: Name / Notes / Evidence
+- **NOTES Tab** - Human-readable timestamps
+  - Format: "8:17 AM – Kids cried when I left."
+  - Optional "For Judge" marker: "8:17 AM – For Judge – ..."
+- **LIVE ADVICE** - Ara whispers guidance
+  - Detects fear, anger, questions in notes
+  - Calm, instant, low-key responses
+  - Examples: "Sit. Breathe. Let the receipt speak."
+- **LTRT Tab** - Transcript quotes with rebuttals
+- **FLAGS Tab** - Red flags / weak spots
+- **CLOSER Tab** - Final statement (Mississippi § 93-5-1)
+
 ### Export Binder - DONE
 - One-tap PDF download with legal footer on every page
 - Date in words, device info, perjury stamp
@@ -39,6 +54,19 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 - Merges with OCR text tags
 
 ## API Endpoints
+
+### Playbook Endpoints (NEW)
+- `GET /api/playbook?pin=2424` - Get full playbook (quotes, flags, closer, witnesses, notes)
+- `GET /api/playbook/witnesses?pin=2424` - Get all witnesses
+- `POST /api/playbook/witnesses?pin=2424` - Create witness
+- `PUT /api/playbook/witnesses/{id}?pin=2424` - Update witness notes/evidence
+- `DELETE /api/playbook/witnesses/{id}?pin=2424` - Delete witness
+- `GET /api/playbook/notes?pin=2424` - Get all notes
+- `POST /api/playbook/notes?pin=2424` - Create note (with human timestamp)
+- `DELETE /api/playbook/notes/{id}?pin=2424` - Delete note
+- `POST /api/playbook/live-advice?pin=2424` - Get Ara's whispered guidance
+
+### Existing Endpoints
 - `POST /api/smart-tag` - Extract tags from filename
 - `POST /api/burton-vault/verify-pin` - Verify PIN (2424)
 - `POST /api/burton-vault/import-drive` - Import from Google Drive (MOCKED)
@@ -62,9 +90,12 @@ A cross-platform (iOS & Android) mobile application using Expo/React Native. The
 - [ ] Side-by-side comparison
 - [ ] Smart search
 - [ ] Auto-flag "Missing evidence"
+- [ ] Emily's Dropbox scan when link provided
 
 ## Files Reference
-- `/app/backend/smart_tag_engine.py` - SmartTagEngine class
+- `/app/backend/server.py` - All API endpoints including playbook
+- `/app/backend/playbook_engine.py` - LTRT quotes, red flags, closer
+- `/app/frontend/app/playbook.tsx` - Playbook screen (NEW)
 - `/app/frontend/app/burton-vault.tsx` - Burton Case Vault screen
 - `/app/frontend/app/log-evidence.tsx` - Log Evidence screen
 - `/app/frontend/app/court-filing.tsx` - Court Filing Bridge
