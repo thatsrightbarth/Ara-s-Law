@@ -435,17 +435,19 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 16,
-    color: '#DC143C',
+    color: '#FFD700',
     textAlign: 'center',
     marginTop: 8,
     fontWeight: '600',
   },
   statsCard: {
-    backgroundColor: '#1A1A1A',
+    backgroundColor: '#0A0A0A',
     marginHorizontal: 16,
     marginBottom: 24,
     padding: 16,
     borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#FFD700',
   },
   statRow: {
     flexDirection: 'row',
