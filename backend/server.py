@@ -558,22 +558,27 @@ def generate_evidence_pdf(items):
             c.drawString(50, height - 90, tags_text)
         
         # Description
+        y_pos = height - 120  # Start position for descriptions
         if item.get("description"):
             c.setFont("Helvetica", 11)
-            y_pos = height - 120
             words = item["description"].split()
             line = ""
-            for word in words[:100]:
+            # Wrap text manually
+            for word in words:
                 if len(line + word) < 80:
                     line += word + " "
                 else:
                     c.drawString(50, y_pos, line)
                     y_pos -= 15
                     line = word + " "
-                    if y_pos < 100:
+                    if y_pos < 100:  # Prevent writing over footer
                         break
             if line and y_pos >= 100:
                 c.drawString(50, y_pos, line)
+                y_pos -= 15
+        
+        # Add padding between description and image
+        y_pos -= 20
         
         # Image
         if item.get("type") in ["photo", "screenshot", "text_message"] and file_data:
@@ -593,10 +598,23 @@ def generate_evidence_pdf(items):
                 if img.mode != 'RGB':
                     img = img.convert('RGB')
                 
-                # Resize
+                # Calculate available height for image
+                available_height = y_pos - 80  # Keep 80px buffer for footer
+                
+                if available_height < 150: # If too little space, move to new page
+                    c.showPage()
+                    draw_legal_footer(c, width, export_request.respondent_name, export_request.state, export_request.device_info)
+                    
+                    # Reset y_pos for new page
+                    y_pos = height - 100
+                    available_height = height - 200
+                    
+                    # Draw Bates again on new page for continuity? 
+                    # For simplicity, just draw image.
+                
+                # Resize to fit width AND available height
                 max_width = width - 100
-                max_height = height - 250
-                img.thumbnail((max_width, max_height), Image.Resampling.LANCZOS)
+                img.thumbnail((max_width, available_height), Image.Resampling.LANCZOS)
                 
                 # Convert back to bytes for ReportLab
                 img_byte_arr = io.BytesIO()
@@ -604,7 +622,12 @@ def generate_evidence_pdf(items):
                 img_byte_arr.seek(0)
                 
                 img_reader = ImageReader(img_byte_arr)
-                c.drawImage(img_reader, 50, 150, width=img.width, height=img.height, preserveAspectRatio=True)
+                
+                # Draw image aligned to top (y_pos)
+                # drawImage(image, x, y, width, height) where y is bottom-left corner
+                draw_y = y_pos - img.height
+                c.drawImage(img_reader, 50, draw_y, width=img.width, height=img.height, preserveAspectRatio=True)
+                
             except Exception as e:
                 print(f"Image processing error for {item.get('bates_number')}: {e}")
                 pass
