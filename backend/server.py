@@ -500,6 +500,79 @@ async def batch_auto_tag(user_profile: dict = None):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# Legal footer helper
+def format_date_as_words(dt):
+    """Format date as words: February twelve, twenty twenty-six"""
+    months = ["", "January", "February", "March", "April", "May", "June", 
+              "July", "August", "September", "October", "November", "December"]
+    
+    ones = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+            "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
+            "seventeen", "eighteen", "nineteen"]
+    tens = ["", "", "twenty", "thirty"]
+    
+    day = dt.day
+    if day < 20:
+        day_word = ones[day]
+    else:
+        day_word = tens[day // 10] + (" " + ones[day % 10] if day % 10 else "")
+    
+    year = dt.year
+    year_first = year // 100  # 20
+    year_second = year % 100  # 26
+    
+    if year_first == 20:
+        year_first_word = "twenty"
+    else:
+        year_first_word = ones[year_first]
+    
+    if year_second < 20:
+        year_second_word = ones[year_second]
+    else:
+        year_second_word = tens[year_second // 10] + (" " + ones[year_second % 10] if year_second % 10 else "")
+    
+    year_word = f"{year_first_word} {year_second_word}"
+    
+    hour = dt.hour
+    minute = dt.minute
+    am_pm = "AM" if hour < 12 else "PM"
+    hour_12 = hour if hour <= 12 else hour - 12
+    if hour_12 == 0:
+        hour_12 = 12
+    
+    time_str = f"{hour_12}:{minute:02d} {am_pm} CST"
+    
+    return f"{months[dt.month]} {day_word}, {year_word}, {time_str}"
+
+def draw_legal_footer(canvas_obj, width, respondent_name, state, device_info=""):
+    """Draw legal footer on each PDF page"""
+    from datetime import datetime
+    
+    now = datetime.now()
+    date_words = format_date_as_words(now)
+    
+    # Footer background
+    canvas_obj.setFillColor(HexColor("#F5F5F5"))
+    canvas_obj.rect(0, 0, width, 85, fill=True, stroke=False)
+    
+    # Footer text
+    canvas_obj.setFillColor(HexColor("#333333"))
+    canvas_obj.setFont("Helvetica", 8)
+    
+    footer_lines = [
+        f"Exported: {date_words}.",
+        f"Device: {device_info}." if device_info else "",
+        "No edits. No deletions.",
+        f"{respondent_name}, Pro Se Respondent.",
+        f"Under penalty of perjury, {state} Code, this evidence is true and correct."
+    ]
+    
+    y_pos = 70
+    for line in footer_lines:
+        if line:
+            canvas_obj.drawString(50, y_pos, line)
+            y_pos -= 12
+
 # FIX 1: Tamper-proof PDF with embedded Bates text
 @app.post("/api/export/pdf")
 async def export_pdf(export_request: ExportRequest):
@@ -516,6 +589,13 @@ async def export_pdf(export_request: ExportRequest):
         if not items:
             raise HTTPException(status_code=404, detail="No evidence found for export")
         
+        # Get export settings from request (defaults to Scott Burton, Mississippi)
+        respondent_name = export_request.evidence_ids[0] if export_request.evidence_ids and len(export_request.evidence_ids) > 0 and export_request.evidence_ids[0].startswith("NAME:") else "Scott Burton"
+        if respondent_name.startswith("NAME:"):
+            respondent_name = respondent_name[5:]
+        state = "Mississippi"
+        device_info = ""
+        
         pdf_path = f"/tmp/evidence_binder_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
         c = canvas.Canvas(pdf_path, pagesize=letter)
         width, height = letter
@@ -526,6 +606,11 @@ async def export_pdf(export_request: ExportRequest):
         c.setFont("Helvetica", 12)
         c.drawString(100, height - 130, f"Generated: {datetime.now().strftime('%B %d, %Y at %I:%M %p')}")
         c.drawString(100, height - 150, f"Total Items: {len(items)}")
+        c.drawString(100, height - 170, f"Respondent: {respondent_name}")
+        c.drawString(100, height - 190, f"Jurisdiction: {state}")
+        
+        # Legal footer on title page
+        draw_legal_footer(c, width, respondent_name, state, device_info)
         c.showPage()
         
         # Evidence items
@@ -558,7 +643,7 @@ async def export_pdf(export_request: ExportRequest):
             if item.get("admissible"):
                 c.setFillColor(HexColor("#4CAF50"))
                 c.setFont("Helvetica-Bold", 9)
-                c.drawString(width - 150, height - 50, "✓ ADMISSIBLE")
+                c.drawString(width - 150, height - 50, "ADMISSIBLE")
                 c.setFillColor(HexColor("#000000"))
             
             # Tags
@@ -580,9 +665,9 @@ async def export_pdf(export_request: ExportRequest):
                         c.drawString(50, y_pos, line)
                         y_pos -= 15
                         line = word + " "
-                        if y_pos < 100:
+                        if y_pos < 120:
                             break
-                if line and y_pos >= 100:
+                if line and y_pos >= 120:
                     c.drawString(50, y_pos, line)
             
             # Image
@@ -593,13 +678,15 @@ async def export_pdf(export_request: ExportRequest):
                     img_data = base64.b64decode(file_data)
                     img = Image.open(io.BytesIO(img_data))
                     max_width = width - 100
-                    max_height = height - 250
+                    max_height = height - 300  # Leave room for footer
                     img.thumbnail((max_width, max_height), Image.Resampling.LANCZOS)
                     img_reader = ImageReader(io.BytesIO(img_data))
                     c.drawImage(img_reader, 50, 150, width=img.width, height=img.height, preserveAspectRatio=True)
                 except:
                     pass
             
+            # Legal footer on every page
+            draw_legal_footer(c, width, respondent_name, state, device_info)
             c.showPage()
         
         c.save()
