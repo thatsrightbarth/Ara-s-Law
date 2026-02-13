@@ -108,6 +108,7 @@ export default function RootLayout() {
             <Stack.Screen name="opponent-discovery" options={{ title: 'Opponent Discovery' }} />
             <Stack.Screen name="court-filing" options={{ title: 'File to Court' }} />
             <Stack.Screen name="burton-vault" options={{ title: 'Burton Case Vault' }} />
+            <Stack.Screen name="playbook" options={{ title: 'Playbook', headerShown: false }} />
             <Stack.Screen name="vault" options={{ title: 'Evidence Vault' }} />
             <Stack.Screen name="export" options={{ title: 'Export Binder' }} />
             <Stack.Screen name="settings" options={{ title: 'Settings' }} />
