@@ -312,6 +312,33 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
+  quickActions: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 8,
+  },
+  quickButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#0A0A0A',
+    paddingVertical: 10,
+    borderRadius: 8,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: '#333333',
+  },
+  quickButtonText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  exportQuickButton: {
+    backgroundColor: '#FF0000',
+    borderColor: '#FF0000',
+  },
   list: {
     paddingHorizontal: 16,
     paddingBottom: 16,
