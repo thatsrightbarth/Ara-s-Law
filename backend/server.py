@@ -295,8 +295,8 @@ async def search_evidence(search: SearchRequest):
         if search.admissible_only:
             query["admissible"] = True
         
-        cursor = evidence_collection.find(query).sort("sequence", -1)
-        items = await cursor.to_list(length=None)
+        cursor = evidence_collection.find(query).sort("sequence", -1).limit(1000)
+        items = await cursor.to_list(length=1000)
         
         for item in items:
             item["_id"] = str(item["_id"])
