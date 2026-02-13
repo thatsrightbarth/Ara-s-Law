@@ -32,6 +32,7 @@ from truth_engine import (
     YanaSpeakEngine
 )
 from auto_tag_engine import AutoTagEngine
+from smart_tag_engine import SmartTagEngine
 
 load_dotenv()
 
