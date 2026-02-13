@@ -535,7 +535,7 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
   },
   exportButton: {
-    backgroundColor: '#DC143C',
+    backgroundColor: '#FF0000',
     marginHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
