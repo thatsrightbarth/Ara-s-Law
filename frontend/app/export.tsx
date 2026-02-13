@@ -228,7 +228,7 @@ export default function ExportScreen() {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* Header */}
       <View style={styles.header}>
-        <Ionicons name="document-text" size={64} color="#DC143C" />
+        <Ionicons name="document-text" size={64} color="#FFD700" />
         <Text style={styles.title}>Export Evidence Binder</Text>
         <Text style={styles.subtitle}>
           One tap. PDF drops. Court-ready.
