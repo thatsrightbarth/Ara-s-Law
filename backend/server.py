@@ -592,12 +592,10 @@ async def export_pdf(export_request: ExportRequest):
         if not items:
             raise HTTPException(status_code=404, detail="No evidence found for export")
         
-        # Get export settings from request (defaults to Scott Burton, Mississippi)
-        respondent_name = export_request.evidence_ids[0] if export_request.evidence_ids and len(export_request.evidence_ids) > 0 and export_request.evidence_ids[0].startswith("NAME:") else "Scott Burton"
-        if respondent_name.startswith("NAME:"):
-            respondent_name = respondent_name[5:]
-        state = "Mississippi"
-        device_info = ""
+        # Get export settings from request
+        respondent_name = export_request.respondent_name
+        state = export_request.state
+        device_info = export_request.device_info
         
         pdf_path = f"/tmp/evidence_binder_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
         c = canvas.Canvas(pdf_path, pagesize=letter)
