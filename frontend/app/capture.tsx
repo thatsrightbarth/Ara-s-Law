@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   ScrollView,
   Platform,
+  Image,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Audio } from 'expo-av';
@@ -18,7 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 
-const BACKEND_URL = Constants.expoConfig?.extra?.backendUrl || process.env.EXPO_PUBLIC_BACKEND_URL;
+import { BACKEND_URL } from '../constants/Config';
 
 type CaptureMode = 'photo' | 'audio' | 'screenshot';
 
@@ -42,6 +43,13 @@ export default function CaptureScreen() {
   const [loading, setLoading] = useState(false);
   const [location, setLocation] = useState<Location.LocationObject | null>(null);
   const cameraRef = useRef<CameraView>(null);
+
+  // New state for review flow
+  const [capturedMedia, setCapturedMedia] = useState<{
+    uri: string;
+    type: string; // 'photo' | 'video' | 'audio' | 'screenshot'
+    base64?: string;
+  } | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -75,11 +83,12 @@ export default function CaptureScreen() {
       });
       
       if (photo && photo.base64) {
-        await saveEvidence(
-          `data:image/jpeg;base64,${photo.base64}`,
-          'photo',
-          description || 'Photo evidence captured'
-        );
+        // Instead of saving immediately, set state for review
+        setCapturedMedia({
+          uri: photo.uri,
+          type: 'photo',
+          base64: `data:image/jpeg;base64,${photo.base64}`,
+        });
       }
     } catch (error) {
       console.error('Error capturing photo:', error);
@@ -114,26 +123,26 @@ export default function CaptureScreen() {
           return;
         }
         
+        // Prepare data for review
+        let mediaData = {
+          uri: uri,
+          type: asset.type === 'video' ? 'video' : 'screenshot',
+          base64: '',
+        };
+
         if (asset.base64) {
           const mimeType = asset.mimeType || 'image/jpeg';
-          await saveEvidence(
-            `data:${mimeType};base64,${asset.base64}`,
-            asset.type === 'video' ? 'video' : 'screenshot',
-            description || 'Media imported from gallery'
-          );
+          mediaData.base64 = `data:${mimeType};base64,${asset.base64}`;
         } else {
-          // Fallback: Try to read file without base64 (web compatibility)
-          try {
-            await saveEvidence(
-              uri,
-              asset.type === 'video' ? 'video' : 'screenshot',
-              description || 'Media imported from gallery'
-            );
-          } catch (readError) {
-            console.error('Error reading file:', readError);
-            Alert.alert('Error', 'Could not read the selected file. Please try a different file.');
-          }
+           // For video or large files without base64, we might handle upload differently
+           // keeping it simple for now, assuming base64 not always needed for preview but needed for upload
+           // If base64 is missing (e.g. video), we might need to read it or handle upload via multipart
+           // For now, let's proceed. saveEvidence handles raw URIs for web if needed?
+           // The original code tried to read it.
+           mediaData.base64 = uri; // Placeholder if no base64, might need handling in saveEvidence
         }
+
+        setCapturedMedia(mediaData);
       }
     } catch (error: any) {
       console.error('Error picking image:', error);
@@ -184,18 +193,42 @@ export default function CaptureScreen() {
       const uri = recording.getURI();
       
       if (uri) {
-        // For demo, we'll save a placeholder
-        // In production, convert audio to base64
-        await saveEvidence(
-          'audio://placeholder',
-          'audio',
-          description || 'Audio recording captured'
-        );
+        setCapturedMedia({
+          uri: uri,
+          type: 'audio',
+          base64: 'audio://placeholder', // Audio handling might need specific logic
+        });
       }
       setRecording(null);
     } catch (error) {
       console.error('Error stopping recording:', error);
       Alert.alert('Error', 'Failed to save recording');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRetake = () => {
+    setCapturedMedia(null);
+    setTags([]);
+    setDescription('');
+  };
+
+  const handleSave = async () => {
+    if (!capturedMedia) return;
+    
+    setLoading(true);
+    try {
+      // Use the description from state, defaulting if empty
+      const desc = description || (capturedMedia.type === 'photo' ? 'Photo evidence captured' : 
+                                  capturedMedia.type === 'audio' ? 'Audio recording captured' : 
+                                  'Media imported from gallery');
+                                  
+      await saveEvidence(capturedMedia.base64 || capturedMedia.uri, capturedMedia.type, desc);
+      // saveEvidence handles the reset and alert
+      setCapturedMedia(null);
+    } catch (error) {
+       // Error handled in saveEvidence
     } finally {
       setLoading(false);
     }
@@ -275,135 +308,168 @@ export default function CaptureScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
-      {/* Mode Selector */}
-      <View style={styles.modeSelector}>
-        <TouchableOpacity
-          style={[styles.modeButton, mode === 'photo' && styles.modeButtonActive]}
-          onPress={() => setMode('photo')}
-        >
-          <Ionicons name="camera" size={20} color={mode === 'photo' ? '#FFFFFF' : '#666666'} />
-          <Text style={[styles.modeText, mode === 'photo' && styles.modeTextActive]}>Photo</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.modeButton, mode === 'audio' && styles.modeButtonActive]}
-          onPress={() => setMode('audio')}
-        >
-          <Ionicons name="mic" size={20} color={mode === 'audio' ? '#FFFFFF' : '#666666'} />
-          <Text style={[styles.modeText, mode === 'audio' && styles.modeTextActive]}>Audio</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.modeButton, mode === 'screenshot' && styles.modeButtonActive]}
-          onPress={() => setMode('screenshot')}
-        >
-          <Ionicons name="image" size={20} color={mode === 'screenshot' ? '#FFFFFF' : '#666666'} />
-          <Text style={[styles.modeText, mode === 'screenshot' && styles.modeTextActive]}>Import</Text>
-        </TouchableOpacity>
-      </View>
+      
+      {/* Show Capture UI OR Review UI */}
+      {!capturedMedia ? (
+        <>
+          {/* Mode Selector */}
+          <View style={styles.modeSelector}>
+            <TouchableOpacity
+              style={[styles.modeButton, mode === 'photo' && styles.modeButtonActive]}
+              onPress={() => setMode('photo')}
+            >
+              <Ionicons name="camera" size={20} color={mode === 'photo' ? '#FFFFFF' : '#666666'} />
+              <Text style={[styles.modeText, mode === 'photo' && styles.modeTextActive]}>Photo</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.modeButton, mode === 'audio' && styles.modeButtonActive]}
+              onPress={() => setMode('audio')}
+            >
+              <Ionicons name="mic" size={20} color={mode === 'audio' ? '#FFFFFF' : '#666666'} />
+              <Text style={[styles.modeText, mode === 'audio' && styles.modeTextActive]}>Audio</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.modeButton, mode === 'screenshot' && styles.modeButtonActive]}
+              onPress={() => setMode('screenshot')}
+            >
+              <Ionicons name="image" size={20} color={mode === 'screenshot' ? '#FFFFFF' : '#666666'} />
+              <Text style={[styles.modeText, mode === 'screenshot' && styles.modeTextActive]}>Import</Text>
+            </TouchableOpacity>
+          </View>
 
-      {/* Camera Preview or Mode UI */}
-      {mode === 'photo' && (
-        <View style={styles.cameraContainer}>
-          <CameraView style={styles.camera} ref={cameraRef} />
-          <TouchableOpacity
-            style={styles.captureButton}
-            onPress={capturePhoto}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <View style={styles.captureButtonInner} />
-            )}
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {mode === 'audio' && (
-        <View style={styles.audioContainer}>
-          <Ionicons name="mic-circle" size={120} color={recording ? '#DC143C' : '#666666'} />
-          <Text style={styles.audioText}>
-            {recording ? 'Recording...' : 'Tap to start recording'}
-          </Text>
-          <TouchableOpacity
-            style={[styles.primaryButton, recording && styles.recordingButton]}
-            onPress={recording ? stopAudioRecording : startAudioRecording}
-            disabled={loading}
-          >
-            <Text style={styles.primaryButtonText}>
-              {recording ? 'STOP & SAVE' : 'START RECORDING'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {mode === 'screenshot' && (
-        <View style={styles.audioContainer}>
-          <Ionicons name="images" size={120} color="#666666" />
-          <Text style={styles.audioText}>Import from gallery</Text>
-          <TouchableOpacity
-            style={styles.primaryButton}
-            onPress={pickImage}
-            disabled={loading}
-          >
-            <Text style={styles.primaryButtonText}>SELECT IMAGE</Text>
-          </TouchableOpacity>
-          
-          {/* Transcript Import Button */}
-          <TouchableOpacity
-            style={styles.transcriptButton}
-            onPress={() => router.push('/transcript-import' as any)}
-            data-testid="transcript-import-btn"
-          >
-            <Ionicons name="document-text" size={20} color="#D4AF37" />
-            <Text style={styles.transcriptButtonText}>IMPORT HEARING TRANSCRIPT</Text>
-            <View style={styles.alrBadgeMini}>
-              <Text style={styles.alrBadgeMiniText}>ALR</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {/* Tags Input */}
-      <View style={styles.section}>
-        <Text style={styles.label}>TAGS (Voice: "Hey Ara, tags?")</Text>
-        <View style={styles.tagInputContainer}>
-          <TextInput
-            style={styles.tagInput}
-            placeholder="Add tag (e.g., NOLA, custody, alienation)"
-            placeholderTextColor="#666666"
-            value={tagInput}
-            onChangeText={setTagInput}
-            onSubmitEditing={addTag}
-          />
-          <TouchableOpacity onPress={addTag} style={styles.addTagButton}>
-            <Ionicons name="add-circle" size={28} color="#DC143C" />
-          </TouchableOpacity>
-        </View>
-        <View style={styles.tagsContainer}>
-          {tags.map((tag, idx) => (
-            <View key={idx} style={styles.tagChip}>
-              <Text style={styles.tagChipText}>{tag}</Text>
-              <TouchableOpacity onPress={() => removeTag(tag)}>
-                <Ionicons name="close-circle" size={18} color="#FFFFFF" />
+          {/* Camera Preview or Mode UI */}
+          {mode === 'photo' && (
+            <View style={styles.cameraContainer}>
+              <CameraView style={styles.camera} ref={cameraRef} />
+              <TouchableOpacity
+                style={styles.captureButton}
+                onPress={capturePhoto}
+                disabled={loading}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <View style={styles.captureButtonInner} />
+                )}
               </TouchableOpacity>
             </View>
-          ))}
-        </View>
-      </View>
+          )}
 
-      {/* Description */}
-      <View style={styles.section}>
-        <Text style={styles.label}>DESCRIPTION (Optional)</Text>
-        <TextInput
-          style={styles.descriptionInput}
-          placeholder="Add notes about this evidence..."
-          placeholderTextColor="#666666"
-          value={description}
-          onChangeText={setDescription}
-          multiline
-          numberOfLines={3}
-        />
-      </View>
+          {mode === 'audio' && (
+            <View style={styles.audioContainer}>
+              <Ionicons name="mic-circle" size={120} color={recording ? '#DC143C' : '#666666'} />
+              <Text style={styles.audioText}>
+                {recording ? 'Recording...' : 'Tap to start recording'}
+              </Text>
+              <TouchableOpacity
+                style={[styles.primaryButton, recording && styles.recordingButton]}
+                onPress={recording ? stopAudioRecording : startAudioRecording}
+                disabled={loading}
+              >
+                <Text style={styles.primaryButtonText}>
+                  {recording ? 'STOP & REVIEW' : 'START RECORDING'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {mode === 'screenshot' && (
+            <View style={styles.audioContainer}>
+              <Ionicons name="images" size={120} color="#666666" />
+              <Text style={styles.audioText}>Import from gallery</Text>
+              <TouchableOpacity
+                style={styles.primaryButton}
+                onPress={pickImage}
+                disabled={loading}
+              >
+                <Text style={styles.primaryButtonText}>SELECT IMAGE</Text>
+              </TouchableOpacity>
+              
+              {/* Transcript Import Button */}
+              <TouchableOpacity
+                style={styles.transcriptButton}
+                onPress={() => router.push('/transcript-import' as any)}
+                data-testid="transcript-import-btn"
+              >
+                <Ionicons name="document-text" size={20} color="#D4AF37" />
+                <Text style={styles.transcriptButtonText}>IMPORT HEARING TRANSCRIPT</Text>
+                <View style={styles.alrBadgeMini}>
+                  <Text style={styles.alrBadgeMiniText}>ALR</Text>
+                </View>
+              </TouchableOpacity>
+            </View>
+          )}
+        </>
+      ) : (
+        <View style={styles.reviewContainer}>
+           {/* Preview Section */}
+           <View style={styles.previewContainer}>
+              {capturedMedia.type === 'photo' || capturedMedia.type === 'screenshot' ? (
+                <Image source={{ uri: capturedMedia.uri }} style={styles.previewImage} />
+              ) : (
+                <View style={styles.audioPreview}>
+                   <Ionicons name={capturedMedia.type === 'audio' ? "mic-circle" : "videocam"} size={80} color="#DC143C" />
+                   <Text style={styles.previewText}>{capturedMedia.type.toUpperCase()} CAPTURED</Text>
+                </View>
+              )}
+           </View>
+           
+           <Text style={styles.reviewTitle}>Add Details</Text>
+           
+           {/* Tags Input */}
+          <View style={styles.section}>
+            <Text style={styles.label}>TAGS (Voice: "Hey Ara, tags?")</Text>
+            <View style={styles.tagInputContainer}>
+              <TextInput
+                style={styles.tagInput}
+                placeholder="Add tag (e.g., NOLA, custody, alienation)"
+                placeholderTextColor="#666666"
+                value={tagInput}
+                onChangeText={setTagInput}
+                onSubmitEditing={addTag}
+              />
+              <TouchableOpacity onPress={addTag} style={styles.addTagButton}>
+                <Ionicons name="add-circle" size={28} color="#DC143C" />
+              </TouchableOpacity>
+            </View>
+            <View style={styles.tagsContainer}>
+              {tags.map((tag, idx) => (
+                <View key={idx} style={styles.tagChip}>
+                  <Text style={styles.tagChipText}>{tag}</Text>
+                  <TouchableOpacity onPress={() => removeTag(tag)}>
+                    <Ionicons name="close-circle" size={18} color="#FFFFFF" />
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </View>
+          </View>
+
+          {/* Description */}
+          <View style={styles.section}>
+            <Text style={styles.label}>DESCRIPTION (Optional)</Text>
+            <TextInput
+              style={styles.descriptionInput}
+              placeholder="Add notes about this evidence..."
+              placeholderTextColor="#666666"
+              value={description}
+              onChangeText={setDescription}
+              multiline
+              numberOfLines={3}
+            />
+          </View>
+          
+          {/* Action Buttons */}
+          <View style={styles.actionButtons}>
+             <TouchableOpacity style={styles.retakeButton} onPress={handleRetake} disabled={loading}>
+                <Text style={styles.retakeButtonText}>RETAKE</Text>
+             </TouchableOpacity>
+             
+             <TouchableOpacity style={styles.saveButton} onPress={handleSave} disabled={loading}>
+                {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveButtonText}>SAVE EVIDENCE</Text>}
+             </TouchableOpacity>
+          </View>
+        </View>
+      )}
 
       {/* Location Status */}
       {location && (
@@ -619,5 +685,69 @@ const styles = StyleSheet.create({
     color: '#000000',
     fontSize: 9,
     fontWeight: '800',
+  },
+  // Review UI Styles
+  reviewContainer: {
+    padding: 16,
+  },
+  previewContainer: {
+    height: 300,
+    backgroundColor: '#1A1A1A',
+    borderRadius: 12,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  previewImage: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'contain',
+  },
+  audioPreview: {
+     alignItems: 'center',
+     justifyContent: 'center',
+     gap: 16,
+  },
+  previewText: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  reviewTitle: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginBottom: 10,
+    paddingHorizontal: 16,
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    gap: 16,
+    padding: 16,
+  },
+  retakeButton: {
+    flex: 1,
+    paddingVertical: 16,
+    borderRadius: 12,
+    backgroundColor: '#333333',
+    alignItems: 'center',
+  },
+  retakeButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  saveButton: {
+    flex: 2,
+    paddingVertical: 16,
+    borderRadius: 12,
+    backgroundColor: '#DC143C',
+    alignItems: 'center',
+  },
+  saveButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
   },
 });

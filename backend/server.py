@@ -34,6 +34,8 @@ from truth_engine import (
     YanaSpeakEngine
 )
 from auto_tag_engine import AutoTagEngine
+import pillow_heif
+pillow_heif.register_heif_opener()
 
 load_dotenv()
 
@@ -502,6 +504,116 @@ async def batch_auto_tag(user_profile: dict = None):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+def generate_evidence_pdf(items):
+    """Helper to generate PDF from evidence items"""
+    pdf_path = f"/tmp/evidence_binder_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+    c = canvas.Canvas(pdf_path, pagesize=letter)
+    width, height = letter
+    
+    # Title page
+    c.setFont("Helvetica-Bold", 24)
+    c.drawString(100, height - 100, "EVIDENCE BINDER")
+    c.setFont("Helvetica", 12)
+    c.drawString(100, height - 130, f"Generated: {datetime.now().strftime('%B %d, %Y at %I:%M %p')}")
+    c.drawString(100, height - 150, f"Total Items: {len(items)}")
+    c.showPage()
+    
+    # Evidence items
+    for item in items:
+        file_data = item.get("file_data", "")
+        if item.get("encrypted") and file_data.startswith("encrypted:"):
+            encrypted_part = file_data[10:]
+            file_data = decrypt_data(encrypted_part)
+        
+        # FIX 1: Bates stamp as EMBEDDED TEXT (not overlay)
+        c.setFillColor(HexColor("#DC143C"))  # Red color
+        c.setFont("Helvetica-Bold", 12)
+        bates_text = f"{item['bates_number']} | {item['timestamp'][:10]}"
+        c.drawRightString(width - 50, height - 30, bates_text)
+        
+        # FIX 2: Chain-of-custody on PDF
+        c.setFillColor(HexColor("#000000"))
+        c.setFont("Helvetica", 8)
+        if item.get("chain_of_custody"):
+            chain = item["chain_of_custody"][0]
+            custody_text = f"Chain: {chain['action']} {chain['timestamp'][:16]} | Device: {chain['device_id']} | Hash: {chain['file_hash']}"
+            c.drawString(50, height - 50, custody_text)
+        
+        # Exhibit number if exists
+        if item.get("exhibit_number"):
+            c.setFont("Helvetica-Bold", 10)
+            c.drawString(50, height - 70, f"EXHIBIT {item['exhibit_number']}")
+        
+        # Admissible flag
+        if item.get("admissible"):
+            c.setFillColor(HexColor("#4CAF50"))
+            c.setFont("Helvetica-Bold", 9)
+            c.drawString(width - 150, height - 50, "✓ ADMISSIBLE")
+            c.setFillColor(HexColor("#000000"))
+        
+        # Tags
+        if item.get("tags"):
+            c.setFont("Helvetica", 10)
+            tags_text = "Tags: " + ", ".join(item["tags"])
+            c.drawString(50, height - 90, tags_text)
+        
+        # Description
+        if item.get("description"):
+            c.setFont("Helvetica", 11)
+            y_pos = height - 120
+            words = item["description"].split()
+            line = ""
+            for word in words[:100]:
+                if len(line + word) < 80:
+                    line += word + " "
+                else:
+                    c.drawString(50, y_pos, line)
+                    y_pos -= 15
+                    line = word + " "
+                    if y_pos < 100:
+                        break
+            if line and y_pos >= 100:
+                c.drawString(50, y_pos, line)
+        
+        # Image
+        if item.get("type") in ["photo", "screenshot", "text_message"] and file_data:
+            try:
+                if file_data.startswith("data:image"):
+                    file_data = file_data.split(",")[1]
+                img_data = base64.b64decode(file_data)
+                
+                # FIX: Handle HEIC images
+                try:
+                    img = Image.open(io.BytesIO(img_data))
+                except Exception:
+                    # HEIC opener usually handles this automatically if registered
+                    raise
+
+                # Convert to RGB (handles RGBA, P, and HEIC modes) for JPEG compatibility
+                if img.mode != 'RGB':
+                    img = img.convert('RGB')
+                
+                # Resize
+                max_width = width - 100
+                max_height = height - 250
+                img.thumbnail((max_width, max_height), Image.Resampling.LANCZOS)
+                
+                # Convert back to bytes for ReportLab
+                img_byte_arr = io.BytesIO()
+                img.save(img_byte_arr, format='JPEG')
+                img_byte_arr.seek(0)
+                
+                img_reader = ImageReader(img_byte_arr)
+                c.drawImage(img_reader, 50, 150, width=img.width, height=img.height, preserveAspectRatio=True)
+            except Exception as e:
+                print(f"Image processing error for {item.get('bates_number')}: {e}")
+                pass
+        
+        c.showPage()
+    
+    c.save()
+    return pdf_path
+
 # FIX 1: Tamper-proof PDF with embedded Bates text
 @app.post("/api/export/pdf")
 async def export_pdf(export_request: ExportRequest):
@@ -518,93 +630,7 @@ async def export_pdf(export_request: ExportRequest):
         if not items:
             raise HTTPException(status_code=404, detail="No evidence found for export")
         
-        pdf_path = f"/tmp/evidence_binder_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
-        c = canvas.Canvas(pdf_path, pagesize=letter)
-        width, height = letter
-        
-        # Title page
-        c.setFont("Helvetica-Bold", 24)
-        c.drawString(100, height - 100, "EVIDENCE BINDER")
-        c.setFont("Helvetica", 12)
-        c.drawString(100, height - 130, f"Generated: {datetime.now().strftime('%B %d, %Y at %I:%M %p')}")
-        c.drawString(100, height - 150, f"Total Items: {len(items)}")
-        c.showPage()
-        
-        # Evidence items
-        for item in items:
-            file_data = item.get("file_data", "")
-            if item.get("encrypted") and file_data.startswith("encrypted:"):
-                encrypted_part = file_data[10:]
-                file_data = decrypt_data(encrypted_part)
-            
-            # FIX 1: Bates stamp as EMBEDDED TEXT (not overlay)
-            c.setFillColor(HexColor("#DC143C"))  # Red color
-            c.setFont("Helvetica-Bold", 12)
-            bates_text = f"{item['bates_number']} | {item['timestamp'][:10]}"
-            c.drawRightString(width - 50, height - 30, bates_text)
-            
-            # FIX 2: Chain-of-custody on PDF
-            c.setFillColor(HexColor("#000000"))
-            c.setFont("Helvetica", 8)
-            if item.get("chain_of_custody"):
-                chain = item["chain_of_custody"][0]
-                custody_text = f"Chain: {chain['action']} {chain['timestamp'][:16]} | Device: {chain['device_id']} | Hash: {chain['file_hash']}"
-                c.drawString(50, height - 50, custody_text)
-            
-            # Exhibit number if exists
-            if item.get("exhibit_number"):
-                c.setFont("Helvetica-Bold", 10)
-                c.drawString(50, height - 70, f"EXHIBIT {item['exhibit_number']}")
-            
-            # Admissible flag
-            if item.get("admissible"):
-                c.setFillColor(HexColor("#4CAF50"))
-                c.setFont("Helvetica-Bold", 9)
-                c.drawString(width - 150, height - 50, "✓ ADMISSIBLE")
-                c.setFillColor(HexColor("#000000"))
-            
-            # Tags
-            if item.get("tags"):
-                c.setFont("Helvetica", 10)
-                tags_text = "Tags: " + ", ".join(item["tags"])
-                c.drawString(50, height - 90, tags_text)
-            
-            # Description
-            if item.get("description"):
-                c.setFont("Helvetica", 11)
-                y_pos = height - 120
-                words = item["description"].split()
-                line = ""
-                for word in words[:100]:
-                    if len(line + word) < 80:
-                        line += word + " "
-                    else:
-                        c.drawString(50, y_pos, line)
-                        y_pos -= 15
-                        line = word + " "
-                        if y_pos < 100:
-                            break
-                if line and y_pos >= 100:
-                    c.drawString(50, y_pos, line)
-            
-            # Image
-            if item.get("type") in ["photo", "screenshot", "text_message"] and file_data:
-                try:
-                    if file_data.startswith("data:image"):
-                        file_data = file_data.split(",")[1]
-                    img_data = base64.b64decode(file_data)
-                    img = Image.open(io.BytesIO(img_data))
-                    max_width = width - 100
-                    max_height = height - 250
-                    img.thumbnail((max_width, max_height), Image.Resampling.LANCZOS)
-                    img_reader = ImageReader(io.BytesIO(img_data))
-                    c.drawImage(img_reader, 50, 150, width=img.width, height=img.height, preserveAspectRatio=True)
-                except:
-                    pass
-            
-            c.showPage()
-        
-        c.save()
+        pdf_path = generate_evidence_pdf(items)
         
         return FileResponse(
             pdf_path,
@@ -612,6 +638,37 @@ async def export_pdf(export_request: ExportRequest):
             filename=f"evidence_binder_{datetime.now().strftime('%Y%m%d')}.pdf"
         )
     except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/export/pdf")
+async def export_pdf_get(tags: Optional[str] = Query(None)):
+    """GET endpoint for PDF export (compatible with direct download links)"""
+    try:
+        query = {}
+        if tags:
+            tag_list = tags.split(",")
+            query["tags"] = {"$in": tag_list}
+            
+        cursor = evidence_collection.find(query).sort("sequence", 1)
+        items = await cursor.to_list(length=None)
+        
+        if not items:
+            # Create a dummy item if no evidence found, so user gets a PDF explaining it
+            # Or just raise error. But raising error puts us back to square one with corrupt PDF file.
+            # Ideally return empty PDF.
+            raise HTTPException(status_code=404, detail="No evidence found for export")
+
+        pdf_path = generate_evidence_pdf(items)
+        
+        return FileResponse(
+            pdf_path,
+            media_type="application/pdf",
+            filename=f"evidence_binder_{datetime.now().strftime('%Y%m%d')}.pdf"
+        )
+    except Exception as e:
+        # If we raise HTTPException here, the frontend downloads the JSON error as PDF.
+        # But logging it is helpful.
+        print(f"Export Error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 # =============================================================================

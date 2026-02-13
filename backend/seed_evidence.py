@@ -32,7 +32,7 @@ async def seed_evidence():
     # Clear existing evidence
     await evidence_collection.delete_many({})
     
-    evidence_dir = "/app/evidence_raw"
+    evidence_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "evidence_raw")
     
     # Get all evidence files
     files = []

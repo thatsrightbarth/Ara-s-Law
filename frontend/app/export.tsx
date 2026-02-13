@@ -8,13 +8,14 @@ import {
   ActivityIndicator,
   Alert,
   Share,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 
-const BACKEND_URL = Constants.expoConfig?.extra?.backendUrl || process.env.EXPO_PUBLIC_BACKEND_URL;
+import { BACKEND_URL } from '../constants/Config';
 
 export default function ExportScreen() {
   const [loading, setLoading] = useState(false);
@@ -68,6 +69,26 @@ export default function ExportScreen() {
 
       const url = `${BACKEND_URL}/api/export/pdf?${params.toString()}`;
       
+      // WEB SPECIFIC DOWNLOAD
+      if (Platform.OS === 'web') {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Export failed');
+        
+        const blob = await response.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = `evidence_binder_${Date.now()}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(blobUrl);
+        
+        Alert.alert('Success', 'PDF Binder downloaded to your computer.');
+        return;
+      }
+
+      // NATIVE SPECIFIC DOWNLOAD
       Alert.alert(
         'Export Ready',
         `Generating PDF binder with ${selectedTags.length > 0 ? 'filtered' : 'all'} evidence items...`,
@@ -76,13 +97,10 @@ export default function ExportScreen() {
             text: 'Download',
             onPress: async () => {
               try {
-                const downloadResumable = FileSystem.createDownloadResumable(
-                  url,
-                  FileSystem.documentDirectory + `evidence_binder_${Date.now()}.pdf`,
-                  {}
-                );
+                // FIX: Use downloadAsync instead of createDownloadResumable (deprecated)
+                const fileUri = FileSystem.documentDirectory + `evidence_binder_${Date.now()}.pdf`;
+                const result = await FileSystem.downloadAsync(url, fileUri);
 
-                const result = await downloadResumable.downloadAsync();
                 if (result && result.uri) {
                   const canShare = await Sharing.isAvailableAsync();
                   if (canShare) {
