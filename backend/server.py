@@ -2273,6 +2273,109 @@ async def get_full_playbook(pin: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# ASK ARA - Real-time court guidance
+class AskAraRequest(BaseModel):
+    question: str
+
+@app.post("/api/playbook/ask-ara")
+async def ask_ara(request: AskAraRequest, pin: str):
+    """Get real-time court guidance from Ara"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        text = request.question.lower().strip()
+        response = None
+        
+        # STATUTE REMINDER - Always anchor to this
+        statute_reminder = "Mississippi § 93-5-1: Cruel and inhuman treatment requires endangerment of LIFE, LIMB, or HEALTH. Poverty is not peril."
+        
+        # ===== CLAIMS ABOUT CRUELTY =====
+        if "cruel" in text or "inhuman" in text or "treatment" in text or "abuse" in text:
+            response = f"Say: 'Your Honor, {statute_reminder} What has been presented is frustration, not cruelty. There is no evidence of endangerment to life, limb, or health. Motion to dismiss.'"
+        
+        # ===== MONEY/PAYMENT CLAIMS =====
+        elif "pay" in text or "money" in text or "support" in text or "poor" in text or "broke" in text or "financial" in text:
+            if "didn't" in text or "doesn't" in text or "never" in text or "don't" in text:
+                response = "Say: 'Your Honor, I have Venmo receipts documenting every payment. May I present Exhibits SB-0081, SB-0045, and SB-0023?' Then flip to your Venmo receipts."
+            else:
+                response = f"Say: 'Your Honor, financial hardship is not grounds for cruel and inhuman treatment. {statute_reminder}'"
+        
+        # ===== PICKUP/CUSTODY CLAIMS =====
+        elif "late" in text or "pickup" in text or "drop" in text or "sporadic" in text or "kids" in text or "children" in text:
+            if "late" in text or "sporadic" in text:
+                response = "Say: 'Your Honor, I have Life360 data showing 100% on-time pickups and dropoffs, timestamped. May I present Exhibit SB-0084?'"
+            elif "don't see" in text or "doesn't see" in text:
+                response = "Say: 'Your Honor, my Life360 records and calendar show consistent visitation. The children's wellbeing has always been my priority.'"
+            else:
+                response = "Focus on the children. You showed up. You drove her to therapy 22 times. You paid. The receipts prove it."
+        
+        # ===== THERAPY/ANXIETY CLAIMS =====
+        elif "therapy" in text or "anxiety" in text or "mental" in text or "counseling" in text:
+            response = "Say: 'Your Honor, I have the therapy log showing I drove her to 22 sessions, I paid for them, and I showed up. May I present Exhibit SB-0091?'"
+        
+        # ===== ALCOHOL/DRINKING CLAIMS =====
+        elif "drink" in text or "alcohol" in text or "drunk" in text or "sober" in text:
+            response = "Say: 'Your Honor, I have been sober since September 19, 2018 - over six years. I am committed to being present and clear for my children.'"
+        
+        # ===== CRYING/EMOTIONAL DISPLAYS =====
+        elif "cry" in text or "crying" in text or "tears" in text or "emotional" in text:
+            response = "Don't react. Don't speak. Don't touch. Wait for the judge. If given the opportunity: 'Your Honor, that's theater, not testimony. May we return to the evidence?'"
+        
+        # ===== LYING/FALSE STATEMENTS =====
+        elif "lie" in text or "lying" in text or "liar" in text or "false" in text:
+            response = f"Stay calm. Say: 'Your Honor, I have evidence that directly contradicts that statement. {statute_reminder}' Then present the specific exhibit."
+        
+        # ===== WITNESS TESTIMONY =====
+        elif "witness" in text or "testif" in text or "said" in text or "claims" in text:
+            if "barry" in text or "judy" in text or "meek" in text or "parent" in text:
+                response = "These are her parents. Ask them about specific instances where you helped. 'Isn't it true that Scott helped with...' Lead them to your evidence."
+            elif "jean" in text or "randy" in text or "abrams" in text or "castle" in text:
+                response = "This is her employer. Focus on facts they can verify. Avoid speculation. Stick to what you can prove with receipts."
+            elif "jeri" in text or "hartley" in text or "hospital" in text:
+                response = "Unknown purpose. Listen carefully. Object if it's hearsay or beyond scope. Stay calm."
+            else:
+                response = "Listen carefully. Note any inconsistencies. When cross-examining: 'Isn't it true that...' Lead with evidence you have."
+        
+        # ===== VIDEO EVIDENCE =====
+        elif "video" in text or "recording" in text or "threaten" in text:
+            response = "Let them play it. The title is worse than the content. If asked: 'Your Honor, I'd like the court to note the actual content versus the characterization in the title.'"
+        
+        # ===== OBJECTIONS =====
+        elif "object" in text or "objection" in text:
+            response = "Stand. 'Objection, Your Honor.' Then state: 'Hearsay' / 'Beyond the scope' / 'Relevance' / 'Lack of foundation'. Sit. Wait for ruling."
+        
+        # ===== JUDGE QUESTIONS =====
+        elif "judge" in text and ("ask" in text or "question" in text or "says" in text):
+            response = "Stand. Address as 'Your Honor'. Answer directly and briefly. If you don't know: 'Your Honor, I don't have that information, but I can provide...' Offer evidence instead."
+        
+        # ===== GENERAL FEAR/ANXIETY =====
+        elif "scared" in text or "nervous" in text or "afraid" in text or "help" in text or "don't know" in text:
+            response = f"Breathe. You prepared for this. You have the receipts. You have the truth. {statute_reminder} Focus on one exhibit at a time. You've got this."
+        
+        # ===== GENERAL ANGER =====
+        elif "angry" in text or "mad" in text or "yell" in text or "furious" in text:
+            response = "Stop. Breathe. Count to 3. Court rewards calm. Your evidence speaks louder than emotion. Let the receipts do the yelling for you."
+        
+        # ===== CROSS-EXAMINATION =====
+        elif "cross" in text or "question" in text:
+            response = "Leading questions only: 'Isn't it true that...' 'You would agree that...' 'The record shows...' Never ask 'why' - that gives them a platform."
+        
+        # ===== CLOSING/SUMMARY =====
+        elif "closing" in text or "summary" in text or "final" in text or "end" in text:
+            response = f"Go to CLOSER tab. Key points: {statute_reminder} No life endangered. No limb threatened. No health harmed. What's been presented is frustration. Not cruelty. Motion to dismiss."
+        
+        # ===== DEFAULT =====
+        else:
+            response = f"Stay focused on the evidence. {statute_reminder} What specific lie do you need to prove wrong? Which exhibit rebuts it?"
+        
+        return {
+            "response": response,
+            "statute": statute_reminder
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
