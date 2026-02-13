@@ -48,8 +48,9 @@ app.add_middleware(
 
 # MongoDB connection
 MONGO_URL = os.getenv("MONGO_URL", "mongodb://localhost:27017")
+DB_NAME = os.getenv("DB_NAME", "aras_law")
 client = AsyncIOMotorClient(MONGO_URL)
-db = client.aras_law
+db = client[DB_NAME]
 
 # Collections
 evidence_collection = db.evidence_items
