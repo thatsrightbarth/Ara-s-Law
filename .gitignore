@@ -81,3 +81,7 @@ android-sdk/ evidence_raw/evidence.zip
 evidence_raw/evidence.zip
 frontend.zip
 project.zip
+-e 
+# Environment files
+*.env
+*.env.*
