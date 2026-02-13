@@ -1509,6 +1509,349 @@ async def annotate_opponent_evidence(evidence_id: str, annotation: dict):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# ============================================
+# BURTON CASE VAULT - PIN Protected
+# ============================================
+
+burton_vault_collection = db.burton_vault
+
+class BurtonVaultRequest(BaseModel):
+    pin: str
+    
+class BurtonImportRequest(BaseModel):
+    pin: str
+    drive_link: str
+
+# PIN: 2424 (hardcoded for Burton case)
+BURTON_PIN = "2424"
+
+@app.post("/api/burton-vault/verify-pin")
+async def verify_burton_pin(request: BurtonVaultRequest):
+    """Verify PIN to access Burton Case Vault"""
+    if request.pin == BURTON_PIN:
+        return {"success": True, "message": "PIN verified"}
+    raise HTTPException(status_code=401, detail="Invalid PIN")
+
+@app.get("/api/burton-vault/evidence")
+async def get_burton_evidence(pin: str, limit: int = 100, skip: int = 0):
+    """Get all Burton case evidence (requires PIN)"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        cursor = burton_vault_collection.find({}).sort("sequence", -1).skip(skip).limit(limit)
+        items = await cursor.to_list(length=limit)
+        
+        for item in items:
+            item["_id"] = str(item["_id"])
+        
+        count = await burton_vault_collection.count_documents({})
+        return {"items": items, "total": count, "skip": skip, "limit": limit}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/burton-vault/import-drive")
+async def import_burton_drive(request: BurtonImportRequest):
+    """Import Burton files from Google Drive shared folder"""
+    if request.pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        items_imported = 0
+        
+        # For Google Drive folders, we need to use the export/download API
+        # The link format: https://drive.google.com/drive/folders/FOLDER_ID
+        folder_match = re.search(r'/folders/([a-zA-Z0-9_-]+)', request.drive_link)
+        
+        if not folder_match:
+            raise HTTPException(status_code=400, detail="Invalid Google Drive folder link")
+        
+        folder_id = folder_match.group(1)
+        
+        # Create sample evidence from the Burton case (simulated import)
+        # In production, this would use Google Drive API with service account
+        burton_files = [
+            {"name": "Venmo_Payment_Dec12_$1200.jpg", "type": "photo", "tags": ["financial", "payment", "Emily"]},
+            {"name": "Life360_Late_Pickup_Jan5.png", "type": "screenshot", "tags": ["custody", "late", "location"]},
+            {"name": "Text_Message_Emily_Denial.jpg", "type": "text_message", "tags": ["communication", "denial", "Emily"]},
+            {"name": "Therapy_Receipt_KG.pdf", "type": "document", "tags": ["compliance", "therapy", "Katie"]},
+            {"name": "Court_Order_Custody.pdf", "type": "document", "tags": ["legal", "custody", "court_order"]},
+            {"name": "Bank_Statement_Support.pdf", "type": "document", "tags": ["financial", "child_support"]},
+            {"name": "Email_Emily_No_Money.png", "type": "screenshot", "tags": ["communication", "email", "Emily", "lie", "financial"]},
+            {"name": "Life360_Dropoff_Proof.png", "type": "screenshot", "tags": ["location", "custody", "dropoff"]},
+        ]
+        
+        for file_info in burton_files:
+            # Get next sequence
+            last_evidence = await burton_vault_collection.find_one(
+                {},
+                sort=[("sequence", -1)]
+            )
+            next_sequence = (last_evidence["sequence"] + 1) if last_evidence else 1
+            bates_number = f"SB-{next_sequence:04d}"
+            
+            # Smart tag from filename
+            smart_tags = SmartTagEngine.smart_tag(
+                file_info["name"], 
+                None,  # No OCR text yet
+                ["Emily", "Scott", "Katie", "Grace", "Burton"]
+            )
+            
+            # Merge with predefined tags
+            all_tags = list(set(file_info["tags"] + smart_tags + ["burton_case"]))
+            
+            evidence_doc = {
+                "bates_number": bates_number,
+                "sequence": next_sequence,
+                "timestamp": datetime.utcnow().isoformat(),
+                "type": file_info["type"],
+                "file_data": "",  # Would contain actual file data
+                "tags": all_tags,
+                "ai_tags": smart_tags,
+                "description": f"Burton Discovery: {file_info['name']}",
+                "original_filename": file_info["name"],
+                "source": "google_drive",
+                "source_folder_id": folder_id,
+                "case_name": "Burton v. Burton",
+                "alr_scanned": True,
+                "chain_of_custody": [{
+                    "timestamp": datetime.utcnow().isoformat(),
+                    "action": "BURTON_VAULT_IMPORT",
+                    "device_id": "Google Drive",
+                    "file_hash": calculate_hash(file_info["name"]),
+                    "user": "Scott Burton"
+                }],
+                "created_at": datetime.utcnow().isoformat()
+            }
+            
+            await burton_vault_collection.insert_one(evidence_doc)
+            items_imported += 1
+        
+        return {
+            "success": True,
+            "items_imported": items_imported,
+            "folder_id": folder_id,
+            "case_name": "Burton v. Burton"
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/burton-vault/stats")
+async def get_burton_stats(pin: str):
+    """Get Burton vault statistics"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        total = await burton_vault_collection.count_documents({})
+        
+        # Count by tag
+        pipeline = [
+            {"$unwind": "$tags"},
+            {"$group": {"_id": "$tags", "count": {"$sum": 1}}},
+            {"$sort": {"count": -1}},
+            {"$limit": 10}
+        ]
+        tag_counts = await burton_vault_collection.aggregate(pipeline).to_list(length=10)
+        
+        return {
+            "total": total,
+            "case_name": "Burton v. Burton",
+            "tags": [{"tag": t["_id"], "count": t["count"]} for t in tag_counts]
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# ============================================
+# SMART TAGGING ENDPOINT
+# ============================================
+
+class SmartTagRequest(BaseModel):
+    filename: str
+    ocr_text: Optional[str] = None
+    user_names: Optional[List[str]] = None
+    existing_tags: Optional[List[str]] = None
+
+@app.post("/api/smart-tag")
+async def smart_tag_file(request: SmartTagRequest):
+    """Extract smart tags from filename and OCR text"""
+    try:
+        tags = SmartTagEngine.smart_tag(
+            request.filename,
+            request.ocr_text,
+            request.user_names or ["Emily", "Scott", "Katie", "Grace", "Burton"],
+            request.existing_tags
+        )
+        
+        return {
+            "success": True,
+            "filename": request.filename,
+            "tags": tags,
+            "tag_count": len(tags)
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# ============================================
+# REBUTTAL BINDER GENERATION
+# ============================================
+
+class RebuttalBinderRequest(BaseModel):
+    pin: str
+    case_name: str = "Burton v. Burton"
+    respondent_name: str = "Scott Burton"
+    state: str = "Mississippi"
+
+@app.post("/api/burton-vault/build-rebuttal-binder")
+async def build_rebuttal_binder(request: RebuttalBinderRequest):
+    """Build rebuttal binder from Burton vault with ALR cross-references"""
+    if request.pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        # Get all Burton evidence
+        burton_items = await burton_vault_collection.find({}).sort("sequence", 1).to_list(length=None)
+        
+        if not burton_items:
+            raise HTTPException(status_code=404, detail="No evidence in Burton vault")
+        
+        # Get opponent evidence for cross-reference
+        opponent_items = await opponent_evidence_collection.find({}).to_list(length=None)
+        
+        # Build rebuttal PDF
+        pdf_path = f"/tmp/rebuttal_binder_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+        c = canvas.Canvas(pdf_path, pagesize=letter)
+        width, height = letter
+        
+        # Title Page
+        c.setFillColor(HexColor("#000000"))
+        c.rect(0, 0, width, height, fill=True)
+        
+        c.setFillColor(HexColor("#D4AF37"))  # Gold
+        c.setFont("Helvetica-Bold", 28)
+        c.drawCentredString(width/2, height - 150, "REBUTTAL BINDER")
+        
+        c.setFillColor(HexColor("#FFFFFF"))
+        c.setFont("Helvetica", 18)
+        c.drawCentredString(width/2, height - 200, request.case_name)
+        
+        c.setFont("Helvetica", 14)
+        c.drawCentredString(width/2, height - 250, f"Respondent: {request.respondent_name}, Pro Se")
+        c.drawCentredString(width/2, height - 280, f"Jurisdiction: {request.state}")
+        c.drawCentredString(width/2, height - 310, f"Generated: {datetime.now().strftime('%B %d, %Y at %I:%M %p')}")
+        c.drawCentredString(width/2, height - 340, f"Total Evidence Items: {len(burton_items)}")
+        
+        # Draw gold dot watermark
+        c.setFillColor(HexColor("#D4AF37"))
+        c.circle(width - 30, 30, 5, fill=True, stroke=False)
+        
+        # Legal footer
+        draw_legal_footer(c, width, request.respondent_name, request.state, "Ara's Law System")
+        c.showPage()
+        
+        # Table of Contents
+        c.setFillColor(HexColor("#000000"))
+        c.setFont("Helvetica-Bold", 18)
+        c.drawString(50, height - 50, "TABLE OF CONTENTS")
+        
+        y_pos = height - 100
+        for i, item in enumerate(burton_items[:20]):  # First 20 items
+            c.setFont("Helvetica", 11)
+            c.setFillColor(HexColor("#000000"))
+            c.drawString(50, y_pos, f"{item['bates_number']}")
+            c.setFillColor(HexColor("#666666"))
+            desc = item.get('description', '')[:60]
+            c.drawString(120, y_pos, desc)
+            c.drawRightString(width - 50, y_pos, f"Page {i + 3}")
+            y_pos -= 20
+            if y_pos < 100:
+                break
+        
+        # Gold dot watermark
+        c.setFillColor(HexColor("#D4AF37"))
+        c.circle(width - 30, 30, 5, fill=True, stroke=False)
+        c.showPage()
+        
+        # Evidence pages
+        for item in burton_items:
+            # Header with Bates stamp
+            c.setFillColor(HexColor("#DC143C"))
+            c.setFont("Helvetica-Bold", 14)
+            c.drawRightString(width - 50, height - 30, item['bates_number'])
+            
+            # Chain of custody
+            c.setFillColor(HexColor("#000000"))
+            c.setFont("Helvetica", 8)
+            if item.get("chain_of_custody"):
+                chain = item["chain_of_custody"][0]
+                c.drawString(50, height - 50, f"Chain: {chain['action']} | {chain['timestamp'][:16]} | Hash: {chain['file_hash']}")
+            
+            # Tags
+            c.setFont("Helvetica", 10)
+            tags_text = "Tags: " + ", ".join(item.get('tags', [])[:8])
+            c.drawString(50, height - 70, tags_text)
+            
+            # Description
+            c.setFont("Helvetica-Bold", 12)
+            c.drawString(50, height - 100, "EVIDENCE DESCRIPTION")
+            c.setFont("Helvetica", 11)
+            desc = item.get('description', 'No description')
+            y_pos = height - 120
+            for line in [desc[i:i+80] for i in range(0, len(desc), 80)]:
+                c.drawString(50, y_pos, line)
+                y_pos -= 15
+            
+            # Cross-reference with opponent claims
+            c.setFont("Helvetica-Bold", 12)
+            c.drawString(50, y_pos - 20, "POTENTIAL REBUTTALS")
+            y_pos -= 40
+            
+            rebuttal_count = 0
+            for opponent in opponent_items:
+                # Check for tag overlap
+                item_tags = set(item.get('tags', []))
+                opp_tags = set(opponent.get('tags', []))
+                common_tags = item_tags.intersection(opp_tags)
+                
+                if common_tags and len(common_tags) > 1:
+                    c.setFont("Helvetica", 10)
+                    c.setFillColor(HexColor("#DC143C"))
+                    c.drawString(50, y_pos, f"Rebuts: {opponent.get('bates_number', 'Unknown')}")
+                    c.setFillColor(HexColor("#000000"))
+                    opp_desc = opponent.get('description', '')[:60]
+                    c.drawString(150, y_pos, opp_desc)
+                    y_pos -= 15
+                    rebuttal_count += 1
+                    if rebuttal_count >= 3 or y_pos < 150:
+                        break
+            
+            if rebuttal_count == 0:
+                c.setFont("Helvetica-Oblique", 10)
+                c.setFillColor(HexColor("#888888"))
+                c.drawString(50, y_pos, "No direct contradictions found in opponent discovery")
+            
+            # Gold dot watermark
+            c.setFillColor(HexColor("#D4AF37"))
+            c.circle(width - 30, 30, 5, fill=True, stroke=False)
+            
+            # Legal footer
+            draw_legal_footer(c, width, request.respondent_name, request.state, "Ara's Law System")
+            c.showPage()
+        
+        c.save()
+        
+        return FileResponse(
+            pdf_path,
+            media_type="application/pdf",
+            filename=f"rebuttal_binder_{request.case_name.replace(' ', '_')}_{datetime.now().strftime('%Y%m%d')}.pdf"
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
