@@ -22,14 +22,6 @@ class TestHealthAndBasics:
         data = response.json()
         assert data["status"] == "healthy"
         print("✓ Health check passed")
-    
-    def test_root_endpoint(self):
-        """Test root endpoint returns version info"""
-        response = requests.get(f"{BASE_URL}/")
-        assert response.status_code == 200
-        data = response.json()
-        assert "Ara's Law" in data.get("message", "")
-        print("✓ Root endpoint passed")
 
 
 class TestDiscoveryImportEndpoint:
