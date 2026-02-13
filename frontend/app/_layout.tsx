@@ -4,7 +4,17 @@ import { View, Text, Image, TouchableOpacity, Modal, StyleSheet, Linking, Dimens
 import { UserProvider } from '../contexts/UserContext';
 import { Ionicons } from '@expo/vector-icons';
 
-const YANASPEAK_LOGO = 'https://static.prod-images.emergentagent.com/jobs/3bcf7ea5-2a28-402b-ba60-318f2d454881/images/2f1674eb5d264a756f7a3540a167f59562dc4b848110bc5dc0e64a552563fa0d.png';
+// Brand Colors - Black, White, Gold, Red
+const COLORS = {
+  background: '#000000',
+  text: '#FFFFFF',
+  gold: '#FFD700',
+  red: '#FF0000',
+  darkCard: '#0A0A0A',
+};
+
+// YanaSpeak Logo from Dropbox
+const YANASPEAK_LOGO = require('../assets/images/yanaspeak-logo.jpg');
 
 function YanaSpeakModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   return (
