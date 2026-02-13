@@ -140,10 +140,10 @@ const { width } = Dimensions.get('window');
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000000',
+    backgroundColor: COLORS.background,
   },
   headerContainer: {
-    backgroundColor: '#000000',
+    backgroundColor: COLORS.background,
     alignItems: 'center',
     paddingTop: 50,
     paddingBottom: 10,
@@ -156,19 +156,19 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   footerContainer: {
-    backgroundColor: '#000000',
+    backgroundColor: COLORS.background,
     alignItems: 'center',
     paddingVertical: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#1A1A1A',
+    borderTopWidth: 2,
+    borderTopColor: COLORS.gold,
   },
   footerText: {
-    color: '#FFFFFF',
+    color: COLORS.text,
     fontSize: 12,
     fontWeight: '500',
   },
   footerTagline: {
-    color: '#D4AF37',
+    color: COLORS.gold,
     fontSize: 10,
     fontStyle: 'italic',
     marginTop: 2,
@@ -176,19 +176,19 @@ const styles = StyleSheet.create({
   // Modal styles
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+    backgroundColor: 'rgba(0, 0, 0, 0.95)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   modalContent: {
-    backgroundColor: '#1A1A1A',
+    backgroundColor: COLORS.darkCard,
     borderRadius: 16,
     padding: 24,
     width: width - 48,
     maxWidth: 400,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#D4AF37',
+    borderWidth: 2,
+    borderColor: COLORS.gold,
   },
   closeButton: {
     position: 'absolute',
@@ -202,20 +202,20 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   modalTitle: {
-    color: '#D4AF37',
+    color: COLORS.gold,
     fontSize: 20,
     fontWeight: '700',
     marginBottom: 12,
   },
   modalText: {
-    color: '#FFFFFF',
+    color: COLORS.text,
     fontSize: 14,
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 24,
   },
   modalButton: {
-    backgroundColor: '#D4AF37',
+    backgroundColor: COLORS.gold,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -227,16 +227,16 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   modalButtonText: {
-    color: '#000000',
+    color: COLORS.background,
     fontSize: 16,
     fontWeight: '700',
   },
   mutedButton: {
     backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: '#666666',
+    borderWidth: 2,
+    borderColor: COLORS.text,
   },
   mutedButtonText: {
-    color: '#FFFFFF',
+    color: COLORS.text,
   },
 });
