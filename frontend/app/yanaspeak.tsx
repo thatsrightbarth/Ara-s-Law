@@ -319,6 +319,14 @@ export default function YanaSpeakScreen() {
           </View>
         </View>
         <View style={styles.statsRow}>
+          {/* Jesus Mode Button */}
+          <TouchableOpacity 
+            style={styles.jesusBtn}
+            onPress={() => setShowJesusMode(true)}
+            data-testid="jesus-mode-btn"
+          >
+            <Ionicons name="add" size={18} color={theme.colors.primaryGold} style={{ transform: [{ rotate: '45deg' }] }} />
+          </TouchableOpacity>
           <View style={styles.statBadge}>
             <Ionicons name="flame" size={14} color={theme.colors.warning} />
             <Text style={styles.statText}>{userStats.streak}</Text>
