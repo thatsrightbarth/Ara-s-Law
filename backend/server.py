@@ -397,8 +397,9 @@ Calm delta rules:
 Respond ONLY with valid JSON:
 {{"tone_score": 8, "analysis": "calm and measured tone", "is_witty": false, "calm_delta": 2}}"""
 
-        response = await chat_completion(
-            api_key=api_key,
+        # Use LlmChat for tone analysis
+        llm = LlmChat(api_key=api_key)
+        response = await llm.chat(
             messages=[
                 {"role": "system", "content": "You are a tone analyzer for a wellness app. Analyze voice message transcripts for emotional tone. Always respond with valid JSON only."},
                 {"role": "user", "content": prompt}
@@ -407,7 +408,7 @@ Respond ONLY with valid JSON:
         )
         
         # Parse the JSON response
-        result_text = response.choices[0].message.content.strip()
+        result_text = response.strip()
         # Clean up potential markdown code blocks
         if result_text.startswith("```"):
             result_text = result_text.split("```")[1]
