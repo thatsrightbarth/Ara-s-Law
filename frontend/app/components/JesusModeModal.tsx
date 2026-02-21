@@ -28,14 +28,14 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
   const [isBreathing, setIsBreathing] = useState(false);
   const [showScripture, setShowScripture] = useState(false);
   
-  const breathScale = useRef(new Animated.Value(1)).current;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const breathScale = useRef(new Animated.Value(1));
+  const fadeAnim = useRef(new Animated.Value(0));
   const breathInterval = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (visible) {
-      fadeAnim.setValue(0);
-      Animated.timing(fadeAnim, {
+      fadeAnim.current.setValue(0);
+      Animated.timing(fadeAnim.current, {
         toValue: 1,
         duration: 400,
         useNativeDriver: true,
