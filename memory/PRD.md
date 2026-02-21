@@ -10,85 +10,110 @@ Build "YanaSpeak v2" - an investor-ready wellness/mental health app with spiritu
 - **Cards**: #fffaf0 (cream) with sage border
 - **Text**: #3a3a3a (charcoal)
 
-## Core Features Implemented
+## Core Features
 
-### 1. Jesus Mode Button (P0) ✅
-- Sage cross icon (rounded, 48x48) in header
-- Opens scripture + breathing modal
-- Emotion detection → relevant scripture
-- Breathing exercise with animated heart
+### 1. Voice Recording + Tone Analysis ✅ NEW
+**VoiceRecorder.tsx** - Full voice feature:
+- Sage mic button (48x48, rounded)
+- expo-av recording (3-60 sec)
+- Whisper transcription via backend
+- Tone analysis with LLM scoring (1-10)
+- Pre-send check popup:
+  - Shows tone score (sage if high, peach if low)
+  - Low score (<5) forces re-record
+  - Nudge messages: "Take a breath?"
+- GPS location tagging
+- Timestamp logging
 
-### 2. Sage Green Theme (P0) ✅
-- Fresh, garden-calm aesthetic
-- All components updated with sage accents
-- Feels like "fresh air after a fight"
+**VoiceBubble.tsx** - Voice note display:
+- Transcript text (cream bg, sage border)
+- Play button with waveform visualization
+- Tone score badge (❤️ 8)
+- Witty detection badge
+- Timestamp + location
 
-### 3. Splash Screen with Audio ✅
-- Pulsing sage heart with glow effect
-- OpenAI TTS audio: "You're not alone. Speak."
-- 0.8x speed, soft/breathy nova voice
+**Backend Endpoints:**
+```
+POST /api/yanaspeak/transcribe
+- Input: audio_base64, latitude, longitude
+- Output: transcript, tone_score, tone_analysis, is_witty, calm_delta, can_send, nudge_message
+```
 
-### 4. Dashboard with Calm Score Persistence ✅
-- Daily calm score saved to AsyncStorage
-- Sage progress ring (1-10)
-- +/- buttons to adjust
+### 2. Jesus Mode Button ✅
+- Sage cross icon in header
+- Scripture + breathing modal
+- +1 calm after completion
+
+### 3. Calm Score Persistence ✅
+- Daily score saved to AsyncStorage
+- +/- buttons for manual adjustment
 - Jesus Mode: +1 calm
 - Quick Nudge: +0.5 calm
+- Voice note: calm_delta based on tone
 
-### 5. Profile + Invite ✅
-- "Your Vibe" with editable fields
-- Share/Invite with PIN 2424
-- Sage-themed buttons
+### 4. Splash + Audio ✅
+- Pulsing sage heart with glow
+- OpenAI TTS: "You're not alone. Speak."
 
-## File Structure
+## Architecture
 
 ```
 /app/frontend/app/
-├── theme.ts              # Sage green theme + scriptures
-├── splash.tsx            # Animated splash + TTS
-├── yanaspeak.tsx         # Dashboard + calm persistence
-├── profile.tsx           # Profile + invite (sage)
+├── theme.ts              # Sage theme + scriptures
+├── splash.tsx            # Splash + TTS audio
+├── yanaspeak.tsx         # Dashboard + voice recorder integration
+├── profile.tsx           # Profile + invite
 ├── playbook.tsx          # Playbook (sage)
-├── _layout.tsx           # Root layout (sage header)
+├── _layout.tsx           # Root layout
 └── components/
-    └── JesusModeModal.tsx  # Scripture modal (sage)
+    ├── JesusModeModal.tsx
+    ├── VoiceRecorder.tsx   # NEW: Recording + pre-send
+    └── VoiceBubble.tsx     # NEW: Voice note display
+
+/app/backend/server.py
+├── /api/yanaspeak/welcome-audio[-base64]  # TTS
+├── /api/yanaspeak/transcribe              # NEW: Whisper + tone
+└── analyze_tone()                         # LLM tone analysis
 ```
 
-## Color Palette
+## Tone Scoring Logic
 
-| Element | Color | Hex |
-|---------|-------|-----|
-| Primary Accent | Soft Sage | #A8CABA |
-| Secondary | Light Sage | #8FB69C |
-| Background | Beige | #FDF8F0 |
-| Cards | Cream | #fffaf0 |
-| Text | Charcoal | #3a3a3a |
-| Muted Text | Gray | #8a8a8a |
+| Tone | Score | Calm Delta |
+|------|-------|------------|
+| Steady/calm | 8-10 | +2 |
+| Witty/joke | Any | +1 |
+| Slightly tense | 5-7 | 0 |
+| Upset/angry | 1-4 | -3 (flagged) |
 
-## API Endpoints
+## Local Testing
 
-```
-GET /api/yanaspeak/welcome-audio
-GET /api/yanaspeak/welcome-audio-base64
+```bash
+# Build iOS
+npx expo run:ios
+
+# Test flow:
+1. Open app → splash with audio
+2. Tap mic → record "I hear you're upset—talk tomorrow?"
+3. Watch: ❤️ 9 score, transcript shows, pre-send popup
+4. Tap Send → bubble appears with play button
 ```
 
 ## What's Working
-- ✅ Sage green theme throughout
-- ✅ Splash with sage heart glow + audio
-- ✅ Dashboard with sage calm score ring
-- ✅ Jesus Mode with sage cross icon
-- ✅ Quick Nudge sage button
-- ✅ Profile with sage accents
-- ✅ Calm score persistence
+- ✅ Voice recording with expo-av
+- ✅ Whisper transcription via backend
+- ✅ LLM tone analysis
+- ✅ Pre-send check with nudge
+- ✅ Voice bubbles with playback
+- ✅ Calm score integration
+- ✅ GPS + timestamp logging
 
 ## Preview
 - URL: https://case-builder-6.preview.emergentagent.com
-- Local build: `npx expo run:ios`
 
 ## Next Steps
-1. Voice recording (Speak button)
-2. Push notifications
-3. Calm score analytics/trends
+1. Push notifications
+2. Family/Counsel thread integration
+3. Calm score trends chart
 
 ## Date
-February 21, 2026 - Sage green theme update
+February 21, 2026 - Full voice feature implementation
