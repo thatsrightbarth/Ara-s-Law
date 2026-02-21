@@ -216,6 +216,60 @@ async def root():
 async def health():
     return {"status": "healthy", "database": "connected"}
 
+# ============================================
+# YanaSpeak TTS - Welcome Audio Endpoint
+# ============================================
+@app.get("/api/yanaspeak/welcome-audio")
+async def get_welcome_audio():
+    """Generate welcome audio for splash screen using OpenAI TTS nova voice"""
+    try:
+        tts = get_tts_client()
+        if not tts:
+            raise HTTPException(status_code=500, detail="TTS client not initialized")
+        
+        # Generate soft, slow welcome audio
+        audio_bytes = await tts.generate_speech(
+            text="You're not alone. Speak.",
+            model="tts-1-hd",  # High quality for welcome
+            voice="nova",      # Energetic but warm voice
+            speed=0.8,         # Slow, breathy pace
+            response_format="mp3"
+        )
+        
+        return Response(
+            content=audio_bytes,
+            media_type="audio/mpeg",
+            headers={
+                "Content-Disposition": "inline; filename=welcome.mp3",
+                "Cache-Control": "public, max-age=86400"  # Cache for 24 hours
+            }
+        )
+    except Exception as e:
+        print(f"TTS Error: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate audio: {str(e)}")
+
+@app.get("/api/yanaspeak/welcome-audio-base64")
+async def get_welcome_audio_base64():
+    """Generate welcome audio as base64 for embedding"""
+    try:
+        tts = get_tts_client()
+        if not tts:
+            raise HTTPException(status_code=500, detail="TTS client not initialized")
+        
+        # Generate soft, slow welcome audio
+        audio_base64 = await tts.generate_speech_base64(
+            text="You're not alone. Speak.",
+            model="tts-1-hd",
+            voice="nova",
+            speed=0.8,
+            response_format="mp3"
+        )
+        
+        return {"audio": audio_base64, "format": "mp3"}
+    except Exception as e:
+        print(f"TTS Error: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate audio: {str(e)}")
+
 # Evidence endpoints
 @app.post("/api/evidence")
 async def create_evidence(evidence: EvidenceItem):
