@@ -36,6 +36,7 @@ from truth_engine import (
 from auto_tag_engine import AutoTagEngine
 from smart_tag_engine import SmartTagEngine
 from ltrt_engine import TRANSCRIPT_LIES, EVIDENCE_MATCHES, VOICE_CUES, build_ltrt_binders
+from yanaspeak_engine import ToneAnalyzer, BaselineBuilder, StreakTracker, JudgeReportGenerator
 
 load_dotenv()
 
