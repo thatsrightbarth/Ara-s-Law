@@ -886,6 +886,77 @@ const styles = StyleSheet.create({
     marginTop: 8,
     textAlign: 'center',
   },
+  modeSelector: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+    gap: 8,
+  },
+  modeButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    backgroundColor: '#1A1A1A',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#333333',
+  },
+  modeButtonActive: {
+    backgroundColor: '#D4AF37',
+    borderColor: '#D4AF37',
+  },
+  modeButtonText: {
+    fontSize: 12,
+    color: '#888888',
+    fontWeight: '600',
+  },
+  modeButtonTextActive: {
+    color: '#000000',
+  },
+  scoresContainer: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 16,
+  },
+  scoreBox: {
+    flex: 1,
+    padding: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+    borderWidth: 2,
+  },
+  scoreBoxDanger: {
+    backgroundColor: 'rgba(255, 107, 107, 0.15)',
+    borderColor: '#FF6B6B',
+  },
+  scoreBoxOk: {
+    backgroundColor: 'rgba(76, 175, 80, 0.15)',
+    borderColor: '#4CAF50',
+  },
+  scoreBoxGood: {
+    backgroundColor: 'rgba(212, 175, 55, 0.15)',
+    borderColor: '#D4AF37',
+  },
+  scoreBoxWarn: {
+    backgroundColor: 'rgba(255, 165, 0, 0.15)',
+    borderColor: '#FFA500',
+  },
+  scoreLabel: {
+    fontSize: 10,
+    color: '#888888',
+    fontWeight: '700',
+    letterSpacing: 1,
+    marginBottom: 4,
+  },
+  scoreValue: {
+    fontSize: 24,
+    color: '#FFFFFF',
+    fontWeight: '900',
+  },
   araInputBox: {
     flexDirection: 'row',
     alignItems: 'flex-end',
