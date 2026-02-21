@@ -490,7 +490,43 @@ export default function PlaybookScreen() {
             <View style={styles.araHeader}>
               <Ionicons name="chatbubble-ellipses" size={40} color="#D4AF37" />
               <Text style={styles.araTitle}>ASK ARA</Text>
-              <Text style={styles.araSubtitle}>Type what's happening. Get instant guidance.</Text>
+              <Text style={styles.araSubtitle}>AI-Powered Legal Guidance</Text>
+            </View>
+            
+            {/* Mode Selector */}
+            <View style={styles.modeSelector}>
+              <TouchableOpacity 
+                style={[styles.modeButton, araMode === 'guidance' && styles.modeButtonActive]}
+                onPress={() => setAraMode('guidance')}
+                data-testid="mode-guidance"
+              >
+                <Ionicons name="bulb" size={16} color={araMode === 'guidance' ? '#000' : '#888'} />
+                <Text style={[styles.modeButtonText, araMode === 'guidance' && styles.modeButtonTextActive]}>Court</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={[styles.modeButton, araMode === 'analyze' && styles.modeButtonActive]}
+                onPress={() => setAraMode('analyze')}
+                data-testid="mode-analyze"
+              >
+                <Ionicons name="analytics" size={16} color={araMode === 'analyze' ? '#000' : '#888'} />
+                <Text style={[styles.modeButtonText, araMode === 'analyze' && styles.modeButtonTextActive]}>Analyze</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={[styles.modeButton, araMode === 'reply' && styles.modeButtonActive]}
+                onPress={() => setAraMode('reply')}
+                data-testid="mode-reply"
+              >
+                <Ionicons name="chatbox" size={16} color={araMode === 'reply' ? '#000' : '#888'} />
+                <Text style={[styles.modeButtonText, araMode === 'reply' && styles.modeButtonTextActive]}>Reply</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={[styles.modeButton, araMode === 'score' && styles.modeButtonActive]}
+                onPress={() => setAraMode('score')}
+                data-testid="mode-score"
+              >
+                <Ionicons name="star" size={16} color={araMode === 'score' ? '#000' : '#888'} />
+                <Text style={[styles.modeButtonText, araMode === 'score' && styles.modeButtonTextActive]}>Score</Text>
+              </TouchableOpacity>
             </View>
             
             <View style={styles.araInputBox}>
@@ -498,7 +534,12 @@ export default function PlaybookScreen() {
                 style={styles.araInput}
                 value={araInput}
                 onChangeText={setAraInput}
-                placeholder="She just said... / What do I say when... / How do I respond to..."
+                placeholder={
+                  araMode === 'guidance' ? "What's happening in court?" :
+                  araMode === 'analyze' ? "Paste the text chain to analyze..." :
+                  araMode === 'reply' ? "What did she say? I'll suggest a calm reply..." :
+                  "Paste a message to score for calm/professionalism..."
+                }
                 placeholderTextColor="#666666"
                 multiline
                 data-testid="ara-input"
@@ -516,6 +557,24 @@ export default function PlaybookScreen() {
                 )}
               </TouchableOpacity>
             </View>
+            
+            {/* Scores Display */}
+            {araScores && (araScores.escalation || araScores.calm) && (
+              <View style={styles.scoresContainer}>
+                {araScores.escalation && (
+                  <View style={[styles.scoreBox, araScores.escalation > 6 ? styles.scoreBoxDanger : styles.scoreBoxOk]}>
+                    <Text style={styles.scoreLabel}>ESCALATION</Text>
+                    <Text style={styles.scoreValue}>{araScores.escalation}/10</Text>
+                  </View>
+                )}
+                {araScores.calm && (
+                  <View style={[styles.scoreBox, araScores.calm >= 7 ? styles.scoreBoxGood : styles.scoreBoxWarn]}>
+                    <Text style={styles.scoreLabel}>YOUR CALM</Text>
+                    <Text style={styles.scoreValue}>{araScores.calm}/10</Text>
+                  </View>
+                )}
+              </View>
+            )}
             
             {araResponse && (
               <View style={styles.araResponseBox}>
@@ -540,8 +599,8 @@ export default function PlaybookScreen() {
               <TouchableOpacity 
                 style={styles.quickButton}
                 onPress={() => {
+                  setAraMode('guidance');
                   setAraInput("She claims I was cruel");
-                  setAraResponse("Say: 'Your Honor, the statute requires endangerment of life, limb, or health. What has been presented is frustration, not cruelty. Motion to dismiss.'");
                 }}
               >
                 <Text style={styles.quickButtonText}>"She claims I was cruel"</Text>
@@ -549,8 +608,8 @@ export default function PlaybookScreen() {
               <TouchableOpacity 
                 style={styles.quickButton}
                 onPress={() => {
+                  setAraMode('guidance');
                   setAraInput("She says I don't pay");
-                  setAraResponse("Say: 'Your Honor, I have Venmo receipts showing every payment. May I present Exhibit SB-0081?' Then flip to your Venmo receipts.");
                 }}
               >
                 <Text style={styles.quickButtonText}>"She says I don't pay"</Text>
@@ -558,15 +617,25 @@ export default function PlaybookScreen() {
               <TouchableOpacity 
                 style={styles.quickButton}
                 onPress={() => {
-                  setAraInput("She's crying");
-                  setAraResponse("Don't react. Don't speak. Wait for the judge. If asked: 'Your Honor, that's theater, not testimony.'");
+                  setAraMode('reply');
+                  setAraInput("You are psychopathically a liar");
                 }}
               >
-                <Text style={styles.quickButtonText}>"She's crying"</Text>
+                <Text style={styles.quickButtonText}>"She called me a liar" → Get reply</Text>
               </TouchableOpacity>
               <TouchableOpacity 
                 style={styles.quickButton}
                 onPress={() => {
+                  setAraMode('analyze');
+                  setAraInput("EMILY: You have major issues. You are psychopathically a liar.\nSCOTT: I hear you're upset. Let's talk tomorrow.");
+                }}
+              >
+                <Text style={styles.quickButtonText}>Analyze text chain example</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.quickButton}
+                onPress={() => {
+                  setAraMode('guidance');
                   setAraInput("She says I pick up kids late");
                   setAraResponse("Say: 'Your Honor, I have Life360 data showing 100% on-time pickups and dropoffs. May I present Exhibit SB-0084?'");
                 }}
