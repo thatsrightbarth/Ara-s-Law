@@ -1,102 +1,111 @@
-# Ara's Law - Product Requirements Document
+# YanaSpeak v2 - Product Requirements Document
 
 ## Original Problem Statement
-A cross-platform (iOS & Android) mobile application using Expo/React Native. The app serves as an offline-first, court-proof evidence vault for individuals involved in legal disputes, particularly custody battles.
+Build "YanaSpeak v2" - an investor-ready wellness/mental health app with spiritual elements.
 
-## Key Features Implemented (Feb 13, 2026)
+## Core Features Implemented
 
-### PLAYBOOK - Game Day Prep (LATEST)
-- **WITNESSES Tab** - Editable notes and evidence fields per witness
-  - Real-time save on every keystroke
-  - Clean interface: Name / Notes / Evidence
-- **NOTES Tab** - Human-readable timestamps
-  - Format: "8:17 AM – Kids cried when I left."
-  - Optional "For Judge" marker: "8:17 AM – For Judge – ..."
-- **LIVE ADVICE** - Ara whispers guidance
-  - Detects fear, anger, questions in notes
-  - Calm, instant, low-key responses
-  - Examples: "Sit. Breathe. Let the receipt speak."
-- **LTRT Tab** - Transcript quotes with rebuttals
-- **FLAGS Tab** - Red flags / weak spots
-- **CLOSER Tab** - Final statement (Mississippi § 93-5-1)
+### 1. Jesus Mode Button (P0) ✅
+- Gold cross icon (#C9A96E, rounded, 48x48) in header
+- Located in `_layout.tsx` header and `yanaspeak.tsx` 
+- Opens `JesusModeModal.tsx` with:
+  - Scripture + breathing exercises
+  - Emotion detection (Angry? → Ephesians 4:26 + 'Breathe…')
+  - Quick emotion tags for easy selection
+  - Animated breathing circle with inhale/hold/exhale cycle
 
-### Export Binder - DONE
-- One-tap PDF download with legal footer on every page
-- Date in words, device info, perjury stamp
+### 2. Global Warm Theme (P0) ✅
+- Warm cream background: `#FDF8F0`
+- Gold accents: `#C9A96E`, `#d4af37`
+- Cream cards: `#fffaf0` with gold border `#d4af37`
+- All components wrapped in SafeAreaView with theme
+- Gold underlines on active tabs
+- Theme defined in `/app/frontend/app/theme.ts`
 
-### Log Evidence Screen - DONE
-- 6 upload buttons: Image, File, Audio, Video, Dropbox Discovery, Google Drive Discovery
-- No camera, no permissions
+### 3. Investor Polish (P1) ✅
 
-### Opponent Discovery Vault - DONE
-- Import opponent files via shared links (SB-OP-XXXX)
-- ALR scan, contradiction flagging, user annotations
-- Voice read-aloud, Send to Court
+#### Splash Screen (`splash.tsx`)
+- 3-sec animated sequence
+- Beige background with warm theme
+- Pulsing gold heart animation
+- Text: "You're not alone. Speak."
+- Subtle YanaSpeak branding
+- Auto-redirects to main dashboard
 
-### State-Aware Court Filing Bridge - DONE
-- State selector (MS, TX, CA, FL, GA, LA, NY, OH)
-- Court login credentials (encrypted, local-only)
-- WebView autofill for case number, motion title, filing type
+#### Dashboard (`yanaspeak.tsx`)
+- Home screen with "Today's Calm Score: ❤️ 7"
+- Animated progress ring in gold
+- Pulsing heart animation
+- "Quick Nudge" gold button
+- Action cards: Playbook, Pray, Speak, Profile
+- Daily affirmation card
 
-### Burton Case Vault - DONE
-- PIN locked (2424)
-- Gold badge on home screen
-- Google Drive import (MOCKED with 8 sample files)
-- Smart filename tagging (try1-late-pickup-emily.jpg -> custody, late, Emily)
-- Heartbeat watermark (gold dot animation)
-- "Build Binder" button - generates rebuttal PDF
+#### Profile Tab (`profile.tsx`)
+- "Your Vibe" section with editable fields
+- Witty mornings, prayer calm, quiet evenings
+- Invite code display (PIN: 2424)
+- Share button for email/link invites
+- Settings links: Notifications, Privacy, Help
 
-### Smart Tag Engine - DONE
-- Parses filenames for tags
-- Ignores junk prefixes (try1, test, img)
-- Extracts keywords: late, pickup, money, venmo, therapy, etc.
-- Detects names: Emily, Scott, Katie, Grace, Burton
-- Merges with OCR text tags
+#### Responsive Design
+- Warm theme throughout
+- Haptics on tap (expo-haptics)
+- Rounded corners everywhere
+- No harsh colors or bars
 
-## API Endpoints
+## File Structure
 
-### Playbook Endpoints (NEW)
-- `GET /api/playbook?pin=2424` - Get full playbook (quotes, flags, closer, witnesses, notes)
-- `GET /api/playbook/witnesses?pin=2424` - Get all witnesses
-- `POST /api/playbook/witnesses?pin=2424` - Create witness
-- `PUT /api/playbook/witnesses/{id}?pin=2424` - Update witness notes/evidence
-- `DELETE /api/playbook/witnesses/{id}?pin=2424` - Delete witness
-- `GET /api/playbook/notes?pin=2424` - Get all notes
-- `POST /api/playbook/notes?pin=2424` - Create note (with human timestamp)
-- `DELETE /api/playbook/notes/{id}?pin=2424` - Delete note
-- `POST /api/playbook/live-advice?pin=2424` - Get Ara's whispered guidance
+```
+/app/frontend/app/
+├── theme.ts              # Theme colors + scriptures database
+├── splash.tsx            # Animated splash screen
+├── yanaspeak.tsx         # Main dashboard
+├── profile.tsx           # User profile + invite
+├── playbook.tsx          # Updated with warm theme
+├── _layout.tsx           # Root layout with Jesus Mode button
+└── components/
+    └── JesusModeModal.tsx  # Scripture + breathing modal
+```
 
-### Existing Endpoints
-- `POST /api/smart-tag` - Extract tags from filename
-- `POST /api/burton-vault/verify-pin` - Verify PIN (2424)
-- `POST /api/burton-vault/import-drive` - Import from Google Drive (MOCKED)
-- `GET /api/burton-vault/evidence` - Get Burton vault files
-- `POST /api/burton-vault/build-rebuttal-binder` - Generate rebuttal PDF
+## Technical Details
 
-## Technology Stack
-- **Frontend**: Expo, expo-router, react-native-webview, expo-secure-store
-- **Backend**: FastAPI, MongoDB, aiohttp, reportlab
+### Theme System (`theme.ts`)
+- Exported constants: THEME, SCRIPTURES, detectEmotion()
+- 10+ scripture entries for different emotions
+- Automatic emotion detection from user input
 
-## Testing Status
-- All features: 100% pass rate (18/18 backend, all UI tests)
-- Test report: /app/test_reports/iteration_6.json
+### Animations
+- React Native Animated API
+- Pulse animations for hearts
+- Breathing cycle: 4s inhale → 2s hold → 4s exhale
+- Fade transitions between screens
 
-## MOCKED Features
-- **Google Drive import** - Uses predefined 8-file list (would use Drive API in production)
+### Navigation
+- Expo Router file-based routing
+- Splash → Dashboard → Profile/Playbook flows
 
-## Backlog
-- [ ] Voice transcription (pocketsphinx)
-- [ ] Hearing-Transcript Import (PDF OCR)
-- [ ] Side-by-side comparison
-- [ ] Smart search
-- [ ] Auto-flag "Missing evidence"
-- [ ] Emily's Dropbox scan when link provided
+## What's Working
+- ✅ Splash screen with animations
+- ✅ Dashboard with Calm Score
+- ✅ Jesus Mode modal with scriptures
+- ✅ Warm cream/gold theme
+- ✅ Profile with invite sharing
+- ✅ Haptic feedback
+- ✅ Backend health check
 
-## Files Reference
-- `/app/backend/server.py` - All API endpoints including playbook
-- `/app/backend/playbook_engine.py` - LTRT quotes, red flags, closer
-- `/app/frontend/app/playbook.tsx` - Playbook screen (NEW)
-- `/app/frontend/app/burton-vault.tsx` - Burton Case Vault screen
-- `/app/frontend/app/log-evidence.tsx` - Log Evidence screen
-- `/app/frontend/app/court-filing.tsx` - Court Filing Bridge
-- `/app/frontend/app/opponent-discovery.tsx` - Opponent Discovery Vault
+## Known Issues
+- Ngrok tunnel is unstable (infrastructure issue)
+- This affects live preview but not the actual code
+
+## PIN / Credentials
+- App PIN: `2424` (used for invite sharing)
+
+## Next Steps (Future)
+1. Voice recording feature (Speak button)
+2. Session persistence
+3. Audio welcome on splash
+4. Calm score tracking over time
+5. Push notifications
+
+## Date
+February 21, 2026 - Initial YanaSpeak v2 implementation
