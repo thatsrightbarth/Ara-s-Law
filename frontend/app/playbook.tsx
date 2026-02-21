@@ -716,7 +716,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   loadingText: {
-    color: THEME.gold,
+    color: THEME.sage,
     fontSize: 16,
     marginTop: 16,
   },
@@ -725,13 +725,13 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 12,
     borderBottomWidth: 2,
-    borderBottomColor: THEME.gold,
+    borderBottomColor: THEME.sage,
     backgroundColor: THEME.card,
   },
   title: {
     fontSize: 22,
     fontWeight: '900',
-    color: THEME.gold,
+    color: THEME.sage,
     letterSpacing: 1,
   },
   subtitle: {
@@ -744,7 +744,7 @@ const styles = StyleSheet.create({
     backgroundColor: THEME.card,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(201, 169, 110, 0.2)',
+    borderBottomColor: 'rgba(168, 202, 186, 0.2)',
   },
   tab: {
     flex: 1,
@@ -753,7 +753,7 @@ const styles = StyleSheet.create({
   },
   activeTab: {
     borderBottomWidth: 3,
-    borderBottomColor: THEME.gold,
+    borderBottomColor: THEME.sage,
   },
   tabText: {
     fontSize: 10,
@@ -762,7 +762,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   activeTabText: {
-    color: THEME.gold,
+    color: THEME.sage,
   },
   content: {
     flex: 1,
@@ -787,7 +787,7 @@ const styles = StyleSheet.create({
   araTitle: {
     fontSize: 28,
     fontWeight: '900',
-    color: THEME.gold,
+    color: THEME.sage,
     marginTop: 12,
     letterSpacing: 2,
   },
@@ -813,10 +813,10 @@ const styles = StyleSheet.create({
     minHeight: 100,
     textAlignVertical: 'top',
     borderWidth: 1,
-    borderColor: THEME.goldBorder,
+    borderColor: THEME.sageBorder,
   },
   araButton: {
-    backgroundColor: THEME.gold,
+    backgroundColor: THEME.sage,
     width: 56,
     height: 56,
     borderRadius: 28,
@@ -832,9 +832,9 @@ const styles = StyleSheet.create({
     padding: 20,
     marginBottom: 24,
     borderLeftWidth: 4,
-    borderLeftColor: THEME.gold,
+    borderLeftColor: THEME.sage,
     borderWidth: 1,
-    borderColor: 'rgba(201, 169, 110, 0.3)',
+    borderColor: 'rgba(168, 202, 186, 0.3)',
   },
   araResponseHeader: {
     flexDirection: 'row',
@@ -843,7 +843,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   araResponseLabel: {
-    color: THEME.gold,
+    color: THEME.sage,
     fontSize: 14,
     fontWeight: '700',
     letterSpacing: 1,
@@ -860,10 +860,10 @@ const styles = StyleSheet.create({
     padding: 20,
     marginBottom: 24,
     borderWidth: 1,
-    borderColor: THEME.gold,
+    borderColor: THEME.sage,
   },
   araReminderTitle: {
-    color: THEME.gold,
+    color: THEME.sage,
     fontSize: 14,
     fontWeight: '700',
     marginBottom: 8,
@@ -887,7 +887,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   araReminderSober: {
-    color: THEME.gold,
+    color: THEME.sage,
     fontSize: 13,
     marginTop: 12,
     fontWeight: '600',
@@ -907,7 +907,7 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: 'rgba(201, 169, 110, 0.2)',
+    borderColor: 'rgba(168, 202, 186, 0.2)',
   },
   quickButtonText: {
     color: THEME.textPrimary,
@@ -921,9 +921,9 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 12,
     borderLeftWidth: 3,
-    borderLeftColor: THEME.gold,
+    borderLeftColor: THEME.sage,
     borderWidth: 1,
-    borderColor: 'rgba(201, 169, 110, 0.2)',
+    borderColor: 'rgba(168, 202, 186, 0.2)',
   },
   quoteHeader: {
     flexDirection: 'row',
@@ -931,7 +931,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   quoteId: {
-    color: THEME.gold,
+    color: THEME.sage,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -958,7 +958,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   rebuttalLabel: {
-    color: THEME.gold,
+    color: THEME.sage,
     fontSize: 11,
     fontWeight: '700',
     marginBottom: 4,
@@ -975,7 +975,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   receiptText: {
-    color: THEME.gold,
+    color: THEME.sage,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -1017,10 +1017,10 @@ const styles = StyleSheet.create({
     color: THEME.textPrimary,
     fontSize: 16,
     borderWidth: 1,
-    borderColor: 'rgba(201, 169, 110, 0.3)',
+    borderColor: 'rgba(168, 202, 186, 0.3)',
   },
   addWitnessBtn: {
-    backgroundColor: THEME.gold,
+    backgroundColor: THEME.sage,
     width: 48,
     height: 48,
     borderRadius: 8,
@@ -1033,7 +1033,7 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: 'rgba(201, 169, 110, 0.2)',
+    borderColor: 'rgba(168, 202, 186, 0.2)',
   },
   witnessHeader: {
     flexDirection: 'row',
@@ -1053,7 +1053,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   fieldLabel: {
-    color: THEME.gold,
+    color: THEME.sage,
     fontSize: 12,
     fontWeight: '600',
     marginBottom: 6,
@@ -1067,7 +1067,7 @@ const styles = StyleSheet.create({
     minHeight: 60,
     textAlignVertical: 'top',
     borderWidth: 1,
-    borderColor: 'rgba(201, 169, 110, 0.2)',
+    borderColor: 'rgba(168, 202, 186, 0.2)',
   },
   
   // Notes
@@ -1078,16 +1078,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: 'rgba(201, 169, 110, 0.15)',
+    backgroundColor: 'rgba(168, 202, 186, 0.15)',
     marginHorizontal: 16,
     marginTop: 12,
     padding: 14,
     borderRadius: 10,
     borderLeftWidth: 3,
-    borderLeftColor: THEME.gold,
+    borderLeftColor: THEME.sage,
   },
   adviceText: {
-    color: THEME.gold,
+    color: THEME.sage,
     fontSize: 14,
     flex: 1,
     fontStyle: 'italic',
@@ -1096,7 +1096,7 @@ const styles = StyleSheet.create({
   noteInputContainer: {
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(201, 169, 110, 0.2)',
+    borderBottomColor: 'rgba(168, 202, 186, 0.2)',
   },
   noteInput: {
     backgroundColor: THEME.card,
@@ -1107,7 +1107,7 @@ const styles = StyleSheet.create({
     minHeight: 80,
     textAlignVertical: 'top',
     borderWidth: 1,
-    borderColor: 'rgba(201, 169, 110, 0.3)',
+    borderColor: 'rgba(168, 202, 186, 0.3)',
   },
   noteInputActions: {
     flexDirection: 'row',
@@ -1123,21 +1123,21 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: THEME.card,
     borderWidth: 1,
-    borderColor: 'rgba(201, 169, 110, 0.2)',
+    borderColor: 'rgba(168, 202, 186, 0.2)',
   },
   forJudgeActive: {
-    backgroundColor: 'rgba(201, 169, 110, 0.2)',
-    borderColor: THEME.gold,
+    backgroundColor: 'rgba(168, 202, 186, 0.2)',
+    borderColor: THEME.sage,
   },
   forJudgeText: {
     color: THEME.textMuted,
     fontSize: 13,
   },
   forJudgeActiveText: {
-    color: THEME.gold,
+    color: THEME.sage,
   },
   saveNoteBtn: {
-    backgroundColor: THEME.gold,
+    backgroundColor: THEME.sage,
     width: 44,
     height: 44,
     borderRadius: 22,
@@ -1152,12 +1152,12 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: 'rgba(201, 169, 110, 0.15)',
+    borderColor: 'rgba(168, 202, 186, 0.15)',
   },
   noteForJudge: {
     borderLeftWidth: 3,
-    borderLeftColor: THEME.gold,
-    backgroundColor: 'rgba(201, 169, 110, 0.08)',
+    borderLeftColor: THEME.sage,
+    backgroundColor: 'rgba(168, 202, 186, 0.08)',
   },
   noteText: {
     color: THEME.textPrimary,
@@ -1179,7 +1179,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: 3,
     borderLeftColor: THEME.success,
     borderWidth: 1,
-    borderColor: 'rgba(201, 169, 110, 0.15)',
+    borderColor: 'rgba(168, 202, 186, 0.15)',
   },
   flagMedium: {
     borderLeftColor: THEME.warning,
@@ -1262,7 +1262,7 @@ const styles = StyleSheet.create({
     padding: 24,
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: THEME.gold,
+    borderColor: THEME.sage,
   },
   closerHeader: {
     flexDirection: 'row',
@@ -1271,7 +1271,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   closerTitle: {
-    color: THEME.gold,
+    color: THEME.sage,
     fontSize: 24,
     fontWeight: '900',
     letterSpacing: 2,
