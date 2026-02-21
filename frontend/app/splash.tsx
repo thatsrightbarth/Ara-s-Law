@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -8,12 +8,17 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { Audio } from 'expo-av';
+import Constants from 'expo-constants';
 import { THEME } from './theme';
 
 const { width, height } = Dimensions.get('window');
+const BACKEND_URL = Constants.expoConfig?.extra?.backendUrl || process.env.EXPO_PUBLIC_BACKEND_URL;
 
 export default function SplashScreen() {
   const router = useRouter();
+  const [audioLoaded, setAudioLoaded] = useState(false);
+  const soundRef = useRef<Audio.Sound | null>(null);
   
   // eslint-disable-next-line react-hooks/refs
   const heartScale = useRef(new Animated.Value(0.8)).current;
@@ -25,6 +30,66 @@ export default function SplashScreen() {
   const taglineOpacity = useRef(new Animated.Value(0)).current;
   // eslint-disable-next-line react-hooks/refs
   const fadeOut = useRef(new Animated.Value(1)).current;
+
+  // Load and play welcome audio
+  useEffect(() => {
+    let isMounted = true;
+    
+    const loadAndPlayAudio = async () => {
+      try {
+        // Set audio mode for playback
+        await Audio.setAudioModeAsync({
+          allowsRecordingIOS: false,
+          playsInSilentModeIOS: true,
+          staysActiveInBackground: false,
+          shouldDuckAndroid: true,
+        });
+
+        // Fetch welcome audio from backend
+        const response = await fetch(`${BACKEND_URL}/api/yanaspeak/welcome-audio-base64`);
+        
+        if (response.ok) {
+          const data = await response.json();
+          
+          // Create sound from base64
+          const { sound } = await Audio.Sound.createAsync(
+            { uri: `data:audio/mp3;base64,${data.audio}` },
+            { shouldPlay: false, volume: 0.8 }
+          );
+          
+          if (isMounted) {
+            soundRef.current = sound;
+            setAudioLoaded(true);
+            
+            // Play after a short delay
+            setTimeout(async () => {
+              try {
+                await sound.playAsync();
+              } catch (e) {
+                console.log('Audio play error:', e);
+              }
+            }, 500);
+          }
+        }
+      } catch (error) {
+        console.log('Audio load error:', error);
+        // Continue without audio
+        if (isMounted) {
+          setAudioLoaded(true);
+        }
+      }
+    };
+
+    loadAndPlayAudio();
+
+    // Cleanup
+    return () => {
+      isMounted = false;
+      if (soundRef.current) {
+        soundRef.current.unloadAsync();
+      }
+    };
+  }, []);
 
   useEffect(() => {
     // Sequence of animations
@@ -80,8 +145,12 @@ export default function SplashScreen() {
       }),
     ]);
 
-    animation.start(() => {
-      // Navigate to main app after animation
+    animation.start(async () => {
+      // Stop audio and navigate
+      if (soundRef.current) {
+        await soundRef.current.stopAsync();
+        await soundRef.current.unloadAsync();
+      }
       router.replace('/yanaspeak');
     });
 
@@ -119,6 +188,13 @@ export default function SplashScreen() {
           YanaSpeak
         </Animated.Text>
       </View>
+      
+      {/* Audio indicator */}
+      {!audioLoaded && (
+        <View style={styles.loadingIndicator}>
+          <Text style={styles.loadingText}>Loading...</Text>
+        </View>
+      )}
     </Animated.View>
   );
 }
@@ -161,5 +237,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: THEME.textMuted,
     letterSpacing: 1,
+  },
+  loadingIndicator: {
+    position: 'absolute',
+    bottom: 100,
+  },
+  loadingText: {
+    fontSize: 12,
+    color: THEME.textMuted,
   },
 });
