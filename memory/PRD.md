@@ -3,141 +3,92 @@
 ## Original Problem Statement
 Build "YanaSpeak v2" - an investor-ready wellness/mental health app with spiritual elements.
 
+## Theme: Sage Green (Garden-Calm)
+- **Primary**: #A8CABA (soft sage) - buttons, icons, underlines, borders
+- **Secondary**: #8FB69C (lighter sage) - highlights, active tabs
+- **Background**: #FDF8F0 (beige)
+- **Cards**: #fffaf0 (cream) with sage border
+- **Text**: #3a3a3a (charcoal)
+
 ## Core Features Implemented
 
 ### 1. Jesus Mode Button (P0) ✅
-- Gold cross icon (#C9A96E, rounded, 48x48) in header
-- Located in `_layout.tsx` header and `yanaspeak.tsx` 
-- Opens `JesusModeModal.tsx` with:
-  - Scripture + breathing exercises
-  - Emotion detection (Angry? → Ephesians 4:26 + 'Breathe…')
-  - Quick emotion tags for easy selection
-  - Animated breathing circle with inhale/hold/exhale cycle
+- Sage cross icon (rounded, 48x48) in header
+- Opens scripture + breathing modal
+- Emotion detection → relevant scripture
+- Breathing exercise with animated heart
 
-### 2. Global Warm Theme (P0) ✅
-- Warm cream background: `#FDF8F0`
-- Gold accents: `#C9A96E`, `#d4af37`
-- Cream cards: `#fffaf0` with gold border `#d4af37`
-- All components wrapped in SafeAreaView with theme
-- Gold underlines on active tabs
-- Theme defined in `/app/frontend/app/theme.ts`
+### 2. Sage Green Theme (P0) ✅
+- Fresh, garden-calm aesthetic
+- All components updated with sage accents
+- Feels like "fresh air after a fight"
 
-### 3. Investor Polish (P1) ✅
+### 3. Splash Screen with Audio ✅
+- Pulsing sage heart with glow effect
+- OpenAI TTS audio: "You're not alone. Speak."
+- 0.8x speed, soft/breathy nova voice
 
-#### Splash Screen with Audio (`splash.tsx`) ✅ NEW
-- 3-sec animated sequence
-- Beige background with warm theme
-- Pulsing gold heart animation
-- Text: "You're not alone. Speak."
-- **OpenAI TTS Audio** - nova voice, 0.8x speed, soft/breathy
-- Uses expo-av for audio playback
-- Auto-redirects to main dashboard
+### 4. Dashboard with Calm Score Persistence ✅
+- Daily calm score saved to AsyncStorage
+- Sage progress ring (1-10)
+- +/- buttons to adjust
+- Jesus Mode: +1 calm
+- Quick Nudge: +0.5 calm
 
-#### Dashboard with Calm Score Persistence (`yanaspeak.tsx`) ✅ NEW
-- Home screen with "Today's Calm Score: ❤️ 7"
-- **Calm score saved to AsyncStorage daily**
-- +/- buttons to adjust calm manually
-- Jesus Mode increases calm score by 1
-- Quick Nudge gives +0.5 boost
-- Animated progress ring in gold
-- Pulsing heart animation
-
-#### Profile Tab (`profile.tsx`)
-- "Your Vibe" section with editable fields
-- Witty mornings, prayer calm, quiet evenings
-- Invite code display (PIN: 2424)
-- Share button for email/link invites
-- Settings links: Notifications, Privacy, Help
-
-#### Responsive Design
-- Warm theme throughout
-- Haptics on tap (expo-haptics)
-- Rounded corners everywhere
-- No harsh colors or bars
-
-## Backend Endpoints
-
-### TTS Audio Generation
-```
-GET /api/yanaspeak/welcome-audio
-- Returns MP3 audio file
-- OpenAI TTS with nova voice
-- 0.8x speed for soft/breathy effect
-
-GET /api/yanaspeak/welcome-audio-base64
-- Returns base64 encoded audio
-- For embedding in frontend
-```
+### 5. Profile + Invite ✅
+- "Your Vibe" with editable fields
+- Share/Invite with PIN 2424
+- Sage-themed buttons
 
 ## File Structure
 
 ```
 /app/frontend/app/
-├── theme.ts              # Theme colors + scriptures database
-├── splash.tsx            # Animated splash + TTS audio
-├── yanaspeak.tsx         # Dashboard + calm score persistence
-├── profile.tsx           # User profile + invite
-├── playbook.tsx          # Updated with warm theme
-├── _layout.tsx           # Root layout with Jesus Mode button
+├── theme.ts              # Sage green theme + scriptures
+├── splash.tsx            # Animated splash + TTS
+├── yanaspeak.tsx         # Dashboard + calm persistence
+├── profile.tsx           # Profile + invite (sage)
+├── playbook.tsx          # Playbook (sage)
+├── _layout.tsx           # Root layout (sage header)
 └── components/
-    └── JesusModeModal.tsx  # Scripture + breathing modal
-
-/app/backend/
-├── server.py             # Includes TTS endpoints
-└── .env                  # EMERGENT_LLM_KEY for TTS
+    └── JesusModeModal.tsx  # Scripture modal (sage)
 ```
 
-## Technical Details
+## Color Palette
 
-### Audio Integration
-- **expo-av** for audio playback
-- **OpenAI TTS** via emergentintegrations library
-- Voice: nova (energetic but warm)
-- Speed: 0.8x (slow, breathy)
-- Format: MP3
-- Cached for 24 hours on backend
+| Element | Color | Hex |
+|---------|-------|-----|
+| Primary Accent | Soft Sage | #A8CABA |
+| Secondary | Light Sage | #8FB69C |
+| Background | Beige | #FDF8F0 |
+| Cards | Cream | #fffaf0 |
+| Text | Charcoal | #3a3a3a |
+| Muted Text | Gray | #8a8a8a |
 
-### Calm Score Persistence
-- **AsyncStorage** for local storage
-- Keys:
-  - `yanaspeak_calm_score`: Current day's score
-  - `yanaspeak_calm_history`: Last 30 days
-- Auto-resets daily with default score of 7
-- Range: 1-10
+## API Endpoints
 
-### Animations
-- React Native Animated API
-- Pulse animations for hearts
-- Breathing cycle: 4s inhale → 2s hold → 4s exhale
-- Fade transitions between screens
-
-### Navigation
-- Expo Router file-based routing
-- Splash → Dashboard → Profile/Playbook flows
+```
+GET /api/yanaspeak/welcome-audio
+GET /api/yanaspeak/welcome-audio-base64
+```
 
 ## What's Working
-- ✅ Splash screen with animations + TTS audio
-- ✅ Dashboard with persistent Calm Score
-- ✅ Jesus Mode modal with scriptures (increases calm)
-- ✅ Quick Nudge (mini calm boost)
-- ✅ Warm cream/gold theme
-- ✅ Profile with invite sharing
-- ✅ Haptic feedback
-- ✅ Backend TTS endpoint
+- ✅ Sage green theme throughout
+- ✅ Splash with sage heart glow + audio
+- ✅ Dashboard with sage calm score ring
+- ✅ Jesus Mode with sage cross icon
+- ✅ Quick Nudge sage button
+- ✅ Profile with sage accents
+- ✅ Calm score persistence
 
-## Known Issues
-- Ngrok tunnel is unstable (infrastructure issue)
-- This affects live preview but not the actual code
+## Preview
+- URL: https://case-builder-6.preview.emergentagent.com
+- Local build: `npx expo run:ios`
 
-## PIN / Credentials
-- App PIN: `2424` (used for invite sharing)
-- Backend uses EMERGENT_LLM_KEY for TTS
-
-## Next Steps (Future)
-1. Voice recording feature (Speak button)
+## Next Steps
+1. Voice recording (Speak button)
 2. Push notifications
 3. Calm score analytics/trends
-4. Share calm score to social
 
 ## Date
-February 21, 2026 - Added TTS audio + calm score persistence
+February 21, 2026 - Sage green theme update
