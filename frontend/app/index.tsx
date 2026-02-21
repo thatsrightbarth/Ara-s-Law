@@ -75,6 +75,24 @@ export default function HomeScreen() {
           <Text style={styles.playbookButtonText}>PLAYBOOK</Text>
         </TouchableOpacity>
 
+        {/* YanaSpeak Button */}
+        <TouchableOpacity 
+          style={styles.yanaspeakButton}
+          onPress={() => router.push('/yanaspeak')}
+          data-testid="yanaspeak-btn"
+        >
+          <View style={styles.yanaspeakIconContainer}>
+            <Ionicons name="chatbubbles" size={24} color="#000000" />
+          </View>
+          <View style={styles.yanaspeakTextContainer}>
+            <Text style={styles.yanaspeakButtonTitle}>YANASPEAK</Text>
+            <Text style={styles.yanaspeakButtonSubtitle}>Court-Proof Messaging</Text>
+          </View>
+          <View style={styles.yanaspeakBadge}>
+            <Text style={styles.yanaspeakBadgeText}>NEW</Text>
+          </View>
+        </TouchableOpacity>
+
         <TouchableOpacity 
           style={styles.primaryButton}
           onPress={() => router.push('/capture')}
