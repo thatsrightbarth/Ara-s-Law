@@ -4,7 +4,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel
 from typing import List, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 from bson import ObjectId
 import os
 import base64
@@ -13,6 +13,7 @@ import json
 import csv
 import zipfile
 import re
+import uuid
 from PIL import Image
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
@@ -23,6 +24,7 @@ from Crypto.Random import get_random_bytes
 from Crypto.Util.Padding import pad, unpad
 import hashlib
 from dotenv import load_dotenv
+from emergentintegrations.llm.chat import LlmChat, UserMessage
 from truth_engine import (
     MemoryFeedEngine,
     LiveTruthEngine,
