@@ -16,6 +16,7 @@ import { THEME } from './theme';
 import JesusModeModal from './components/JesusModeModal';
 import VoiceRecorder from './components/VoiceRecorder';
 import VoiceBubble from './components/VoiceBubble';
+import CourtPrepModal from './components/CourtPrepModal';
 
 const { width } = Dimensions.get('window');
 
@@ -48,6 +49,8 @@ interface VoiceNote {
 export default function YanaSpeakScreen() {
   const router = useRouter();
   const [showJesusMode, setShowJesusMode] = useState(false);
+  const [showCourtPrep, setShowCourtPrep] = useState(false);
+  const [practiceScript, setPracticeScript] = useState<string | null>(null);
   const [calmScore, setCalmScore] = useState(7);
   const [isLoading, setIsLoading] = useState(true);
   const [voiceNotes, setVoiceNotes] = useState<VoiceNote[]>([]);
