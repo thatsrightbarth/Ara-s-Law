@@ -24,7 +24,7 @@ from Crypto.Random import get_random_bytes
 from Crypto.Util.Padding import pad, unpad
 import hashlib
 from dotenv import load_dotenv
-from emergentintegrations.llm.openai import OpenAITextToSpeech, OpenAISpeechToText, chat_completion
+from emergentintegrations.llm.openai import OpenAITextToSpeech, OpenAISpeechToText, LlmChat
 from truth_engine import (
     MemoryFeedEngine,
     LiveTruthEngine,
