@@ -262,12 +262,20 @@ export default function YanaSpeakScreen() {
               <Text style={styles.senderName}>{msg.sender_email.split('@')[0]}</Text>
             </View>
           )}
+          {/* Voice note indicator */}
+          {msg.is_voice && (
+            <View style={styles.voiceIndicator}>
+              <Ionicons name="mic" size={12} color={theme.colors.primaryGold} />
+              <Text style={styles.voiceText}>Voice note</Text>
+            </View>
+          )}
           <Text style={styles.messageText}>{msg.text}</Text>
           <View style={styles.messageFooter}>
             <Text style={styles.timestamp}>{formatTime(msg.timestamp)}</Text>
             <View style={[styles.calmBadge, { backgroundColor: calmColor + '20' }]}>
               <Ionicons name="heart" size={10} color={calmColor} />
               <Text style={[styles.calmText, { color: calmColor }]}>{msg.calm_score}</Text>
+              {msg.is_voice && <Text style={[styles.calmText, { color: calmColor }]}>+2</Text>}
             </View>
           </View>
           {msg.flags && msg.flags.length > 0 && (
