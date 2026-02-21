@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,20 +11,122 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { THEME } from './theme';
 import JesusModeModal from './components/JesusModeModal';
 
 const { width } = Dimensions.get('window');
 
+// Storage keys
+const CALM_SCORE_KEY = 'yanaspeak_calm_score';
+const CALM_HISTORY_KEY = 'yanaspeak_calm_history';
+
+interface CalmScoreEntry {
+  date: string;
+  score: number;
+  timestamp: number;
+}
+
 export default function YanaSpeakScreen() {
   const router = useRouter();
   const [showJesusMode, setShowJesusMode] = useState(false);
-  const [calmScore] = useState(7);
+  const [calmScore, setCalmScore] = useState(7);
+  const [isLoading, setIsLoading] = useState(true);
   
   // eslint-disable-next-line react-hooks/refs
   const heartPulse = useRef(new Animated.Value(1)).current;
   // eslint-disable-next-line react-hooks/refs
   const progressAnim = useRef(new Animated.Value(0)).current;
+
+  // Get today's date string
+  const getTodayKey = () => {
+    const today = new Date();
+    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  };
+
+  // Load calm score from storage
+  const loadCalmScore = useCallback(async () => {
+    try {
+      const todayKey = getTodayKey();
+      const storedData = await AsyncStorage.getItem(CALM_SCORE_KEY);
+      
+      if (storedData) {
+        const parsed = JSON.parse(storedData);
+        // Check if it's today's score
+        if (parsed.date === todayKey) {
+          setCalmScore(parsed.score);
+        } else {
+          // New day - start fresh but keep history
+          await saveCalmScore(7); // Default score for new day
+        }
+      } else {
+        // First time user
+        await saveCalmScore(7);
+      }
+    } catch (error) {
+      console.log('Error loading calm score:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  // Save calm score to storage
+  const saveCalmScore = async (score: number) => {
+    try {
+      const todayKey = getTodayKey();
+      const entry: CalmScoreEntry = {
+        date: todayKey,
+        score: score,
+        timestamp: Date.now(),
+      };
+      
+      // Save current score
+      await AsyncStorage.setItem(CALM_SCORE_KEY, JSON.stringify(entry));
+      
+      // Also add to history
+      const historyData = await AsyncStorage.getItem(CALM_HISTORY_KEY);
+      let history: CalmScoreEntry[] = historyData ? JSON.parse(historyData) : [];
+      
+      // Update or add today's entry
+      const existingIndex = history.findIndex(h => h.date === todayKey);
+      if (existingIndex >= 0) {
+        history[existingIndex] = entry;
+      } else {
+        history.push(entry);
+      }
+      
+      // Keep only last 30 days
+      history = history.slice(-30);
+      await AsyncStorage.setItem(CALM_HISTORY_KEY, JSON.stringify(history));
+      
+      setCalmScore(score);
+    } catch (error) {
+      console.log('Error saving calm score:', error);
+    }
+  };
+
+  // Update calm score (called after Jesus Mode or other calming activities)
+  const updateCalmScore = async (delta: number) => {
+    const newScore = Math.max(1, Math.min(10, calmScore + delta));
+    await saveCalmScore(newScore);
+    
+    // Animate the progress
+    Animated.timing(progressAnim, {
+      toValue: newScore / 10,
+      duration: 500,
+      useNativeDriver: false,
+    }).start();
+    
+    Haptics.notificationAsync(
+      delta > 0 
+        ? Haptics.NotificationFeedbackType.Success 
+        : Haptics.NotificationFeedbackType.Warning
+    );
+  };
+
+  useEffect(() => {
+    loadCalmScore();
+  }, [loadCalmScore]);
 
   useEffect(() => {
     // Pulse heart animation
@@ -59,10 +161,26 @@ export default function YanaSpeakScreen() {
     setShowJesusMode(true);
   };
 
-  const handleQuickNudge = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    // Navigate to quick nudge or show a quick calm tip
+  const handleJesusModeClose = async () => {
+    setShowJesusMode(false);
+    // Increase calm score after Jesus Mode session
+    await updateCalmScore(1);
   };
+
+  const handleQuickNudge = async () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    // Quick calm boost
+    await updateCalmScore(0.5);
+  };
+
+  if (isLoading) {
+    return (
+      <View style={[styles.container, styles.loadingContainer]}>
+        <Ionicons name="heart" size={40} color={THEME.gold} />
+        <Text style={styles.loadingText}>Loading your calm...</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -115,15 +233,35 @@ export default function YanaSpeakScreen() {
                 ]}
               />
               <View style={styles.progressCenter}>
-                <Text style={styles.calmScoreValue}>{calmScore}</Text>
+                <Text style={styles.calmScoreValue}>{Math.round(calmScore)}</Text>
                 <Text style={styles.calmScoreMax}>/10</Text>
               </View>
             </View>
           </View>
 
           <Text style={styles.calmScoreMessage}>
-            {calmScore >= 7 ? "You're feeling peaceful today" : "Let's work on finding some calm"}
+            {calmScore >= 8 ? "You're feeling very peaceful today" :
+             calmScore >= 6 ? "You're feeling peaceful today" :
+             calmScore >= 4 ? "Let's work on finding more calm" :
+             "Take a moment to breathe"}
           </Text>
+          
+          {/* Calm Score Actions */}
+          <View style={styles.calmActions}>
+            <TouchableOpacity 
+              style={styles.calmActionBtn}
+              onPress={() => updateCalmScore(-1)}
+            >
+              <Ionicons name="remove-circle-outline" size={24} color={THEME.danger} />
+            </TouchableOpacity>
+            <Text style={styles.calmActionLabel}>Adjust your calm</Text>
+            <TouchableOpacity 
+              style={styles.calmActionBtn}
+              onPress={() => updateCalmScore(1)}
+            >
+              <Ionicons name="add-circle-outline" size={24} color={THEME.success} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Quick Nudge Button */}
@@ -201,7 +339,7 @@ export default function YanaSpeakScreen() {
       {/* Jesus Mode Modal */}
       <JesusModeModal 
         visible={showJesusMode}
-        onClose={() => setShowJesusMode(false)}
+        onClose={handleJesusModeClose}
       />
     </View>
   );
@@ -211,6 +349,15 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: THEME.background,
+  },
+  loadingContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 14,
+    color: THEME.textMuted,
   },
   header: {
     flexDirection: 'row',
@@ -331,6 +478,19 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: THEME.textSecondary,
     textAlign: 'center',
+    marginBottom: 16,
+  },
+  calmActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  calmActionBtn: {
+    padding: 8,
+  },
+  calmActionLabel: {
+    fontSize: 12,
+    color: THEME.textMuted,
   },
   // Quick Nudge
   quickNudgeButton: {
