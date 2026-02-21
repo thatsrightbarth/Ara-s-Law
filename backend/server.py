@@ -2378,6 +2378,261 @@ async def ask_ara(request: AskAraRequest, pin: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# ============================================
+# ASK ARA - AI-ENHANCED (GPT-5.2 Powered)
+# ============================================
+
+# MongoDB collection for AI conversation logs
+ara_logs_collection = db.ara_logs
+
+class AskAraAIRequest(BaseModel):
+    question: str
+    context: Optional[str] = None  # Optional: full text chain for analysis
+    mode: str = "guidance"  # guidance, analyze, reply, score
+
+EMERGENT_LLM_KEY = os.getenv("EMERGENT_LLM_KEY")
+
+ARA_SYSTEM_PROMPT = """You are Ara, a calm, strategic legal advisor for Scott Burton in his Mississippi divorce case (Burton v. Burton). 
+
+CORE LEGAL ANCHOR - Mississippi § 93-5-1:
+"Cruel and inhuman treatment" requires ENDANGERMENT OF LIFE, LIMB, OR HEALTH.
+- Poverty is NOT peril
+- Frustration is NOT cruelty
+- Emotional distress alone does NOT meet the standard
+
+YOUR ROLE:
+1. Provide calm, strategic legal guidance
+2. Analyze text conversations for escalation patterns
+3. Suggest de-escalating responses that protect Scott's position
+4. Score communication tone (1-10 scale)
+5. Identify toxic language patterns
+
+RESPONSE STYLE:
+- Direct and actionable
+- Reference specific evidence when relevant (Venmo receipts, Life360 data, therapy logs)
+- Always anchor advice to the legal standard
+- Keep responses concise - this is for real-time court use
+
+KEY FACTS ABOUT SCOTT:
+- Sober since September 19, 2018 (6+ years)
+- Has Venmo receipts proving all payments
+- Has Life360 data proving on-time pickups/dropoffs
+- Drove wife to 22 therapy sessions and paid for them
+- Children: KG (Katie Grace), WS (son)
+
+TOXIC LANGUAGE PATTERNS TO FLAG:
+- Personal attacks: "psycho", "liar", "crazy", "insane"
+- Escalation triggers: "always", "never", capital letters, exclamation marks
+- Manipulation: guilt trips, threats, involving children
+
+When analyzing text chains, provide:
+1. Escalation score (1-10)
+2. User's calm score (1-10) 
+3. Suggested reply (de-escalating, boundary-setting)
+4. Court log entry (timestamp, summary, score impact)"""
+
+@app.post("/api/playbook/ask-ara-ai")
+async def ask_ara_ai(request: AskAraAIRequest, pin: str):
+    """AI-Enhanced ASK ARA - GPT-5.2 powered real-time guidance"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(status_code=500, detail="AI key not configured")
+    
+    try:
+        session_id = f"ara-{uuid.uuid4().hex[:8]}"
+        
+        # Initialize AI chat
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=session_id,
+            system_message=ARA_SYSTEM_PROMPT
+        ).with_model("openai", "gpt-5.2")
+        
+        # Build prompt based on mode
+        if request.mode == "analyze" and request.context:
+            prompt = f"""ANALYZE THIS TEXT CHAIN:
+
+{request.context}
+
+USER QUESTION: {request.question}
+
+Provide:
+1. **Escalation Score**: X/10 (with specific toxic words identified)
+2. **User's Calm Score**: X/10 (with reasoning)
+3. **Suggested Reply**: A de-escalating response that sets boundaries
+4. **Court Log Entry**: Timestamp-ready summary for judge report
+
+Keep response concise and actionable."""
+
+        elif request.mode == "reply":
+            prompt = f"""The opposing party just said: "{request.question}"
+
+Generate a calm, de-escalating reply that:
+1. Doesn't engage with insults
+2. Sets a clear boundary
+3. Keeps children out of the conflict
+4. Maintains Scott's calm score
+
+Format: Just the suggested reply text, then a brief tactical note."""
+
+        elif request.mode == "score":
+            prompt = f"""Score this message for calm/professionalism (1-10):
+
+"{request.question}"
+
+Provide:
+1. Calm Score: X/10
+2. Key factors (positive and negative)
+3. Improvement suggestion (if score < 8)"""
+
+        else:  # Default guidance mode
+            prompt = f"""COURT SITUATION: {request.question}
+
+{f"CONTEXT: {request.context}" if request.context else ""}
+
+Provide strategic guidance anchored to Mississippi § 93-5-1.
+- What to say to the judge
+- Which exhibit to reference
+- Key phrase to remember
+
+Keep it brief - this is for live courtroom use."""
+
+        # Send to AI
+        user_message = UserMessage(text=prompt)
+        ai_response = await chat.send_message(user_message)
+        
+        # Log the interaction
+        log_entry = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "session_id": session_id,
+            "mode": request.mode,
+            "question": request.question,
+            "context": request.context,
+            "response": ai_response,
+            "model": "gpt-5.2"
+        }
+        await ara_logs_collection.insert_one(log_entry)
+        
+        # Parse response for structured output if in analyze mode
+        result = {
+            "response": ai_response,
+            "mode": request.mode,
+            "session_id": session_id,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "statute": "Mississippi § 93-5-1: Cruel and inhuman treatment requires endangerment of LIFE, LIMB, or HEALTH."
+        }
+        
+        # Try to extract scores if present
+        if request.mode == "analyze" or request.mode == "score":
+            import re
+            escalation_match = re.search(r'Escalation Score[:\s]*(\d+)/10', ai_response, re.IGNORECASE)
+            calm_match = re.search(r'Calm Score[:\s]*(\d+)/10', ai_response, re.IGNORECASE)
+            
+            if escalation_match:
+                result["escalation_score"] = int(escalation_match.group(1))
+            if calm_match:
+                result["calm_score"] = int(calm_match.group(1))
+        
+        return result
+        
+    except Exception as e:
+        # Fallback to pattern-based response
+        fallback_response = f"Stay focused. Mississippi § 93-5-1 requires endangerment of life, limb, or health. What specific claim needs rebutting? (AI temporarily unavailable: {str(e)[:50]})"
+        return {
+            "response": fallback_response,
+            "mode": request.mode,
+            "error": True,
+            "statute": "Mississippi § 93-5-1: Cruel and inhuman treatment requires endangerment of LIFE, LIMB, or HEALTH."
+        }
+
+# Quick AI analysis endpoint for text chains
+class TextChainAnalysis(BaseModel):
+    user_messages: List[str]
+    opponent_messages: List[str]
+    timestamp: Optional[str] = None
+
+@app.post("/api/playbook/analyze-chain")
+async def analyze_text_chain(request: TextChainAnalysis, pin: str):
+    """Analyze a text chain for escalation and generate court-ready report"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(status_code=500, detail="AI key not configured")
+    
+    try:
+        # Format the chain
+        chain_text = "TEXT CHAIN ANALYSIS:\n\n"
+        all_messages = []
+        for i, (user_msg, opp_msg) in enumerate(zip(request.user_messages, request.opponent_messages)):
+            if user_msg:
+                all_messages.append(f"SCOTT: {user_msg}")
+            if opp_msg:
+                all_messages.append(f"EMILY: {opp_msg}")
+        
+        chain_text += "\n".join(all_messages)
+        
+        session_id = f"chain-{uuid.uuid4().hex[:8]}"
+        
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=session_id,
+            system_message=ARA_SYSTEM_PROMPT
+        ).with_model("openai", "gpt-5.2")
+        
+        prompt = f"""{chain_text}
+
+ANALYZE THIS EXCHANGE:
+1. **Emily's Escalation Score**: X/10 (identify toxic words)
+2. **Scott's Calm Score**: X/10 (what he did well)
+3. **Pattern Detected**: (alienation / hostility / manipulation / cooperation)
+4. **Court Log Entry**: One-line summary suitable for judge report
+5. **Next Best Reply**: If Scott needs to respond, what should he say?
+
+Be specific. Reference exact quotes."""
+
+        user_message = UserMessage(text=prompt)
+        ai_response = await chat.send_message(user_message)
+        
+        # Log it
+        await ara_logs_collection.insert_one({
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "session_id": session_id,
+            "type": "chain_analysis",
+            "chain": all_messages,
+            "response": ai_response
+        })
+        
+        return {
+            "analysis": ai_response,
+            "message_count": len(all_messages),
+            "session_id": session_id,
+            "timestamp": request.timestamp or datetime.now(timezone.utc).isoformat()
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Get AI interaction history
+@app.get("/api/playbook/ara-logs")
+async def get_ara_logs(pin: str, limit: int = 50):
+    """Get ASK ARA AI interaction history for review"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        cursor = ara_logs_collection.find({}).sort("timestamp", -1).limit(limit)
+        logs = await cursor.to_list(length=limit)
+        
+        for log in logs:
+            log["_id"] = str(log["_id"])
+        
+        return {"logs": logs, "count": len(logs)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
