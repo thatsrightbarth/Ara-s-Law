@@ -564,6 +564,47 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: THEME.textMuted,
   },
+  // Voice Section
+  voiceSection: {
+    backgroundColor: THEME.card,
+    borderRadius: THEME.borderRadius.large,
+    padding: 20,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: THEME.sageBorder,
+  },
+  voiceSectionHeader: {
+    marginBottom: 16,
+  },
+  voiceSectionTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: THEME.textPrimary,
+  },
+  voiceSectionSubtitle: {
+    fontSize: 13,
+    color: THEME.textMuted,
+    marginTop: 4,
+  },
+  voiceRecorderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  voiceHint: {
+    fontSize: 13,
+    color: THEME.textMuted,
+    flex: 1,
+  },
+  voiceNotesSection: {
+    marginBottom: 20,
+  },
+  voiceNotesTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: THEME.textPrimary,
+    marginBottom: 12,
+  },
   // Quick Nudge
   quickNudgeButton: {
     backgroundColor: THEME.sage,
