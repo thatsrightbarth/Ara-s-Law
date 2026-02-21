@@ -2526,14 +2526,29 @@ Keep it brief - this is for live courtroom use."""
         
         # Try to extract scores if present
         if request.mode == "analyze" or request.mode == "score":
-            import re
-            escalation_match = re.search(r'Escalation Score[:\s]*(\d+)/10', ai_response, re.IGNORECASE)
-            calm_match = re.search(r'Calm Score[:\s]*(\d+)/10', ai_response, re.IGNORECASE)
+            # More flexible regex patterns for various AI output formats
+            escalation_patterns = [
+                r'Escalation Score[:\s\*]*(\d+)/10',
+                r'\*\*Escalation Score\*\*[:\s]*\*\*(\d+)/10',
+                r'Escalation[:\s]+(\d+)/10',
+            ]
+            calm_patterns = [
+                r'Calm Score[:\s\*]*(\d+)/10',
+                r'\*\*(?:User\'?s?\s*)?Calm Score\*\*[:\s]*\*\*(\d+)/10',
+                r'(?:User\'?s?\s*)?Calm Score[:\s]+(\d+)/10',
+            ]
             
-            if escalation_match:
-                result["escalation_score"] = int(escalation_match.group(1))
-            if calm_match:
-                result["calm_score"] = int(calm_match.group(1))
+            for pattern in escalation_patterns:
+                escalation_match = re.search(pattern, ai_response, re.IGNORECASE)
+                if escalation_match:
+                    result["escalation_score"] = int(escalation_match.group(1))
+                    break
+            
+            for pattern in calm_patterns:
+                calm_match = re.search(pattern, ai_response, re.IGNORECASE)
+                if calm_match:
+                    result["calm_score"] = int(calm_match.group(1))
+                    break
         
         return result
         
