@@ -30,6 +30,8 @@ export default function SplashScreen() {
   const taglineOpacity = useRef(new Animated.Value(0)).current;
   // eslint-disable-next-line react-hooks/refs
   const fadeOut = useRef(new Animated.Value(1)).current;
+  // eslint-disable-next-line react-hooks/refs
+  const glowPulse = useRef(new Animated.Value(0.3)).current;
 
   // Load and play welcome audio
   useEffect(() => {
@@ -92,6 +94,23 @@ export default function SplashScreen() {
   }, []);
 
   useEffect(() => {
+    // Sage glow pulse animation
+    const glowAnimation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowPulse, {
+          toValue: 0.6,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(glowPulse, {
+          toValue: 0.3,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    glowAnimation.start();
+
     // Sequence of animations
     const animation = Animated.sequence([
       // Heart fade in
@@ -146,6 +165,7 @@ export default function SplashScreen() {
     ]);
 
     animation.start(async () => {
+      glowAnimation.stop();
       // Stop audio and navigate
       if (soundRef.current) {
         await soundRef.current.stopAsync();
@@ -154,12 +174,23 @@ export default function SplashScreen() {
       router.replace('/yanaspeak');
     });
 
-    return () => animation.stop();
-  }, [router, heartScale, heartOpacity, textOpacity, taglineOpacity, fadeOut]);
+    return () => {
+      animation.stop();
+      glowAnimation.stop();
+    };
+  }, [router, heartScale, heartOpacity, textOpacity, taglineOpacity, fadeOut, glowPulse]);
 
   return (
     <Animated.View style={[styles.container, { opacity: fadeOut }]}>
-      {/* Pulsing Gold Heart */}
+      {/* Sage Glow Background */}
+      <Animated.View 
+        style={[
+          styles.glowBackground,
+          { opacity: glowPulse }
+        ]}
+      />
+      
+      {/* Pulsing Sage Heart */}
       <Animated.View 
         style={[
           styles.heartContainer,
@@ -169,7 +200,7 @@ export default function SplashScreen() {
           }
         ]}
       >
-        <Ionicons name="heart" size={80} color={THEME.gold} />
+        <Ionicons name="heart" size={80} color={THEME.sage} />
       </Animated.View>
 
       {/* Main Text */}
@@ -207,13 +238,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 40,
   },
+  glowBackground: {
+    position: 'absolute',
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: THEME.sage,
+  },
   heartContainer: {
     marginBottom: 32,
-    shadowColor: THEME.gold,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 16,
-    elevation: 8,
+    shadowColor: THEME.sage,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: 24,
+    elevation: 12,
   },
   mainText: {
     fontSize: 28,
@@ -225,7 +263,7 @@ const styles = StyleSheet.create({
   tagline: {
     fontSize: 36,
     fontWeight: '700',
-    color: THEME.gold,
+    color: THEME.sage,
     textAlign: 'center',
     letterSpacing: 2,
   },
