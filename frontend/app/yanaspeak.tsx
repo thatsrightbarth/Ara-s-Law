@@ -494,13 +494,13 @@ const styles = StyleSheet.create({
   },
   // Quick Nudge
   quickNudgeButton: {
-    backgroundColor: THEME.gold,
+    backgroundColor: THEME.sage,
     borderRadius: THEME.borderRadius.large,
     padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 20,
-    shadowColor: THEME.gold,
+    shadowColor: THEME.sage,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
