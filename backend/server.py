@@ -4,7 +4,7 @@ from fastapi.responses import FileResponse, StreamingResponse, Response
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel
 from typing import List, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 from bson import ObjectId
 import os
 import base64
@@ -13,6 +13,7 @@ import json
 import csv
 import zipfile
 import re
+import tempfile
 from PIL import Image
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
@@ -23,7 +24,7 @@ from Crypto.Random import get_random_bytes
 from Crypto.Util.Padding import pad, unpad
 import hashlib
 from dotenv import load_dotenv
-from emergentintegrations.llm.openai import OpenAITextToSpeech
+from emergentintegrations.llm.openai import OpenAITextToSpeech, OpenAISpeechToText, chat_completion
 from truth_engine import (
     MemoryFeedEngine,
     LiveTruthEngine,
@@ -49,6 +50,16 @@ def get_tts_client():
         if api_key:
             tts_client = OpenAITextToSpeech(api_key=api_key)
     return tts_client
+
+# Initialize STT client
+stt_client = None
+def get_stt_client():
+    global stt_client
+    if stt_client is None:
+        api_key = os.getenv("EMERGENT_LLM_KEY")
+        if api_key:
+            stt_client = OpenAISpeechToText(api_key=api_key)
+    return stt_client
 
 app.add_middleware(
     CORSMiddleware,
