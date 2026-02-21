@@ -19,22 +19,22 @@ const { width } = Dimensions.get('window');
 export default function YanaSpeakScreen() {
   const router = useRouter();
   const [showJesusMode, setShowJesusMode] = useState(false);
-  const [calmScore, setCalmScore] = useState(7);
+  const [calmScore] = useState(7);
   
-  // Animations
-  const heartPulse = useRef(new Animated.Value(1)).current;
-  const progressAnim = useRef(new Animated.Value(0)).current;
+  // Use refs properly
+  const heartPulse = useRef(new Animated.Value(1));
+  const progressAnim = useRef(new Animated.Value(0));
 
   useEffect(() => {
     // Pulse heart animation
     const pulse = Animated.loop(
       Animated.sequence([
-        Animated.timing(heartPulse, {
+        Animated.timing(heartPulse.current, {
           toValue: 1.1,
           duration: 800,
           useNativeDriver: true,
         }),
-        Animated.timing(heartPulse, {
+        Animated.timing(heartPulse.current, {
           toValue: 1,
           duration: 800,
           useNativeDriver: true,
@@ -44,14 +44,14 @@ export default function YanaSpeakScreen() {
     pulse.start();
 
     // Progress ring animation
-    Animated.timing(progressAnim, {
+    Animated.timing(progressAnim.current, {
       toValue: calmScore / 10,
       duration: 1500,
       useNativeDriver: false,
     }).start();
 
     return () => pulse.stop();
-  }, []);
+  }, [calmScore]);
 
   const handleJesusMode = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -69,7 +69,7 @@ export default function YanaSpeakScreen() {
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Text style={styles.greeting}>Good morning</Text>
-          <Text style={styles.userName}>You're doing great</Text>
+          <Text style={styles.userName}>{"You're doing great"}</Text>
         </View>
         
         {/* Jesus Mode Button - Gold Cross */}
@@ -90,8 +90,8 @@ export default function YanaSpeakScreen() {
         {/* Calm Score Card */}
         <View style={styles.calmScoreCard}>
           <View style={styles.calmScoreHeader}>
-            <Text style={styles.calmScoreLabel}>Today's Calm Score</Text>
-            <Animated.View style={{ transform: [{ scale: heartPulse }] }}>
+            <Text style={styles.calmScoreLabel}>{"Today's Calm Score"}</Text>
+            <Animated.View style={{ transform: [{ scale: heartPulse.current }] }}>
               <Text style={styles.heartEmoji}>❤️</Text>
             </Animated.View>
           </View>
@@ -105,7 +105,7 @@ export default function YanaSpeakScreen() {
                   styles.progressFill,
                   {
                     transform: [
-                      { rotate: progressAnim.interpolate({
+                      { rotate: progressAnim.current.interpolate({
                         inputRange: [0, 1],
                         outputRange: ['0deg', '360deg'],
                       })},
@@ -192,7 +192,7 @@ export default function YanaSpeakScreen() {
         <View style={styles.affirmationCard}>
           <Ionicons name="sunny" size={20} color={THEME.gold} />
           <Text style={styles.affirmationText}>
-            "You are not alone. Every breath is a fresh start."
+            &quot;You are not alone. Every breath is a fresh start.&quot;
           </Text>
         </View>
       </ScrollView>
