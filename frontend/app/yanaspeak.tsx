@@ -21,20 +21,21 @@ export default function YanaSpeakScreen() {
   const [showJesusMode, setShowJesusMode] = useState(false);
   const [calmScore] = useState(7);
   
-  // Use refs properly
-  const heartPulse = useRef(new Animated.Value(1));
-  const progressAnim = useRef(new Animated.Value(0));
+  // eslint-disable-next-line react-hooks/refs
+  const heartPulse = useRef(new Animated.Value(1)).current;
+  // eslint-disable-next-line react-hooks/refs
+  const progressAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     // Pulse heart animation
     const pulse = Animated.loop(
       Animated.sequence([
-        Animated.timing(heartPulse.current, {
+        Animated.timing(heartPulse, {
           toValue: 1.1,
           duration: 800,
           useNativeDriver: true,
         }),
-        Animated.timing(heartPulse.current, {
+        Animated.timing(heartPulse, {
           toValue: 1,
           duration: 800,
           useNativeDriver: true,
@@ -44,14 +45,14 @@ export default function YanaSpeakScreen() {
     pulse.start();
 
     // Progress ring animation
-    Animated.timing(progressAnim.current, {
+    Animated.timing(progressAnim, {
       toValue: calmScore / 10,
       duration: 1500,
       useNativeDriver: false,
     }).start();
 
     return () => pulse.stop();
-  }, [calmScore]);
+  }, [calmScore, heartPulse, progressAnim]);
 
   const handleJesusMode = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -91,7 +92,7 @@ export default function YanaSpeakScreen() {
         <View style={styles.calmScoreCard}>
           <View style={styles.calmScoreHeader}>
             <Text style={styles.calmScoreLabel}>{"Today's Calm Score"}</Text>
-            <Animated.View style={{ transform: [{ scale: heartPulse.current }] }}>
+            <Animated.View style={{ transform: [{ scale: heartPulse }] }}>
               <Text style={styles.heartEmoji}>❤️</Text>
             </Animated.View>
           </View>
@@ -105,7 +106,7 @@ export default function YanaSpeakScreen() {
                   styles.progressFill,
                   {
                     transform: [
-                      { rotate: progressAnim.current.interpolate({
+                      { rotate: progressAnim.interpolate({
                         inputRange: [0, 1],
                         outputRange: ['0deg', '360deg'],
                       })},
