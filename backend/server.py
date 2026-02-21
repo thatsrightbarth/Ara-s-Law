@@ -1,6 +1,6 @@
 from fastapi import FastAPI, File, UploadFile, HTTPException, Form, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse, Response
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel
 from typing import List, Optional
@@ -23,6 +23,7 @@ from Crypto.Random import get_random_bytes
 from Crypto.Util.Padding import pad, unpad
 import hashlib
 from dotenv import load_dotenv
+from emergentintegrations.llm.openai import OpenAITextToSpeech
 from truth_engine import (
     MemoryFeedEngine,
     LiveTruthEngine,
@@ -38,6 +39,16 @@ from ltrt_engine import TRANSCRIPT_LIES, EVIDENCE_MATCHES, VOICE_CUES, build_ltr
 load_dotenv()
 
 app = FastAPI()
+
+# Initialize TTS client
+tts_client = None
+def get_tts_client():
+    global tts_client
+    if tts_client is None:
+        api_key = os.getenv("EMERGENT_LLM_KEY")
+        if api_key:
+            tts_client = OpenAITextToSpeech(api_key=api_key)
+    return tts_client
 
 app.add_middleware(
     CORSMiddleware,
