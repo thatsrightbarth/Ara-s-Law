@@ -1,24 +1,30 @@
-// YanaSpeak v2 - Warm Theme
-// Investor-ready color palette
+// YanaSpeak v2 - Sage Green Theme
+// Garden-calm aesthetic - fresh air after a fight
 
 export const THEME = {
   // Primary colors
-  background: '#FDF8F0',       // Warm cream background
-  backgroundDark: '#F5EDE0',   // Slightly darker cream
+  background: '#FDF8F0',       // Warm beige background
+  backgroundDark: '#F5EDE0',   // Slightly darker beige
   
-  // Gold accents
-  gold: '#C9A96E',             // Soft gold (primary accent)
-  goldBright: '#d4af37',       // Bright gold (highlights)
-  goldBorder: '#d4af37',       // Gold border
+  // Sage green accents (PRIMARY)
+  sage: '#A8CABA',             // Soft sage (primary accent)
+  sageBright: '#8FB69C',       // Lighter sage (highlights, active tabs)
+  sageBorder: '#8FB69C',       // Sage border
+  sageGlow: '#A8CABA',         // Sage glow effect
+  
+  // Legacy gold (kept for reference, not used)
+  gold: '#A8CABA',             // Mapped to sage
+  goldBright: '#8FB69C',       // Mapped to sage bright
+  goldBorder: '#8FB69C',       // Mapped to sage border
   
   // Cream cards
   card: '#fffaf0',             // Cream card background
-  cardBorder: '#d4af37',       // Gold card border
+  cardBorder: '#8FB69C',       // Sage card border
   
   // Text colors
-  textPrimary: '#2C2416',      // Dark brown text
-  textSecondary: '#6B5B4C',    // Medium brown text
-  textMuted: '#9B8B7C',        // Muted brown text
+  textPrimary: '#3a3a3a',      // Charcoal text
+  textSecondary: '#5a5a5a',    // Medium gray text
+  textMuted: '#8a8a8a',        // Muted gray text
   textLight: '#FFFFFF',        // White text
   
   // Status colors
@@ -27,12 +33,12 @@ export const THEME = {
   danger: '#E57373',           // Soft red
   
   // Special
-  heartGold: '#C9A96E',        // Heart/love gold
+  heartSage: '#A8CABA',        // Heart/love sage
   prayerPurple: '#9575CD',     // Prayer/spiritual purple
   calmBlue: '#81D4FA',         // Calm/peace blue
   
   // Shadows
-  shadowColor: 'rgba(201, 169, 110, 0.15)',
+  shadowColor: 'rgba(168, 202, 186, 0.2)',
   
   // Border radius
   borderRadius: {
