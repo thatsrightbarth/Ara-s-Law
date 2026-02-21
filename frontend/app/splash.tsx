@@ -15,24 +15,24 @@ const { width, height } = Dimensions.get('window');
 export default function SplashScreen() {
   const router = useRouter();
   
-  // Animations
-  const heartScale = useRef(new Animated.Value(0.8)).current;
-  const heartOpacity = useRef(new Animated.Value(0)).current;
-  const textOpacity = useRef(new Animated.Value(0)).current;
-  const taglineOpacity = useRef(new Animated.Value(0)).current;
-  const fadeOut = useRef(new Animated.Value(1)).current;
+  // Use refs properly (don't access .current during render)
+  const heartScale = useRef(new Animated.Value(0.8));
+  const heartOpacity = useRef(new Animated.Value(0));
+  const textOpacity = useRef(new Animated.Value(0));
+  const taglineOpacity = useRef(new Animated.Value(0));
+  const fadeOut = useRef(new Animated.Value(1));
 
   useEffect(() => {
     // Sequence of animations
     const animation = Animated.sequence([
       // Heart fade in
       Animated.parallel([
-        Animated.timing(heartOpacity, {
+        Animated.timing(heartOpacity.current, {
           toValue: 1,
           duration: 600,
           useNativeDriver: true,
         }),
-        Animated.timing(heartScale, {
+        Animated.timing(heartScale.current, {
           toValue: 1,
           duration: 600,
           useNativeDriver: true,
@@ -41,12 +41,12 @@ export default function SplashScreen() {
       // Pulse animation loop (3 pulses)
       Animated.loop(
         Animated.sequence([
-          Animated.timing(heartScale, {
+          Animated.timing(heartScale.current, {
             toValue: 1.15,
             duration: 400,
             useNativeDriver: true,
           }),
-          Animated.timing(heartScale, {
+          Animated.timing(heartScale.current, {
             toValue: 1,
             duration: 400,
             useNativeDriver: true,
@@ -55,13 +55,13 @@ export default function SplashScreen() {
         { iterations: 3 }
       ),
       // Text fade in
-      Animated.timing(textOpacity, {
+      Animated.timing(textOpacity.current, {
         toValue: 1,
         duration: 500,
         useNativeDriver: true,
       }),
       // Tagline fade in
-      Animated.timing(taglineOpacity, {
+      Animated.timing(taglineOpacity.current, {
         toValue: 1,
         duration: 500,
         useNativeDriver: true,
@@ -69,7 +69,7 @@ export default function SplashScreen() {
       // Wait a moment
       Animated.delay(800),
       // Fade out everything
-      Animated.timing(fadeOut, {
+      Animated.timing(fadeOut.current, {
         toValue: 0,
         duration: 500,
         useNativeDriver: true,
@@ -82,17 +82,17 @@ export default function SplashScreen() {
     });
 
     return () => animation.stop();
-  }, []);
+  }, [router]);
 
   return (
-    <Animated.View style={[styles.container, { opacity: fadeOut }]}>
+    <Animated.View style={[styles.container, { opacity: fadeOut.current }]}>
       {/* Pulsing Gold Heart */}
       <Animated.View 
         style={[
           styles.heartContainer,
           {
-            opacity: heartOpacity,
-            transform: [{ scale: heartScale }],
+            opacity: heartOpacity.current,
+            transform: [{ scale: heartScale.current }],
           }
         ]}
       >
@@ -100,18 +100,18 @@ export default function SplashScreen() {
       </Animated.View>
 
       {/* Main Text */}
-      <Animated.Text style={[styles.mainText, { opacity: textOpacity }]}>
-        You're not alone.
+      <Animated.Text style={[styles.mainText, { opacity: textOpacity.current }]}>
+        {"You're not alone."}
       </Animated.Text>
 
       {/* Tagline */}
-      <Animated.Text style={[styles.tagline, { opacity: taglineOpacity }]}>
+      <Animated.Text style={[styles.tagline, { opacity: taglineOpacity.current }]}>
         Speak.
       </Animated.Text>
 
       {/* Subtle YanaSpeak branding */}
       <View style={styles.brandingContainer}>
-        <Animated.Text style={[styles.branding, { opacity: taglineOpacity }]}>
+        <Animated.Text style={[styles.branding, { opacity: taglineOpacity.current }]}>
           YanaSpeak
         </Animated.Text>
       </View>
