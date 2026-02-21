@@ -81,7 +81,7 @@ export default function ProfileScreen() {
       <View style={styles.header}>
         <View style={styles.avatarContainer}>
           <View style={styles.avatar}>
-            <Ionicons name="person" size={40} color={THEME.gold} />
+            <Ionicons name="person" size={40} color={THEME.sage} />
           </View>
           <View style={styles.avatarBadge}>
             <Ionicons name="heart" size={12} color={THEME.textLight} />
@@ -98,7 +98,7 @@ export default function ProfileScreen() {
           <Text style={styles.statLabel}>Day Streak</Text>
         </View>
         <View style={[styles.statCard, styles.statCardHighlight]}>
-          <Ionicons name="flame" size={24} color={THEME.gold} />
+          <Ionicons name="flame" size={24} color={THEME.sage} />
         </View>
         <View style={styles.statCard}>
           <Text style={styles.statValue}>{totalSessions}</Text>
@@ -114,7 +114,7 @@ export default function ProfileScreen() {
         {vibes.map((item) => (
           <View key={item.id} style={styles.vibeCard}>
             <View style={styles.vibeIcon}>
-              <Ionicons name={item.icon as any} size={20} color={THEME.gold} />
+              <Ionicons name={item.icon as any} size={20} color={THEME.sage} />
             </View>
             <View style={styles.vibeContent}>
               <Text style={styles.vibeLabel}>{item.label}</Text>
@@ -170,7 +170,7 @@ export default function ProfileScreen() {
             onPress={handleEmailInvite}
             data-testid="email-invite-btn"
           >
-            <Ionicons name="mail" size={20} color={THEME.gold} />
+            <Ionicons name="mail" size={20} color={THEME.sage} />
             <Text style={styles.emailButtonText}>Email Invite</Text>
           </TouchableOpacity>
         </View>
@@ -225,11 +225,11 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: 'rgba(201, 169, 110, 0.15)',
+    backgroundColor: 'rgba(168, 202, 186, 0.15)',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: THEME.gold,
+    borderColor: THEME.sage,
   },
   avatarBadge: {
     position: 'absolute',
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: THEME.gold,
+    backgroundColor: THEME.sage,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
@@ -268,16 +268,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minWidth: 90,
     borderWidth: 1,
-    borderColor: 'rgba(201, 169, 110, 0.2)',
+    borderColor: 'rgba(168, 202, 186, 0.2)',
   },
   statCardHighlight: {
-    backgroundColor: 'rgba(201, 169, 110, 0.1)',
-    borderColor: THEME.gold,
+    backgroundColor: 'rgba(168, 202, 186, 0.1)',
+    borderColor: THEME.sage,
   },
   statValue: {
     fontSize: 24,
     fontWeight: '700',
-    color: THEME.gold,
+    color: THEME.sage,
   },
   statLabel: {
     fontSize: 12,
@@ -308,13 +308,13 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: 'rgba(201, 169, 110, 0.15)',
+    borderColor: 'rgba(168, 202, 186, 0.15)',
   },
   vibeIcon: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(201, 169, 110, 0.1)',
+    backgroundColor: 'rgba(168, 202, 186, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
     padding: 0,
     borderBottomWidth: 1,
-    borderBottomColor: THEME.gold,
+    borderBottomColor: THEME.sage,
   },
   editButton: {
     padding: 8,
@@ -350,7 +350,7 @@ const styles = StyleSheet.create({
     borderRadius: THEME.borderRadius.large,
     padding: 20,
     borderWidth: 1,
-    borderColor: THEME.goldBorder,
+    borderColor: THEME.sageBorder,
   },
   inviteCodeContainer: {
     alignItems: 'center',
@@ -364,11 +364,11 @@ const styles = StyleSheet.create({
   inviteCode: {
     fontSize: 32,
     fontWeight: '700',
-    color: THEME.gold,
+    color: THEME.sage,
     letterSpacing: 4,
   },
   inviteButton: {
-    backgroundColor: THEME.gold,
+    backgroundColor: THEME.sage,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -391,10 +391,10 @@ const styles = StyleSheet.create({
     borderRadius: THEME.borderRadius.medium,
     gap: 8,
     borderWidth: 1,
-    borderColor: THEME.gold,
+    borderColor: THEME.sage,
   },
   emailButtonText: {
-    color: THEME.gold,
+    color: THEME.sage,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -404,14 +404,14 @@ const styles = StyleSheet.create({
     borderRadius: THEME.borderRadius.medium,
     marginBottom: 24,
     borderWidth: 1,
-    borderColor: 'rgba(201, 169, 110, 0.15)',
+    borderColor: 'rgba(168, 202, 186, 0.15)',
   },
   settingsItem: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(201, 169, 110, 0.1)',
+    borderBottomColor: 'rgba(168, 202, 186, 0.1)',
   },
   settingsText: {
     flex: 1,
