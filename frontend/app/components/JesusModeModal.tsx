@@ -131,7 +131,7 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.crossIcon}>
-              <Ionicons name="add" size={32} color={THEME.gold} />
+              <Ionicons name="add" size={32} color={THEME.sage} />
             </View>
             <Text style={styles.title}>Jesus Mode</Text>
             <Text style={styles.subtitle}>Find peace in His presence</Text>
@@ -190,7 +190,7 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
                     { transform: [{ scale: breathScale }] }
                   ]}
                 >
-                  <Ionicons name="heart" size={40} color={THEME.gold} />
+                  <Ionicons name="heart" size={40} color={THEME.sage} />
                 </Animated.View>
                 <Text style={styles.breathText}>
                   {breathPhase === 'inhale' && 'Breathe in...'}
@@ -210,7 +210,7 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
 
               {/* Affirmation */}
               <View style={styles.affirmationBox}>
-                <Ionicons name="sparkles" size={16} color={THEME.gold} />
+                <Ionicons name="sparkles" size={16} color={THEME.sage} />
                 <Text style={styles.affirmationText}>{currentScripture.affirmation}</Text>
               </View>
 
@@ -310,10 +310,10 @@ const styles = StyleSheet.create({
     minHeight: 100,
     textAlignVertical: 'top',
     borderWidth: 1,
-    borderColor: 'rgba(201, 169, 110, 0.3)',
+    borderColor: 'rgba(168, 202, 186, 0.3)',
   },
   submitButton: {
-    backgroundColor: THEME.gold,
+    backgroundColor: THEME.sage,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -351,11 +351,11 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: THEME.goldBorder,
+    borderColor: THEME.sageBorder,
   },
   emotionTagText: {
     fontSize: 12,
-    color: THEME.gold,
+    color: THEME.sage,
     fontWeight: '500',
   },
   // Scripture Section
@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: 'rgba(201, 169, 110, 0.15)',
+    backgroundColor: 'rgba(168, 202, 186, 0.15)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
   },
   breathInstruction: {
     fontSize: 14,
-    color: THEME.gold,
+    color: THEME.sage,
     fontStyle: 'italic',
     marginTop: 4,
     textAlign: 'center',
@@ -394,7 +394,7 @@ const styles = StyleSheet.create({
     padding: 20,
     width: '100%',
     borderLeftWidth: 3,
-    borderLeftColor: THEME.gold,
+    borderLeftColor: THEME.sage,
   },
   scriptureVerse: {
     fontSize: 16,
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
   },
   scriptureReference: {
     fontSize: 14,
-    color: THEME.gold,
+    color: THEME.sage,
     fontWeight: '600',
     textAlign: 'right',
   },
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: 'rgba(201, 169, 110, 0.1)',
+    backgroundColor: 'rgba(168, 202, 186, 0.1)',
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: THEME.borderRadius.medium,
@@ -453,7 +453,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 12,
     borderRadius: THEME.borderRadius.medium,
-    backgroundColor: THEME.gold,
+    backgroundColor: THEME.sage,
     gap: 6,
   },
   doneButtonText: {
