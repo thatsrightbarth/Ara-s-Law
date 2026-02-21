@@ -68,6 +68,16 @@ export default function YanaSpeakScreen() {
     streak: 0, points: 0, badges: []
   });
   
+  // Jesus Mode & Mirror states
+  const [showJesusMode, setShowJesusMode] = useState(false);
+  const [showMirror, setShowMirror] = useState(false);
+  const [mirrorData, setMirrorData] = useState<{
+    userMessage: string;
+    userCalmScore: number;
+    softerSuggestion?: string;
+    aiSofterVersion?: string;
+  } | null>(null);
+  
   const scrollViewRef = useRef<ScrollView>(null);
 
   useEffect(() => {
