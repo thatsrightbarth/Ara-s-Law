@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { YANASPEAK_THEME as theme, getCalmColor } from '../styles/yanaspeak-theme';
+import VoiceRecorder from '../components/VoiceRecorder';
 
 const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL || 'http://localhost:8001';
 const BURTON_PIN = '2424';
@@ -28,6 +29,8 @@ type Message = {
   text: string;
   timestamp: string;
   calm_score: number;
+  is_voice?: boolean;
+  tone?: string;
   escalation_score: number;
   flags: string[];
   category: string;
