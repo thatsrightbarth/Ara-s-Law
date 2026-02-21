@@ -105,7 +105,7 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
     }
     setIsBreathing(false);
     setShowScripture(false);
-    breathScale.setValue(1);
+    breathScale.current.setValue(1);
   };
 
   return (
@@ -115,7 +115,7 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
       animationType="none"
       onRequestClose={handleClose}
     >
-      <Animated.View style={[styles.overlay, { opacity: fadeAnim }]}>
+      <Animated.View style={[styles.overlay, { opacity: fadeAnim.current }]}>
         <View style={styles.container}>
           {/* Close Button */}
           <TouchableOpacity 
