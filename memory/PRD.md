@@ -24,21 +24,23 @@ Build "YanaSpeak v2" - an investor-ready wellness/mental health app with spiritu
 
 ### 3. Investor Polish (P1) ✅
 
-#### Splash Screen (`splash.tsx`)
+#### Splash Screen with Audio (`splash.tsx`) ✅ NEW
 - 3-sec animated sequence
 - Beige background with warm theme
 - Pulsing gold heart animation
 - Text: "You're not alone. Speak."
-- Subtle YanaSpeak branding
+- **OpenAI TTS Audio** - nova voice, 0.8x speed, soft/breathy
+- Uses expo-av for audio playback
 - Auto-redirects to main dashboard
 
-#### Dashboard (`yanaspeak.tsx`)
+#### Dashboard with Calm Score Persistence (`yanaspeak.tsx`) ✅ NEW
 - Home screen with "Today's Calm Score: ❤️ 7"
+- **Calm score saved to AsyncStorage daily**
+- +/- buttons to adjust calm manually
+- Jesus Mode increases calm score by 1
+- Quick Nudge gives +0.5 boost
 - Animated progress ring in gold
 - Pulsing heart animation
-- "Quick Nudge" gold button
-- Action cards: Playbook, Pray, Speak, Profile
-- Daily affirmation card
 
 #### Profile Tab (`profile.tsx`)
 - "Your Vibe" section with editable fields
@@ -53,26 +55,55 @@ Build "YanaSpeak v2" - an investor-ready wellness/mental health app with spiritu
 - Rounded corners everywhere
 - No harsh colors or bars
 
+## Backend Endpoints
+
+### TTS Audio Generation
+```
+GET /api/yanaspeak/welcome-audio
+- Returns MP3 audio file
+- OpenAI TTS with nova voice
+- 0.8x speed for soft/breathy effect
+
+GET /api/yanaspeak/welcome-audio-base64
+- Returns base64 encoded audio
+- For embedding in frontend
+```
+
 ## File Structure
 
 ```
 /app/frontend/app/
 ├── theme.ts              # Theme colors + scriptures database
-├── splash.tsx            # Animated splash screen
-├── yanaspeak.tsx         # Main dashboard
+├── splash.tsx            # Animated splash + TTS audio
+├── yanaspeak.tsx         # Dashboard + calm score persistence
 ├── profile.tsx           # User profile + invite
 ├── playbook.tsx          # Updated with warm theme
 ├── _layout.tsx           # Root layout with Jesus Mode button
 └── components/
     └── JesusModeModal.tsx  # Scripture + breathing modal
+
+/app/backend/
+├── server.py             # Includes TTS endpoints
+└── .env                  # EMERGENT_LLM_KEY for TTS
 ```
 
 ## Technical Details
 
-### Theme System (`theme.ts`)
-- Exported constants: THEME, SCRIPTURES, detectEmotion()
-- 10+ scripture entries for different emotions
-- Automatic emotion detection from user input
+### Audio Integration
+- **expo-av** for audio playback
+- **OpenAI TTS** via emergentintegrations library
+- Voice: nova (energetic but warm)
+- Speed: 0.8x (slow, breathy)
+- Format: MP3
+- Cached for 24 hours on backend
+
+### Calm Score Persistence
+- **AsyncStorage** for local storage
+- Keys:
+  - `yanaspeak_calm_score`: Current day's score
+  - `yanaspeak_calm_history`: Last 30 days
+- Auto-resets daily with default score of 7
+- Range: 1-10
 
 ### Animations
 - React Native Animated API
@@ -85,13 +116,14 @@ Build "YanaSpeak v2" - an investor-ready wellness/mental health app with spiritu
 - Splash → Dashboard → Profile/Playbook flows
 
 ## What's Working
-- ✅ Splash screen with animations
-- ✅ Dashboard with Calm Score
-- ✅ Jesus Mode modal with scriptures
+- ✅ Splash screen with animations + TTS audio
+- ✅ Dashboard with persistent Calm Score
+- ✅ Jesus Mode modal with scriptures (increases calm)
+- ✅ Quick Nudge (mini calm boost)
 - ✅ Warm cream/gold theme
 - ✅ Profile with invite sharing
 - ✅ Haptic feedback
-- ✅ Backend health check
+- ✅ Backend TTS endpoint
 
 ## Known Issues
 - Ngrok tunnel is unstable (infrastructure issue)
@@ -99,13 +131,13 @@ Build "YanaSpeak v2" - an investor-ready wellness/mental health app with spiritu
 
 ## PIN / Credentials
 - App PIN: `2424` (used for invite sharing)
+- Backend uses EMERGENT_LLM_KEY for TTS
 
 ## Next Steps (Future)
 1. Voice recording feature (Speak button)
-2. Session persistence
-3. Audio welcome on splash
-4. Calm score tracking over time
-5. Push notifications
+2. Push notifications
+3. Calm score analytics/trends
+4. Share calm score to social
 
 ## Date
-February 21, 2026 - Initial YanaSpeak v2 implementation
+February 21, 2026 - Added TTS audio + calm score persistence
