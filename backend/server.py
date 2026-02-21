@@ -2649,6 +2649,455 @@ async def get_ara_logs(pin: str, limit: int = 50):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# ============================================
+# YANASPEAK - INTERNAL FAMILY MESSAGING
+# ============================================
+
+# Collections for YanaSpeak
+yanaspeak_threads_collection = db.yanaspeak_threads
+yanaspeak_messages_collection = db.yanaspeak_messages
+yanaspeak_users_collection = db.yanaspeak_users
+yanaspeak_baselines_collection = db.yanaspeak_baselines
+
+# Models
+class YanaSpeakUser(BaseModel):
+    email: str
+    name: str
+    role: str = "member"  # member, pro_se, counsel, gal, mediator
+    phone: Optional[str] = None
+
+class YanaSpeakThread(BaseModel):
+    thread_type: str  # family, counsel
+    name: str
+    members: List[str]  # List of user emails
+    created_by: str
+
+class YanaSpeakMessage(BaseModel):
+    thread_id: str
+    sender_email: str
+    text: str
+    is_voice: bool = False
+    location: Optional[dict] = None  # GPS data
+
+class BaselineUpload(BaseModel):
+    user_email: str
+    messages: List[str]  # Old text messages to learn from
+
+class PreSendAnalysis(BaseModel):
+    text: str
+    sender_email: str
+
+# Create/Join a user
+@app.post("/api/yanaspeak/users")
+async def create_yanaspeak_user(user: YanaSpeakUser, pin: str):
+    """Create or update a YanaSpeak user"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        existing = await yanaspeak_users_collection.find_one({"email": user.email})
+        if existing:
+            await yanaspeak_users_collection.update_one(
+                {"email": user.email},
+                {"$set": {"name": user.name, "role": user.role, "phone": user.phone}}
+            )
+            return {"status": "updated", "email": user.email}
+        
+        user_doc = {
+            "email": user.email,
+            "name": user.name,
+            "role": user.role,
+            "phone": user.phone,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "calm_points": 0,
+            "current_streak": 0,
+            "badges": []
+        }
+        await yanaspeak_users_collection.insert_one(user_doc)
+        return {"status": "created", "email": user.email}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Get all users
+@app.get("/api/yanaspeak/users")
+async def get_yanaspeak_users(pin: str):
+    """Get all YanaSpeak users"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        cursor = yanaspeak_users_collection.find({}, {"_id": 0})
+        users = await cursor.to_list(length=100)
+        return {"users": users}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Create a thread (Family or Counsel)
+@app.post("/api/yanaspeak/threads")
+async def create_yanaspeak_thread(thread: YanaSpeakThread, pin: str):
+    """Create a new thread (family or counsel)"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        thread_doc = {
+            "thread_type": thread.thread_type,
+            "name": thread.name,
+            "members": thread.members,
+            "created_by": thread.created_by,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "message_count": 0,
+            "last_activity": datetime.now(timezone.utc).isoformat()
+        }
+        result = await yanaspeak_threads_collection.insert_one(thread_doc)
+        return {"thread_id": str(result.inserted_id), "name": thread.name, "type": thread.thread_type}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Get threads for a user
+@app.get("/api/yanaspeak/threads")
+async def get_yanaspeak_threads(pin: str, user_email: Optional[str] = None):
+    """Get all threads (optionally filtered by user)"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        query = {}
+        if user_email:
+            query["members"] = user_email
+        
+        cursor = yanaspeak_threads_collection.find(query)
+        threads = await cursor.to_list(length=100)
+        
+        for thread in threads:
+            thread["_id"] = str(thread["_id"])
+        
+        return {"threads": threads}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# PRE-SEND ANALYSIS - The magic happens here
+@app.post("/api/yanaspeak/analyze-before-send")
+async def analyze_before_send(request: PreSendAnalysis, pin: str):
+    """Analyze a message BEFORE sending - provides tone feedback and suggestions"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        # Get user's baseline if exists
+        baseline = await yanaspeak_baselines_collection.find_one({"email": request.sender_email})
+        baseline_data = baseline.get("baseline", {}) if baseline else {}
+        
+        # Analyze the message
+        analysis = ToneAnalyzer.analyze(request.text, baseline_data)
+        
+        # Compare to baseline
+        comparison = BaselineBuilder.compare_to_baseline(request.text, baseline_data)
+        
+        # Build AI suggestion if needed
+        ai_suggestion = None
+        if analysis["escalation_score"] >= 5 or analysis["flags"]:
+            # Use AI to suggest a better version
+            if EMERGENT_LLM_KEY:
+                try:
+                    session_id = f"presend-{uuid.uuid4().hex[:8]}"
+                    chat = LlmChat(
+                        api_key=EMERGENT_LLM_KEY,
+                        session_id=session_id,
+                        system_message="You help rewrite heated messages to be calmer and more professional. Keep the core meaning but remove attacks, soften tone, add empathy. Be brief - just give the rewritten version."
+                    ).with_model("openai", "gpt-5.2")
+                    
+                    prompt = f"Rewrite this to be calmer (score was {analysis['escalation_score']}/10 escalation):\n\n\"{request.text}\"\n\nJust give the rewritten message, nothing else."
+                    user_message = UserMessage(text=prompt)
+                    ai_suggestion = await chat.send_message(user_message)
+                except:
+                    ai_suggestion = analysis["suggestions"][0] if analysis["suggestions"] else None
+        
+        result = {
+            "original_text": request.text,
+            "calm_score": analysis["calm_score"],
+            "escalation_score": analysis["escalation_score"],
+            "category": analysis["category"],
+            "flags": analysis["flags"],
+            "suggestions": analysis["suggestions"],
+            "ai_rewrite": ai_suggestion,
+            "baseline_comparison": comparison,
+            "should_reconsider": analysis["escalation_score"] >= 6 or len(analysis["flags"]) > 0
+        }
+        
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# SEND MESSAGE - With full analysis and logging
+@app.post("/api/yanaspeak/messages")
+async def send_yanaspeak_message(message: YanaSpeakMessage, pin: str):
+    """Send a message to a thread - analyzes, scores, and logs for court"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        # Verify thread exists
+        thread = await yanaspeak_threads_collection.find_one({"_id": ObjectId(message.thread_id)})
+        if not thread:
+            raise HTTPException(status_code=404, detail="Thread not found")
+        
+        # Analyze the message
+        analysis = ToneAnalyzer.analyze(message.text)
+        
+        # Get sender's baseline
+        baseline = await yanaspeak_baselines_collection.find_one({"email": message.sender_email})
+        baseline_data = baseline.get("baseline", {}) if baseline else {}
+        comparison = BaselineBuilder.compare_to_baseline(message.text, baseline_data)
+        
+        # Create message document
+        msg_doc = {
+            "thread_id": message.thread_id,
+            "sender_email": message.sender_email,
+            "text": message.text,
+            "is_voice": message.is_voice,
+            "location": message.location,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "calm_score": analysis["calm_score"],
+            "escalation_score": analysis["escalation_score"],
+            "category": analysis["category"],
+            "flags": analysis["flags"],
+            "baseline_deviation": comparison["deviation"]
+        }
+        
+        result = await yanaspeak_messages_collection.insert_one(msg_doc)
+        
+        # Update thread stats
+        await yanaspeak_threads_collection.update_one(
+            {"_id": ObjectId(message.thread_id)},
+            {
+                "$inc": {"message_count": 1},
+                "$set": {"last_activity": datetime.now(timezone.utc).isoformat()}
+            }
+        )
+        
+        # Update user stats
+        user = await yanaspeak_users_collection.find_one({"email": message.sender_email})
+        if user:
+            # Calculate new streak
+            if analysis["calm_score"] >= 7:
+                new_streak = user.get("current_streak", 0) + 1
+                new_points = user.get("calm_points", 0) + analysis["calm_score"]
+            else:
+                new_streak = 0  # Streak broken
+                new_points = user.get("calm_points", 0)
+            
+            # Check for badge
+            badge_earned = None
+            for threshold, badge in StreakTracker.BADGES.items():
+                if new_streak == threshold:
+                    badge_earned = badge
+                    new_points += badge["points"]
+                    break
+            
+            update_data = {
+                "current_streak": new_streak,
+                "calm_points": new_points
+            }
+            if badge_earned:
+                update_data["$push"] = {"badges": badge_earned["name"]}
+            
+            await yanaspeak_users_collection.update_one(
+                {"email": message.sender_email},
+                {"$set": update_data}
+            )
+        
+        return {
+            "message_id": str(result.inserted_id),
+            "analysis": {
+                "calm_score": analysis["calm_score"],
+                "escalation_score": analysis["escalation_score"],
+                "flags": analysis["flags"],
+                "category": analysis["category"]
+            },
+            "streak": new_streak if user else 0,
+            "badge_earned": badge_earned if user and badge_earned else None,
+            "timestamp": msg_doc["timestamp"]
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Get messages in a thread
+@app.get("/api/yanaspeak/messages/{thread_id}")
+async def get_yanaspeak_messages(thread_id: str, pin: str, limit: int = 100):
+    """Get all messages in a thread with scores"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        cursor = yanaspeak_messages_collection.find(
+            {"thread_id": thread_id}
+        ).sort("timestamp", 1).limit(limit)
+        
+        messages = await cursor.to_list(length=limit)
+        
+        for msg in messages:
+            msg["_id"] = str(msg["_id"])
+        
+        # Calculate thread stats
+        total_calm = sum(m.get("calm_score", 5) for m in messages)
+        total_escalation = sum(m.get("escalation_score", 5) for m in messages)
+        flag_count = sum(len(m.get("flags", [])) for m in messages)
+        
+        return {
+            "messages": messages,
+            "count": len(messages),
+            "stats": {
+                "avg_calm": round(total_calm / len(messages), 1) if messages else 0,
+                "avg_escalation": round(total_escalation / len(messages), 1) if messages else 0,
+                "total_flags": flag_count
+            }
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Upload baseline messages for learning
+@app.post("/api/yanaspeak/baseline")
+async def upload_baseline(request: BaselineUpload, pin: str):
+    """Upload old messages to build a user's communication baseline"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        # Build baseline from messages
+        baseline = BaselineBuilder.build_from_messages(request.messages)
+        
+        # Save or update baseline
+        await yanaspeak_baselines_collection.update_one(
+            {"email": request.user_email},
+            {
+                "$set": {
+                    "email": request.user_email,
+                    "baseline": baseline,
+                    "sample_count": len(request.messages),
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }
+            },
+            upsert=True
+        )
+        
+        return {
+            "status": "baseline_created",
+            "email": request.user_email,
+            "baseline": baseline
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Get user's baseline
+@app.get("/api/yanaspeak/baseline/{user_email}")
+async def get_baseline(user_email: str, pin: str):
+    """Get a user's communication baseline"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        baseline = await yanaspeak_baselines_collection.find_one(
+            {"email": user_email},
+            {"_id": 0}
+        )
+        
+        if not baseline:
+            return {"status": "no_baseline", "email": user_email}
+        
+        return baseline
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Generate weekly judge report
+@app.get("/api/yanaspeak/report/weekly")
+async def get_weekly_report(pin: str, user_email: Optional[str] = None):
+    """Generate weekly court-ready report"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        # Get all messages (would filter by date in production)
+        query = {}
+        if user_email:
+            query["sender_email"] = user_email
+        
+        cursor = yanaspeak_messages_collection.find(query).sort("timestamp", -1).limit(500)
+        messages = await cursor.to_list(length=500)
+        
+        for msg in messages:
+            msg["_id"] = str(msg["_id"])
+        
+        # Get baseline
+        baseline = {}
+        if user_email:
+            baseline_doc = await yanaspeak_baselines_collection.find_one({"email": user_email})
+            baseline = baseline_doc.get("baseline", {}) if baseline_doc else {}
+        
+        # Generate report
+        report = JudgeReportGenerator.generate_weekly(user_email or "all", messages, baseline)
+        
+        return report
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Check if counsel is non-responsive (48hr rule)
+@app.get("/api/yanaspeak/counsel/responsiveness")
+async def check_counsel_responsiveness(pin: str, thread_id: str, counsel_email: str):
+    """Check if counsel has responded within 48 hours"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        # Get last message TO counsel
+        last_to_counsel = await yanaspeak_messages_collection.find_one(
+            {
+                "thread_id": thread_id,
+                "sender_email": {"$ne": counsel_email}
+            },
+            sort=[("timestamp", -1)]
+        )
+        
+        # Get last message FROM counsel
+        last_from_counsel = await yanaspeak_messages_collection.find_one(
+            {
+                "thread_id": thread_id,
+                "sender_email": counsel_email
+            },
+            sort=[("timestamp", -1)]
+        )
+        
+        if not last_to_counsel:
+            return {"status": "no_outgoing_messages"}
+        
+        # Check if counsel responded after last message to them
+        if not last_from_counsel:
+            hours_waiting = 48  # Mark as waiting if no response ever
+            is_responsive = False
+        else:
+            from_ts = datetime.fromisoformat(last_from_counsel["timestamp"].replace("Z", "+00:00"))
+            to_ts = datetime.fromisoformat(last_to_counsel["timestamp"].replace("Z", "+00:00"))
+            
+            if from_ts > to_ts:
+                is_responsive = True
+                hours_waiting = 0
+            else:
+                now = datetime.now(timezone.utc)
+                hours_waiting = (now - to_ts).total_seconds() / 3600
+                is_responsive = hours_waiting < 48
+        
+        return {
+            "counsel_email": counsel_email,
+            "is_responsive": is_responsive,
+            "hours_since_last_contact": round(hours_waiting, 1),
+            "flag_for_court": not is_responsive and hours_waiting >= 48,
+            "court_note": f"Counsel non-responsive for {round(hours_waiting, 1)} hours" if not is_responsive and hours_waiting >= 48 else None
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
