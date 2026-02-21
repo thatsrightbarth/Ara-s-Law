@@ -1,85 +1,41 @@
 import { Stack } from 'expo-router';
-import React, { useState } from 'react';
-import { View, Text, Image, TouchableOpacity, Modal, StyleSheet, Linking, Dimensions } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Dimensions, StatusBar } from 'react-native';
 import { UserProvider } from '../contexts/UserContext';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { THEME } from './theme';
+import JesusModeModal from './components/JesusModeModal';
 
-// Brand Colors - Black, White, Gold, Red
-const COLORS = {
-  background: '#000000',
-  text: '#FFFFFF',
-  gold: '#FFD700',
-  red: '#FF0000',
-  darkCard: '#0A0A0A',
-};
-
-// YanaSpeak Logo from Dropbox
-const YANASPEAK_LOGO = require('../assets/images/yanaspeak-logo.jpg');
-
-function YanaSpeakModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalContent}>
-          <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-            <Ionicons name="close" size={24} color="#FFFFFF" />
-          </TouchableOpacity>
-          
-          <Image 
-            source={{ uri: YANASPEAK_LOGO }} 
-            style={styles.modalLogo}
-            resizeMode="contain"
-          />
-          
-          <Text style={styles.modalTitle}>What is YANAspeak?</Text>
-          <Text style={styles.modalText}>
-            YANAspeak connects you with others who understand your journey. 
-            You are not alone. Share, listen, and heal together in safe audio rooms.
-          </Text>
-          
-          <TouchableOpacity 
-            style={styles.modalButton}
-            onPress={() => {
-              // Link to audio rooms - placeholder
-              Linking.openURL('https://yanaspeak.com/rooms');
-              onClose();
-            }}
-          >
-            <Ionicons name="headset" size={20} color="#000000" />
-            <Text style={styles.modalButtonText}>Join Audio Rooms</Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity 
-            style={[styles.modalButton, styles.mutedButton]}
-            onPress={onClose}
-          >
-            <Ionicons name="volume-mute" size={20} color="#FFFFFF" />
-            <Text style={[styles.modalButtonText, styles.mutedButtonText]}>Mute / Leave</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </Modal>
-  );
-}
+const { width } = Dimensions.get('window');
 
 export default function RootLayout() {
-  const [showYanaModal, setShowYanaModal] = useState(false);
+  const [showJesusMode, setShowJesusMode] = useState(false);
+
+  const handleJesusMode = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setShowJesusMode(true);
+  };
 
   return (
     <UserProvider>
-      <View style={styles.container}>
-        {/* YANAspeak Header Logo - Gold on Black, centered */}
+      <SafeAreaView style={styles.container}>
+        <StatusBar barStyle="dark-content" backgroundColor={THEME.background} />
+        
+        {/* Warm Header with Jesus Mode Button */}
         <View style={styles.headerContainer}>
-          <Image 
-            source={{ uri: YANASPEAK_LOGO }} 
-            style={styles.headerLogo}
-            resizeMode="contain"
-          />
+          <View style={styles.headerLeft}>
+            <Text style={styles.brandText}>YanaSpeak</Text>
+          </View>
+          
+          {/* Jesus Mode Button - Gold Cross */}
+          <TouchableOpacity 
+            style={styles.jesusButton}
+            onPress={handleJesusMode}
+            data-testid="jesus-mode-header-btn"
+          >
+            <Ionicons name="add" size={28} color={THEME.gold} />
+          </TouchableOpacity>
         </View>
         
         {/* Main App Content */}
@@ -87,157 +43,114 @@ export default function RootLayout() {
           <Stack
             screenOptions={{
               headerStyle: {
-                backgroundColor: '#000000',
+                backgroundColor: THEME.background,
               },
-              headerTintColor: '#FFFFFF',
+              headerTintColor: THEME.textPrimary,
               headerTitleStyle: {
                 fontWeight: '700',
+                color: THEME.textPrimary,
               },
               contentStyle: {
-                backgroundColor: '#000000',
+                backgroundColor: THEME.background,
               },
             }}
           >
             <Stack.Screen name="index" options={{ headerShown: false }} />
+            <Stack.Screen name="splash" options={{ headerShown: false }} />
+            <Stack.Screen name="yanaspeak" options={{ headerShown: false }} />
+            <Stack.Screen name="profile" options={{ title: 'Profile', headerShown: false }} />
             <Stack.Screen name="onboarding" options={{ headerShown: false }} />
             <Stack.Screen name="goals" options={{ headerShown: false }} />
             <Stack.Screen name="voice-shortcuts" options={{ title: 'Voice Commands' }} />
             <Stack.Screen name="lawyer-ready" options={{ title: 'Lawyer Ready' }} />
-            <Stack.Screen name="capture" options={{ title: 'Capture Evidence (Legacy)' }} />
+            <Stack.Screen name="capture" options={{ title: 'Capture Evidence' }} />
             <Stack.Screen name="log-evidence" options={{ title: 'Log Evidence' }} />
-            <Stack.Screen name="opponent-discovery" options={{ title: 'Opponent Discovery' }} />
+            <Stack.Screen name="opponent-discovery" options={{ title: 'Discovery' }} />
             <Stack.Screen name="court-filing" options={{ title: 'File to Court' }} />
-            <Stack.Screen name="burton-vault" options={{ title: 'Burton Case Vault' }} />
+            <Stack.Screen name="burton-vault" options={{ title: 'Case Vault' }} />
             <Stack.Screen name="playbook" options={{ title: 'Playbook', headerShown: false }} />
             <Stack.Screen name="vault" options={{ title: 'Evidence Vault' }} />
-            <Stack.Screen name="export" options={{ title: 'Export Binder' }} />
+            <Stack.Screen name="export" options={{ title: 'Export' }} />
             <Stack.Screen name="settings" options={{ title: 'Settings' }} />
             <Stack.Screen name="evidence/[id]" options={{ title: 'Evidence Detail' }} />
           </Stack>
         </View>
         
-        {/* YANAspeak Footer - White text, 12pt, tappable */}
-        <TouchableOpacity 
-          style={styles.footerContainer}
-          onPress={() => setShowYanaModal(true)}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.footerText}>Powered by YANAspeak</Text>
-          <Text style={styles.footerTagline}>You are not alone. Speak.</Text>
-        </TouchableOpacity>
+        {/* Warm Footer */}
+        <View style={styles.footerContainer}>
+          <Text style={styles.footerText}>You are not alone</Text>
+          <Text style={styles.footerTagline}>Speak.</Text>
+        </View>
         
-        {/* YANAspeak Modal */}
-        <YanaSpeakModal 
-          visible={showYanaModal} 
-          onClose={() => setShowYanaModal(false)} 
+        {/* Jesus Mode Modal */}
+        <JesusModeModal 
+          visible={showJesusMode}
+          onClose={() => setShowJesusMode(false)}
         />
-      </View>
+      </SafeAreaView>
     </UserProvider>
   );
 }
 
-const { width } = Dimensions.get('window');
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: THEME.background,
   },
   headerContainer: {
-    backgroundColor: COLORS.background,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: 50,
-    paddingBottom: 10,
+    backgroundColor: THEME.background,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(201, 169, 110, 0.2)',
   },
-  headerLogo: {
-    width: 120,
-    height: 36,
+  headerLeft: {
+    flex: 1,
+  },
+  brandText: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: THEME.gold,
+    letterSpacing: 0.5,
+  },
+  jesusButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: THEME.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: THEME.gold,
+    shadowColor: THEME.gold,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 4,
   },
   mainContent: {
     flex: 1,
   },
   footerContainer: {
-    backgroundColor: COLORS.background,
+    backgroundColor: THEME.background,
     alignItems: 'center',
-    paddingVertical: 12,
-    borderTopWidth: 2,
-    borderTopColor: COLORS.gold,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: THEME.goldBorder,
   },
   footerText: {
-    color: COLORS.text,
+    color: THEME.textSecondary,
     fontSize: 12,
     fontWeight: '500',
   },
   footerTagline: {
-    color: COLORS.gold,
-    fontSize: 10,
-    fontStyle: 'italic',
-    marginTop: 2,
-  },
-  // Modal styles
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.95)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalContent: {
-    backgroundColor: COLORS.darkCard,
-    borderRadius: 16,
-    padding: 24,
-    width: width - 48,
-    maxWidth: 400,
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: COLORS.gold,
-  },
-  closeButton: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    padding: 4,
-  },
-  modalLogo: {
-    width: 160,
-    height: 48,
-    marginBottom: 20,
-  },
-  modalTitle: {
-    color: COLORS.gold,
-    fontSize: 20,
-    fontWeight: '700',
-    marginBottom: 12,
-  },
-  modalText: {
-    color: COLORS.text,
+    color: THEME.gold,
     fontSize: 14,
-    textAlign: 'center',
-    lineHeight: 22,
-    marginBottom: 24,
-  },
-  modalButton: {
-    backgroundColor: COLORS.gold,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    borderRadius: 8,
-    width: '100%',
-    gap: 10,
-    marginBottom: 12,
-  },
-  modalButtonText: {
-    color: COLORS.background,
-    fontSize: 16,
     fontWeight: '700',
-  },
-  mutedButton: {
-    backgroundColor: 'transparent',
-    borderWidth: 2,
-    borderColor: COLORS.text,
-  },
-  mutedButtonText: {
-    color: COLORS.text,
+    marginTop: 2,
   },
 });
