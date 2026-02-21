@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 8,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(201, 169, 110, 0.2)',
+    borderBottomColor: 'rgba(168, 202, 186, 0.3)',
   },
   headerLeft: {
     flex: 1,
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   brandText: {
     fontSize: 22,
     fontWeight: '700',
-    color: THEME.gold,
+    color: THEME.sage,
     letterSpacing: 0.5,
   },
   jesusButton: {
@@ -125,8 +125,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: THEME.gold,
-    shadowColor: THEME.gold,
+    borderColor: THEME.sage,
+    shadowColor: THEME.sage,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
