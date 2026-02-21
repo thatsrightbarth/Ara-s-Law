@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     borderTopWidth: 1,
-    borderTopColor: THEME.goldBorder,
+    borderTopColor: THEME.sageBorder,
   },
   footerText: {
     color: THEME.textSecondary,
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   footerTagline: {
-    color: THEME.gold,
+    color: THEME.sage,
     fontSize: 14,
     fontWeight: '700',
     marginTop: 2,
