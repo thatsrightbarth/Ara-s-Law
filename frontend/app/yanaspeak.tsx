@@ -198,6 +198,50 @@ export default function YanaSpeakScreen() {
     }
   };
 
+  // Send voice note
+  const sendVoiceNote = async (transcript: string, location?: { lat: number; lng: number }) => {
+    if (!activeThread) return;
+    
+    setSending(true);
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/yanaspeak/voice/send?pin=${BURTON_PIN}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          thread_id: activeThread._id,
+          sender_email: CURRENT_USER.email,
+          transcript,
+          location
+        })
+      });
+      
+      if (response.ok) {
+        const result = await response.json();
+        
+        setUserStats(prev => ({
+          ...prev,
+          streak: result.streak,
+          points: prev.points + (result.analysis.calm_score || 0) + (result.voice_bonus || 0)
+        }));
+        
+        if (result.badge_earned) {
+          Alert.alert(
+            '🏆 Badge Earned!',
+            `You earned "${result.badge_earned.name}" (+${result.badge_earned.points} pts) with voice!`,
+            [{ text: 'Wonderful!', style: 'default' }]
+          );
+        }
+        
+        loadMessages(activeThread._id);
+      }
+    } catch (error) {
+      console.error('Error sending voice note:', error);
+      Alert.alert('Error', 'Failed to send voice note. Please try again.');
+    } finally {
+      setSending(false);
+    }
+  };
+
   const formatTime = (timestamp: string) => {
     const date = new Date(timestamp);
     return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
