@@ -28,20 +28,22 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
   const [isBreathing, setIsBreathing] = useState(false);
   const [showScripture, setShowScripture] = useState(false);
   
-  const breathScale = useRef(new Animated.Value(1));
-  const fadeAnim = useRef(new Animated.Value(0));
+  // eslint-disable-next-line react-hooks/refs
+  const breathScale = useRef(new Animated.Value(1)).current;
+  // eslint-disable-next-line react-hooks/refs
+  const fadeAnim = useRef(new Animated.Value(0)).current;
   const breathInterval = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (visible) {
-      fadeAnim.current.setValue(0);
-      Animated.timing(fadeAnim.current, {
+      fadeAnim.setValue(0);
+      Animated.timing(fadeAnim, {
         toValue: 1,
         duration: 400,
         useNativeDriver: true,
       }).start();
     }
-  }, [visible]);
+  }, [visible, fadeAnim]);
 
   const handleSubmit = () => {
     if (!input.trim()) return;
@@ -62,7 +64,7 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
     const breathCycle = () => {
       // Inhale (4 seconds)
       setBreathPhase('inhale');
-      Animated.timing(breathScale.current, {
+      Animated.timing(breathScale, {
         toValue: 1.4,
         duration: 4000,
         easing: Easing.inOut(Easing.ease),
@@ -73,7 +75,7 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
         setTimeout(() => {
           // Exhale (4 seconds)
           setBreathPhase('exhale');
-          Animated.timing(breathScale.current, {
+          Animated.timing(breathScale, {
             toValue: 1,
             duration: 4000,
             easing: Easing.inOut(Easing.ease),
@@ -94,7 +96,7 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
     setIsBreathing(false);
     setShowScripture(false);
     setInput('');
-    breathScale.current.setValue(1);
+    breathScale.setValue(1);
     onClose();
   };
 
@@ -105,7 +107,7 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
     }
     setIsBreathing(false);
     setShowScripture(false);
-    breathScale.current.setValue(1);
+    breathScale.setValue(1);
   };
 
   return (
@@ -115,7 +117,7 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
       animationType="none"
       onRequestClose={handleClose}
     >
-      <Animated.View style={[styles.overlay, { opacity: fadeAnim.current }]}>
+      <Animated.View style={[styles.overlay, { opacity: fadeAnim }]}>
         <View style={styles.container}>
           {/* Close Button */}
           <TouchableOpacity 
@@ -185,7 +187,7 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
                 <Animated.View 
                   style={[
                     styles.breathCircle,
-                    { transform: [{ scale: breathScale.current }] }
+                    { transform: [{ scale: breathScale }] }
                   ]}
                 >
                   <Ionicons name="heart" size={40} color={THEME.gold} />
@@ -226,7 +228,7 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
                   onPress={handleClose}
                 >
                   <Ionicons name="checkmark-circle" size={18} color={THEME.textLight} />
-                  <Text style={styles.doneButtonText}>I'm at Peace</Text>
+                  <Text style={styles.doneButtonText}>{"I'm at Peace"}</Text>
                 </TouchableOpacity>
               </View>
             </View>
