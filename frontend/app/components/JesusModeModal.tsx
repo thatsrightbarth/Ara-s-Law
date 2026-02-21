@@ -242,7 +242,7 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(44, 36, 22, 0.95)',
+    backgroundColor: 'rgba(58, 58, 58, 0.95)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -254,8 +254,8 @@ const styles = StyleSheet.create({
     maxWidth: 400,
     padding: 24,
     borderWidth: 2,
-    borderColor: THEME.goldBorder,
-    shadowColor: THEME.gold,
+    borderColor: THEME.sageBorder,
+    shadowColor: THEME.sage,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 12,
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: 'rgba(201, 169, 110, 0.15)',
+    backgroundColor: 'rgba(168, 202, 186, 0.2)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
