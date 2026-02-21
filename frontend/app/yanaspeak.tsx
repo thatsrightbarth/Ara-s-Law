@@ -14,12 +14,15 @@ import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { THEME } from './theme';
 import JesusModeModal from './components/JesusModeModal';
+import VoiceRecorder from './components/VoiceRecorder';
+import VoiceBubble from './components/VoiceBubble';
 
 const { width } = Dimensions.get('window');
 
 // Storage keys
 const CALM_SCORE_KEY = 'yanaspeak_calm_score';
 const CALM_HISTORY_KEY = 'yanaspeak_calm_history';
+const VOICE_NOTES_KEY = 'yanaspeak_voice_notes';
 
 interface CalmScoreEntry {
   date: string;
@@ -27,11 +30,27 @@ interface CalmScoreEntry {
   timestamp: number;
 }
 
+interface VoiceNote {
+  id: string;
+  uri: string;
+  transcript: string;
+  toneScore: number;
+  toneAnalysis: string;
+  isWitty: boolean;
+  calmDelta: number;
+  timestamp: string;
+  location: string | null;
+  canSend: boolean;
+  nudgeMessage: string | null;
+  audioBase64: string;
+}
+
 export default function YanaSpeakScreen() {
   const router = useRouter();
   const [showJesusMode, setShowJesusMode] = useState(false);
   const [calmScore, setCalmScore] = useState(7);
   const [isLoading, setIsLoading] = useState(true);
+  const [voiceNotes, setVoiceNotes] = useState<VoiceNote[]>([]);
   
   // eslint-disable-next-line react-hooks/refs
   const heartPulse = useRef(new Animated.Value(1)).current;
