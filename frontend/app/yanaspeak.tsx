@@ -541,7 +541,7 @@ const styles = StyleSheet.create({
     borderRadius: THEME.borderRadius.medium,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(201, 169, 110, 0.2)',
+    borderColor: 'rgba(168, 202, 186, 0.3)',
   },
   actionIcon: {
     width: 48,
@@ -563,7 +563,7 @@ const styles = StyleSheet.create({
   },
   // Affirmation
   affirmationCard: {
-    backgroundColor: 'rgba(201, 169, 110, 0.1)',
+    backgroundColor: 'rgba(168, 202, 186, 0.15)',
     borderRadius: THEME.borderRadius.medium,
     padding: 16,
     flexDirection: 'row',
