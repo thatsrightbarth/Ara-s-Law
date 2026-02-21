@@ -260,21 +260,47 @@ export default function PlaybookScreen() {
     }
   };
 
-  // ASK ARA - Real-time court guidance
+  // ASK ARA - AI-Enhanced real-time court guidance
+  const [araMode, setAraMode] = useState<'guidance' | 'analyze' | 'reply' | 'score'>('guidance');
+  const [araScores, setAraScores] = useState<{escalation?: number; calm?: number} | null>(null);
+  
   const askAra = async () => {
     if (!araInput.trim()) return;
     
     setAraLoading(true);
+    setAraScores(null);
     try {
-      const response = await fetch(`${BACKEND_URL}/api/playbook/ask-ara?pin=${BURTON_PIN}`, {
+      // Use AI-enhanced endpoint
+      const response = await fetch(`${BACKEND_URL}/api/playbook/ask-ara-ai?pin=${BURTON_PIN}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: araInput.trim() }),
+        body: JSON.stringify({ 
+          question: araInput.trim(),
+          mode: araMode
+        }),
       });
       
       if (response.ok) {
         const data = await response.json();
         setAraResponse(data.response);
+        // Set scores if available
+        if (data.escalation_score || data.calm_score) {
+          setAraScores({
+            escalation: data.escalation_score,
+            calm: data.calm_score
+          });
+        }
+      } else {
+        // Fallback to pattern-based endpoint
+        const fallbackResponse = await fetch(`${BACKEND_URL}/api/playbook/ask-ara?pin=${BURTON_PIN}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: araInput.trim() }),
+        });
+        if (fallbackResponse.ok) {
+          const data = await fallbackResponse.json();
+          setAraResponse(data.response);
+        }
       }
     } catch (error) {
       console.error('Error asking Ara:', error);
