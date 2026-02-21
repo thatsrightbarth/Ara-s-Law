@@ -448,7 +448,7 @@ const styles = StyleSheet.create({
     height: 120,
     borderRadius: 60,
     borderWidth: 8,
-    borderColor: 'rgba(201, 169, 110, 0.2)',
+    borderColor: 'rgba(168, 202, 186, 0.3)',
   },
   progressFill: {
     position: 'absolute',
@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
     height: 120,
     borderRadius: 60,
     borderWidth: 8,
-    borderColor: THEME.gold,
+    borderColor: THEME.sage,
     borderTopColor: 'transparent',
     borderRightColor: 'transparent',
   },
@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
   calmScoreValue: {
     fontSize: 40,
     fontWeight: '700',
-    color: THEME.gold,
+    color: THEME.sage,
   },
   calmScoreMax: {
     fontSize: 16,
