@@ -8,13 +8,14 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  SafeAreaView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { YANASPEAK_THEME as theme, getCalmColor } from '../styles/yanaspeak-theme';
 
 const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL || 'http://localhost:8001';
 const BURTON_PIN = '2424';
 
-// Current user (would come from auth in production)
 const CURRENT_USER = {
   email: 'scott@burton.com',
   name: 'Scott Burton',
@@ -171,37 +172,26 @@ export default function YanaSpeakScreen() {
         setMessageInput('');
         setPreSendAnalysis(null);
         
-        // Update stats
         setUserStats(prev => ({
           ...prev,
           streak: result.streak,
           points: prev.points + (result.analysis.calm_score || 0)
         }));
         
-        // Show badge notification
         if (result.badge_earned) {
           Alert.alert(
             '🏆 Badge Earned!',
             `Congratulations! You earned the "${result.badge_earned.name}" badge (+${result.badge_earned.points} points)`,
-            [{ text: 'Nice!', style: 'default' }]
+            [{ text: 'Wonderful!', style: 'default' }]
           );
         }
         
-        // Reload messages
         loadMessages(activeThread._id);
       }
     } catch (error) {
       console.error('Error sending message:', error);
     } finally {
       setSending(false);
-    }
-  };
-
-  const getScoreColor = (score: number, type: 'calm' | 'escalation') => {
-    if (type === 'calm') {
-      return score >= 7 ? '#4CAF50' : score >= 4 ? '#FFA500' : '#FF6B6B';
-    } else {
-      return score <= 3 ? '#4CAF50' : score <= 6 ? '#FFA500' : '#FF6B6B';
     }
   };
 
@@ -212,26 +202,33 @@ export default function YanaSpeakScreen() {
 
   const renderMessage = (msg: Message) => {
     const isMe = msg.sender_email === CURRENT_USER.email;
+    const calmColor = getCalmColor(msg.calm_score);
     
     return (
       <View key={msg._id} style={[styles.messageRow, isMe ? styles.myMessageRow : styles.theirMessageRow]}>
         <View style={[styles.messageBubble, isMe ? styles.myBubble : styles.theirBubble]}>
-          {!isMe && <Text style={styles.senderName}>{msg.sender_email.split('@')[0]}</Text>}
+          {!isMe && (
+            <View style={styles.senderRow}>
+              <View style={styles.avatarSmall}>
+                <Ionicons name="person" size={12} color={theme.colors.primaryGold} />
+              </View>
+              <Text style={styles.senderName}>{msg.sender_email.split('@')[0]}</Text>
+            </View>
+          )}
           <Text style={styles.messageText}>{msg.text}</Text>
           <View style={styles.messageFooter}>
             <Text style={styles.timestamp}>{formatTime(msg.timestamp)}</Text>
-            <View style={styles.scoreIndicator}>
-              <Text style={[styles.scoreText, { color: getScoreColor(msg.calm_score, 'calm') }]}>
-                ☮️{msg.calm_score}
-              </Text>
+            <View style={[styles.calmBadge, { backgroundColor: calmColor + '20' }]}>
+              <Ionicons name="heart" size={10} color={calmColor} />
+              <Text style={[styles.calmText, { color: calmColor }]}>{msg.calm_score}</Text>
             </View>
           </View>
           {msg.flags && msg.flags.length > 0 && (
             <View style={styles.flagsRow}>
               {msg.flags.map((flag, i) => (
                 <View key={i} style={styles.flagBadge}>
-                  <Ionicons name="warning" size={10} color="#FF6B6B" />
-                  <Text style={styles.flagText}>{flag.replace('_', ' ')}</Text>
+                  <Ionicons name="alert-circle" size={10} color={theme.colors.error} />
+                  <Text style={styles.flagText}>{flag.replace('_', ' ').toLowerCase()}</Text>
                 </View>
               ))}
             </View>
@@ -242,26 +239,31 @@ export default function YanaSpeakScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      {/* Header */}
+    <SafeAreaView style={styles.container}>
+      {/* Warm Header */}
       <View style={styles.header}>
-        <View>
-          <Text style={styles.headerTitle}>YanaSpeak</Text>
-          <Text style={styles.headerSubtitle}>Court-Proof Messaging</Text>
+        <View style={styles.headerLeft}>
+          <View style={styles.logoContainer}>
+            <Ionicons name="heart-circle" size={32} color={theme.colors.primaryGold} />
+          </View>
+          <View>
+            <Text style={styles.headerTitle}>YanaSpeak</Text>
+            <Text style={styles.headerSubtitle}>Safe space to communicate</Text>
+          </View>
         </View>
         <View style={styles.statsRow}>
           <View style={styles.statBadge}>
-            <Ionicons name="flame" size={14} color="#D4AF37" />
-            <Text style={styles.statText}>{userStats.streak} streak</Text>
+            <Ionicons name="flame" size={14} color={theme.colors.warning} />
+            <Text style={styles.statText}>{userStats.streak}</Text>
           </View>
           <View style={styles.statBadge}>
-            <Ionicons name="star" size={14} color="#D4AF37" />
-            <Text style={styles.statText}>{userStats.points} pts</Text>
+            <Ionicons name="star" size={14} color={theme.colors.primaryGold} />
+            <Text style={styles.statText}>{userStats.points}</Text>
           </View>
         </View>
       </View>
 
-      {/* Thread Tabs */}
+      {/* Thread Tabs - Warm, rounded */}
       <View style={styles.threadTabs}>
         {threads.map((thread) => (
           <TouchableOpacity
@@ -272,14 +274,21 @@ export default function YanaSpeakScreen() {
           >
             <Ionicons 
               name={thread.thread_type === 'family' ? 'people' : 'briefcase'} 
-              size={16} 
-              color={activeThread?._id === thread._id ? '#000' : '#888'} 
+              size={18} 
+              color={activeThread?._id === thread._id ? theme.colors.textOnGold : theme.colors.textSecondary} 
             />
             <Text style={[styles.threadTabText, activeThread?._id === thread._id && styles.activeThreadTabText]}>
               {thread.thread_type === 'family' ? 'Family' : 'Counsel'}
             </Text>
+            {activeThread?._id === thread._id && <View style={styles.activeIndicator} />}
           </TouchableOpacity>
         ))}
+      </View>
+
+      {/* Calm reminder card */}
+      <View style={styles.reminderCard}>
+        <Ionicons name="leaf" size={16} color={theme.colors.success} />
+        <Text style={styles.reminderText}>Take a breath. Speak with kindness. You've got this.</Text>
       </View>
 
       {/* Messages */}
@@ -289,39 +298,50 @@ export default function YanaSpeakScreen() {
         contentContainerStyle={styles.messagesContent}
       >
         {loading ? (
-          <ActivityIndicator size="large" color="#D4AF37" />
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={theme.colors.primaryGold} />
+            <Text style={styles.loadingText}>Loading messages...</Text>
+          </View>
         ) : messages.length === 0 ? (
           <View style={styles.emptyState}>
-            <Ionicons name="chatbubbles-outline" size={60} color="#333" />
-            <Text style={styles.emptyText}>No messages yet</Text>
-            <Text style={styles.emptySubtext}>Start a conversation. Every message is scored and logged.</Text>
+            <View style={styles.emptyIcon}>
+              <Ionicons name="chatbubbles-outline" size={48} color={theme.colors.lightGold} />
+            </View>
+            <Text style={styles.emptyText}>Start a conversation</Text>
+            <Text style={styles.emptySubtext}>Every message is scored for calm communication.</Text>
+            <Text style={styles.emptySubtext}>You're building a record of peace.</Text>
           </View>
         ) : (
           messages.map(renderMessage)
         )}
       </ScrollView>
 
-      {/* Pre-Send Analysis Modal */}
+      {/* Pre-Send Analysis Modal - Warm overlay */}
       {showAnalysis && preSendAnalysis && (
         <View style={styles.analysisOverlay}>
           <View style={styles.analysisCard}>
             <View style={styles.analysisHeader}>
-              <Text style={styles.analysisTitle}>Message Analysis</Text>
-              <TouchableOpacity onPress={() => setShowAnalysis(false)}>
-                <Ionicons name="close" size={24} color="#888" />
+              <View style={styles.analysisIconContainer}>
+                <Ionicons name="shield-checkmark" size={24} color={theme.colors.primaryGold} />
+              </View>
+              <Text style={styles.analysisTitle}>Before you send...</Text>
+              <TouchableOpacity onPress={() => setShowAnalysis(false)} style={styles.closeBtn}>
+                <Ionicons name="close" size={20} color={theme.colors.textSecondary} />
               </TouchableOpacity>
             </View>
             
             <View style={styles.scoresRow}>
-              <View style={[styles.scoreBox, { borderColor: getScoreColor(preSendAnalysis.calm_score, 'calm') }]}>
-                <Text style={styles.scoreLabel}>CALM</Text>
-                <Text style={[styles.scoreBig, { color: getScoreColor(preSendAnalysis.calm_score, 'calm') }]}>
+              <View style={[styles.scoreBox, { backgroundColor: getCalmColor(preSendAnalysis.calm_score) + '15' }]}>
+                <Ionicons name="heart" size={20} color={getCalmColor(preSendAnalysis.calm_score)} />
+                <Text style={styles.scoreLabel}>Calm</Text>
+                <Text style={[styles.scoreBig, { color: getCalmColor(preSendAnalysis.calm_score) }]}>
                   {preSendAnalysis.calm_score}/10
                 </Text>
               </View>
-              <View style={[styles.scoreBox, { borderColor: getScoreColor(preSendAnalysis.escalation_score, 'escalation') }]}>
-                <Text style={styles.scoreLabel}>HEAT</Text>
-                <Text style={[styles.scoreBig, { color: getScoreColor(preSendAnalysis.escalation_score, 'escalation') }]}>
+              <View style={[styles.scoreBox, { backgroundColor: preSendAnalysis.escalation_score > 5 ? theme.colors.errorLight : theme.colors.successLight }]}>
+                <Ionicons name="thermometer" size={20} color={preSendAnalysis.escalation_score > 5 ? theme.colors.error : theme.colors.success} />
+                <Text style={styles.scoreLabel}>Heat</Text>
+                <Text style={[styles.scoreBig, { color: preSendAnalysis.escalation_score > 5 ? theme.colors.error : theme.colors.success }]}>
                   {preSendAnalysis.escalation_score}/10
                 </Text>
               </View>
@@ -329,17 +349,23 @@ export default function YanaSpeakScreen() {
 
             {preSendAnalysis.flags.length > 0 && (
               <View style={styles.flagsSection}>
-                <Text style={styles.flagsTitle}>⚠️ Flags:</Text>
+                <View style={styles.flagsHeader}>
+                  <Ionicons name="alert-circle" size={16} color={theme.colors.warning} />
+                  <Text style={styles.flagsTitle}>Heads up</Text>
+                </View>
                 {preSendAnalysis.flags.map((flag, i) => (
-                  <Text key={i} style={styles.flagItem}>• {flag.replace('_', ' ')}</Text>
+                  <Text key={i} style={styles.flagItem}>• {flag.replace('_', ' ').toLowerCase()}</Text>
                 ))}
               </View>
             )}
 
             {preSendAnalysis.ai_rewrite && (
               <View style={styles.rewriteSection}>
-                <Text style={styles.rewriteTitle}>✨ Suggested rewrite:</Text>
-                <Text style={styles.rewriteText}>{preSendAnalysis.ai_rewrite}</Text>
+                <View style={styles.rewriteHeader}>
+                  <Ionicons name="sparkles" size={16} color={theme.colors.primaryGold} />
+                  <Text style={styles.rewriteTitle}>A gentler way to say it</Text>
+                </View>
+                <Text style={styles.rewriteText}>"{preSendAnalysis.ai_rewrite}"</Text>
                 <TouchableOpacity 
                   style={styles.useRewriteBtn}
                   onPress={() => {
@@ -347,39 +373,40 @@ export default function YanaSpeakScreen() {
                     setShowAnalysis(false);
                   }}
                 >
-                  <Text style={styles.useRewriteText}>Use This Instead</Text>
+                  <Ionicons name="checkmark-circle" size={18} color={theme.colors.textOnGold} />
+                  <Text style={styles.useRewriteText}>Use this instead</Text>
                 </TouchableOpacity>
               </View>
             )}
 
             <View style={styles.analysisActions}>
               <TouchableOpacity 
-                style={[styles.actionBtn, preSendAnalysis.should_reconsider && styles.actionBtnWarning]}
+                style={[styles.actionBtn, preSendAnalysis.should_reconsider ? styles.actionBtnWarning : styles.actionBtnPrimary]}
                 onPress={() => sendMessage()}
               >
                 <Text style={styles.actionBtnText}>
-                  {preSendAnalysis.should_reconsider ? 'Send Anyway' : 'Send'}
+                  {preSendAnalysis.should_reconsider ? 'Send anyway' : 'Send message'}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity 
-                style={[styles.actionBtn, styles.actionBtnSecondary]}
+                style={styles.actionBtnSecondary}
                 onPress={() => setShowAnalysis(false)}
               >
-                <Text style={styles.actionBtnTextSecondary}>Edit</Text>
+                <Text style={styles.actionBtnTextSecondary}>Edit message</Text>
               </TouchableOpacity>
             </View>
           </View>
         </View>
       )}
 
-      {/* Input Area */}
+      {/* Input Area - Warm, inviting */}
       <View style={styles.inputArea}>
         <TextInput
           style={styles.textInput}
           value={messageInput}
           onChangeText={setMessageInput}
-          placeholder="Type a message..."
-          placeholderTextColor="#666"
+          placeholder="Type a message with care..."
+          placeholderTextColor={theme.colors.textMuted}
           multiline
           data-testid="message-input"
         />
@@ -388,7 +415,11 @@ export default function YanaSpeakScreen() {
           onPress={analyzeBeforeSend}
           disabled={!messageInput.trim()}
         >
-          <Ionicons name="shield-checkmark" size={20} color={messageInput.trim() ? '#D4AF37' : '#444'} />
+          <Ionicons 
+            name="shield-checkmark" 
+            size={22} 
+            color={messageInput.trim() ? theme.colors.primaryGold : theme.colors.textMuted} 
+          />
         </TouchableOpacity>
         <TouchableOpacity 
           style={[styles.sendBtn, (!messageInput.trim() || sending) && styles.sendBtnDisabled]}
@@ -397,117 +428,182 @@ export default function YanaSpeakScreen() {
           data-testid="send-message"
         >
           {sending ? (
-            <ActivityIndicator size="small" color="#000" />
+            <ActivityIndicator size="small" color={theme.colors.textOnGold} />
           ) : (
-            <Ionicons name="send" size={20} color="#000" />
+            <Ionicons name="send" size={18} color={theme.colors.textOnGold} />
           )}
         </TouchableOpacity>
       </View>
 
-      {/* Footer */}
+      {/* Footer - Soft, reassuring */}
       <View style={styles.footer}>
-        <Text style={styles.footerText}>All messages are timestamped, scored, and court-ready.</Text>
+        <Ionicons name="lock-closed" size={12} color={theme.colors.textMuted} />
+        <Text style={styles.footerText}>Safe • Timestamped • Court-ready</Text>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A0A0A',
+    backgroundColor: theme.colors.background,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 16,
-    paddingTop: 40,
-    backgroundColor: '#111',
+    paddingTop: 12,
+    backgroundColor: theme.colors.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#222',
+    borderBottomColor: theme.colors.divider,
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  logoContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: theme.colors.lightGold + '30',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#D4AF37',
+    fontSize: 22,
+    fontWeight: '700',
+    color: theme.colors.primaryGold,
+    letterSpacing: 0.5,
   },
   headerSubtitle: {
     fontSize: 12,
-    color: '#888',
+    color: theme.colors.textSecondary,
     marginTop: 2,
   },
   statsRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
   },
   statBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#1A1A1A',
+    backgroundColor: theme.colors.background,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#333',
+    borderColor: theme.colors.divider,
   },
   statText: {
-    color: '#D4AF37',
-    fontSize: 12,
+    color: theme.colors.textPrimary,
+    fontSize: 13,
     fontWeight: '600',
   },
   threadTabs: {
     flexDirection: 'row',
-    backgroundColor: '#111',
+    backgroundColor: theme.colors.card,
     paddingHorizontal: 16,
-    paddingBottom: 12,
-    gap: 10,
+    paddingBottom: 16,
+    gap: 12,
   },
   threadTab: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: '#1A1A1A',
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 25,
+    backgroundColor: theme.colors.background,
     borderWidth: 1,
-    borderColor: '#333',
+    borderColor: theme.colors.divider,
+    position: 'relative',
   },
   activeThreadTab: {
-    backgroundColor: '#D4AF37',
-    borderColor: '#D4AF37',
+    backgroundColor: theme.colors.secondaryGold,
+    borderColor: theme.colors.primaryGold,
+    ...theme.shadows.soft,
+  },
+  activeIndicator: {
+    position: 'absolute',
+    bottom: -8,
+    left: '50%',
+    marginLeft: -3,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: theme.colors.primaryGold,
   },
   threadTabText: {
-    color: '#888',
-    fontSize: 13,
+    color: theme.colors.textSecondary,
+    fontSize: 14,
     fontWeight: '600',
   },
   activeThreadTabText: {
-    color: '#000',
+    color: theme.colors.textOnGold,
+  },
+  reminderCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: theme.colors.successLight,
+    marginHorizontal: 16,
+    marginTop: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.success + '30',
+  },
+  reminderText: {
+    flex: 1,
+    color: theme.colors.textPrimary,
+    fontSize: 13,
+    lineHeight: 18,
   },
   messagesContainer: {
     flex: 1,
   },
   messagesContent: {
     padding: 16,
-    paddingBottom: 100,
+    paddingBottom: 20,
+  },
+  loadingContainer: {
+    alignItems: 'center',
+    paddingTop: 60,
+  },
+  loadingText: {
+    color: theme.colors.textSecondary,
+    marginTop: 12,
+    fontSize: 14,
   },
   emptyState: {
     alignItems: 'center',
     paddingTop: 60,
   },
+  emptyIcon: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: theme.colors.lightGold + '20',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
   emptyText: {
-    color: '#666',
+    color: theme.colors.textPrimary,
     fontSize: 18,
-    marginTop: 16,
+    fontWeight: '600',
+    marginBottom: 8,
   },
   emptySubtext: {
-    color: '#444',
+    color: theme.colors.textSecondary,
     fontSize: 14,
-    marginTop: 8,
     textAlign: 'center',
+    lineHeight: 20,
   },
   messageRow: {
     marginBottom: 12,
@@ -520,67 +616,88 @@ const styles = StyleSheet.create({
   },
   messageBubble: {
     maxWidth: '80%',
-    padding: 12,
-    borderRadius: 16,
+    padding: 14,
+    borderRadius: 18,
+    ...theme.shadows.soft,
   },
   myBubble: {
-    backgroundColor: '#1A3A1A',
-    borderBottomRightRadius: 4,
+    backgroundColor: theme.colors.lightGold + '40',
+    borderBottomRightRadius: 6,
+    borderWidth: 1,
+    borderColor: theme.colors.secondaryGold,
   },
   theirBubble: {
-    backgroundColor: '#2A2A2A',
-    borderBottomLeftRadius: 4,
+    backgroundColor: theme.colors.card,
+    borderBottomLeftRadius: 6,
+    borderWidth: 1,
+    borderColor: theme.colors.divider,
+  },
+  senderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 6,
+  },
+  avatarSmall: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: theme.colors.lightGold + '30',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   senderName: {
-    color: '#D4AF37',
-    fontSize: 11,
+    color: theme.colors.primaryGold,
+    fontSize: 12,
     fontWeight: '600',
-    marginBottom: 4,
     textTransform: 'capitalize',
   },
   messageText: {
-    color: '#FFF',
+    color: theme.colors.textPrimary,
     fontSize: 15,
-    lineHeight: 20,
+    lineHeight: 21,
   },
   messageFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 6,
+    marginTop: 8,
   },
   timestamp: {
-    color: '#666',
-    fontSize: 10,
+    color: theme.colors.textMuted,
+    fontSize: 11,
   },
-  scoreIndicator: {
+  calmBadge: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
   },
-  scoreText: {
+  calmText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   flagsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
-    marginTop: 8,
+    marginTop: 10,
   },
   flagBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255, 107, 107, 0.2)',
+    backgroundColor: theme.colors.errorLight,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   flagText: {
-    color: '#FF6B6B',
+    color: theme.colors.error,
     fontSize: 10,
     fontWeight: '600',
-    textTransform: 'lowercase',
   },
   analysisOverlay: {
     position: 'absolute',
@@ -588,31 +705,44 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.85)',
+    backgroundColor: 'rgba(253, 248, 240, 0.95)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
     zIndex: 100,
   },
   analysisCard: {
-    backgroundColor: '#1A1A1A',
-    borderRadius: 16,
-    padding: 20,
+    backgroundColor: theme.colors.card,
+    borderRadius: 20,
+    padding: 24,
     width: '100%',
     maxWidth: 400,
     borderWidth: 1,
-    borderColor: '#333',
+    borderColor: theme.colors.borderGold,
+    ...theme.shadows.medium,
   },
   analysisHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 20,
+    gap: 12,
+  },
+  analysisIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.lightGold + '30',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   analysisTitle: {
-    color: '#D4AF37',
+    flex: 1,
+    color: theme.colors.textPrimary,
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: '700',
+  },
+  closeBtn: {
+    padding: 4,
   },
   scoresRow: {
     flexDirection: 'row',
@@ -623,138 +753,163 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     padding: 16,
-    borderRadius: 12,
-    borderWidth: 2,
-    backgroundColor: 'rgba(0,0,0,0.3)',
+    borderRadius: 14,
   },
   scoreLabel: {
-    color: '#888',
-    fontSize: 11,
+    color: theme.colors.textSecondary,
+    fontSize: 12,
     fontWeight: '600',
-    letterSpacing: 1,
+    marginTop: 6,
     marginBottom: 4,
   },
   scoreBig: {
-    fontSize: 28,
-    fontWeight: 'bold',
+    fontSize: 24,
+    fontWeight: '800',
   },
   flagsSection: {
-    backgroundColor: 'rgba(255, 107, 107, 0.1)',
-    padding: 12,
-    borderRadius: 10,
+    backgroundColor: theme.colors.warningLight,
+    padding: 14,
+    borderRadius: 12,
     marginBottom: 16,
+  },
+  flagsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
   },
   flagsTitle: {
-    color: '#FF6B6B',
+    color: theme.colors.warning,
     fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 8,
+    fontWeight: '700',
   },
   flagItem: {
-    color: '#FF9999',
+    color: theme.colors.textPrimary,
     fontSize: 13,
     marginBottom: 4,
+    paddingLeft: 4,
   },
   rewriteSection: {
-    backgroundColor: 'rgba(212, 175, 55, 0.1)',
-    padding: 12,
-    borderRadius: 10,
+    backgroundColor: theme.colors.lightGold + '20',
+    padding: 14,
+    borderRadius: 12,
     marginBottom: 16,
+    borderWidth: 1,
+    borderColor: theme.colors.secondaryGold,
+  },
+  rewriteHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 10,
   },
   rewriteTitle: {
-    color: '#D4AF37',
+    color: theme.colors.primaryGold,
     fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 8,
+    fontWeight: '700',
   },
   rewriteText: {
-    color: '#EEE',
+    color: theme.colors.textPrimary,
     fontSize: 14,
     lineHeight: 20,
     fontStyle: 'italic',
+    marginBottom: 12,
   },
   useRewriteBtn: {
-    marginTop: 12,
-    backgroundColor: '#D4AF37',
-    paddingVertical: 8,
-    borderRadius: 8,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: theme.colors.secondaryGold,
+    paddingVertical: 10,
+    borderRadius: 10,
   },
   useRewriteText: {
-    color: '#000',
-    fontWeight: '600',
-    fontSize: 13,
+    color: theme.colors.textOnGold,
+    fontWeight: '700',
+    fontSize: 14,
   },
   analysisActions: {
-    flexDirection: 'row',
-    gap: 12,
+    gap: 10,
   },
   actionBtn: {
-    flex: 1,
-    backgroundColor: '#4CAF50',
     paddingVertical: 14,
-    borderRadius: 10,
+    borderRadius: 12,
     alignItems: 'center',
   },
-  actionBtnWarning: {
-    backgroundColor: '#FFA500',
+  actionBtnPrimary: {
+    backgroundColor: theme.colors.success,
   },
-  actionBtnSecondary: {
-    backgroundColor: '#333',
+  actionBtnWarning: {
+    backgroundColor: theme.colors.warning,
   },
   actionBtnText: {
-    color: '#FFF',
+    color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 15,
   },
+  actionBtnSecondary: {
+    backgroundColor: theme.colors.background,
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: theme.colors.divider,
+  },
   actionBtnTextSecondary: {
-    color: '#888',
-    fontWeight: '700',
-    fontSize: 15,
+    color: theme.colors.textSecondary,
+    fontWeight: '600',
+    fontSize: 14,
   },
   inputArea: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     padding: 12,
-    paddingBottom: 20,
-    backgroundColor: '#111',
+    paddingBottom: 8,
+    backgroundColor: theme.colors.card,
     borderTopWidth: 1,
-    borderTopColor: '#222',
+    borderTopColor: theme.colors.divider,
     gap: 10,
   },
   textInput: {
     flex: 1,
-    backgroundColor: '#1A1A1A',
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    color: '#FFF',
+    backgroundColor: theme.colors.background,
+    borderRadius: 22,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    color: theme.colors.textPrimary,
     fontSize: 15,
     maxHeight: 100,
     borderWidth: 1,
-    borderColor: '#333',
+    borderColor: theme.colors.divider,
   },
   analyzeBtn: {
     padding: 10,
   },
   sendBtn: {
-    backgroundColor: '#D4AF37',
+    backgroundColor: theme.colors.primaryGold,
     width: 44,
     height: 44,
     borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
+    ...theme.shadows.soft,
   },
   sendBtnDisabled: {
-    backgroundColor: '#333',
+    backgroundColor: theme.colors.divider,
   },
   footer: {
-    backgroundColor: '#111',
-    paddingVertical: 8,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: theme.colors.card,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.divider,
   },
   footerText: {
-    color: '#444',
-    fontSize: 10,
+    color: theme.colors.textMuted,
+    fontSize: 11,
   },
 });
