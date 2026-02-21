@@ -465,6 +465,18 @@ export default function YanaSpeakScreen() {
           multiline
           data-testid="message-input"
         />
+        {/* Voice Recorder */}
+        {activeThread && (
+          <VoiceRecorder
+            senderEmail={CURRENT_USER.email}
+            threadId={activeThread._id}
+            onTranscriptionComplete={(data) => {
+              console.log('Transcription complete:', data);
+            }}
+            onSendVoice={sendVoiceNote}
+            disabled={sending}
+          />
+        )}
         <TouchableOpacity 
           style={styles.analyzeBtn}
           onPress={analyzeBeforeSend}
