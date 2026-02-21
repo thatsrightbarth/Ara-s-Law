@@ -119,7 +119,7 @@ export const SCRIPTURES = {
 };
 
 // Detect emotion from text
-export function detectEmotion(text: string): keyof typeof SCRIPTURES {
+export function detectEmotion(text: string) {
   const lowerText = text.toLowerCase();
   
   if (lowerText.includes('angry') || lowerText.includes('mad') || lowerText.includes('furious') || lowerText.includes('rage')) {
