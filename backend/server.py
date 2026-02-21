@@ -3430,6 +3430,262 @@ async def get_user_style(user_email: str, pin: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# ============================================
+# JESUS MODE - Faith & Calm Support
+# ============================================
+
+from jesus_mode_engine import (
+    PersonalityDetector,
+    JesusModeEngine,
+    MirrorEngine,
+    NudgeSystem,
+    KidLensEngine,
+    GoodDayTracker
+)
+
+# Collections for Jesus Mode
+yanaspeak_personalities_collection = db.yanaspeak_personalities
+yanaspeak_jesus_logs_collection = db.yanaspeak_jesus_logs
+yanaspeak_nudges_collection = db.yanaspeak_nudges
+
+class JesusModeRequest(BaseModel):
+    context: str  # Current text/situation
+    user_email: str
+    faith_enabled: bool = True
+
+class MirrorRequest(BaseModel):
+    user_message: str
+    user_calm_score: int
+    opponent_message: Optional[str] = None
+    opponent_calm_score: Optional[int] = None
+
+class KidLensRequest(BaseModel):
+    text: str
+
+class PersonalityProfile(BaseModel):
+    email: str
+    dominant_style: str  # witty, anxious, faith_driven, serious, calm, neutral
+    faith_enabled: bool = True
+    scripture_frequency: str = "on_demand"  # always, on_demand, never
+
+# Get Jesus Mode support
+@app.post("/api/yanaspeak/jesus-mode")
+async def get_jesus_mode_support(request: JesusModeRequest, pin: str):
+    """Get context-aware faith/calm support"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        # Get user's personality profile
+        profile = await yanaspeak_personalities_collection.find_one({"email": request.user_email})
+        personality = profile.get("dominant_style", "neutral") if profile else "neutral"
+        faith_enabled = profile.get("faith_enabled", True) if profile else request.faith_enabled
+        
+        # Get support
+        support = JesusModeEngine.get_support(
+            context=request.context,
+            personality=personality,
+            faith_enabled=faith_enabled
+        )
+        
+        # Log the interaction
+        log_entry = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "user_email": request.user_email,
+            "context": request.context[:100],  # Truncate for privacy
+            "mood_detected": support["mood_detected"],
+            "type": support["type"],
+            "verse": support.get("scripture", {}).get("verse") if "scripture" in support else None,
+            "affirmation": support.get("affirmation") if "affirmation" in support else None,
+        }
+        await yanaspeak_jesus_logs_collection.insert_one(log_entry)
+        
+        return support
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Create Mirror reflection
+@app.post("/api/yanaspeak/mirror")
+async def create_mirror_reflection(request: MirrorRequest, pin: str):
+    """Create side-by-side reflection for self-awareness"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        mirror = MirrorEngine.create_mirror(
+            user_message=request.user_message,
+            user_calm_score=request.user_calm_score,
+            opponent_message=request.opponent_message,
+            opponent_calm_score=request.opponent_calm_score
+        )
+        
+        # If needs mirror, use AI to generate better suggestion
+        if mirror["needs_mirror"] and EMERGENT_LLM_KEY:
+            try:
+                session_id = f"mirror-{uuid.uuid4().hex[:8]}"
+                chat = LlmChat(
+                    api_key=EMERGENT_LLM_KEY,
+                    session_id=session_id,
+                    system_message="Rewrite heated messages to be calmer and kinder. Keep the core meaning. Be brief - just the rewritten text."
+                ).with_model("openai", "gpt-5.2")
+                
+                prompt = f"Rewrite this to be calmer:\n\n\"{request.user_message}\"\n\nJust the rewritten message."
+                user_message = UserMessage(text=prompt)
+                ai_suggestion = await chat.send_message(user_message)
+                mirror["ai_softer_version"] = ai_suggestion
+            except:
+                pass
+        
+        return mirror
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Check through Kid Lens
+@app.post("/api/yanaspeak/kid-lens")
+async def check_kid_lens(request: KidLensRequest, pin: str):
+    """Analyze how a child might perceive this message"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        analysis = KidLensEngine.analyze_through_kid_lens(request.text)
+        return analysis
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Check if nudge should be shown
+@app.get("/api/yanaspeak/nudge-check")
+async def check_for_nudge(pin: str, user_email: str):
+    """Check if user should see a passive nudge"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        # Get recent messages
+        cursor = yanaspeak_messages_collection.find(
+            {"sender_email": user_email}
+        ).sort("timestamp", -1).limit(10)
+        messages = await cursor.to_list(length=10)
+        
+        recent_scores = [m.get("calm_score", 5) for m in messages]
+        
+        nudge_result = NudgeSystem.should_show_nudge(recent_scores)
+        
+        # Check end of day message
+        eod = NudgeSystem.get_end_of_day_message()
+        if eod["show"]:
+            nudge_result["end_of_day"] = eod
+        
+        return nudge_result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Set personality profile
+@app.post("/api/yanaspeak/personality")
+async def set_personality_profile(profile: PersonalityProfile, pin: str):
+    """Set user's personality profile for context-aware support"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        await yanaspeak_personalities_collection.update_one(
+            {"email": profile.email},
+            {
+                "$set": {
+                    "email": profile.email,
+                    "dominant_style": profile.dominant_style,
+                    "faith_enabled": profile.faith_enabled,
+                    "scripture_frequency": profile.scripture_frequency,
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }
+            },
+            upsert=True
+        )
+        
+        return {
+            "status": "profile_set",
+            "email": profile.email,
+            "dominant_style": profile.dominant_style,
+            "faith_enabled": profile.faith_enabled,
+            "note": f"Support will be tailored for your {profile.dominant_style} style"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Get Jesus Mode history
+@app.get("/api/yanaspeak/jesus-mode/history")
+async def get_jesus_mode_history(pin: str, user_email: str, limit: int = 20):
+    """Get user's Jesus Mode interaction history"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        cursor = yanaspeak_jesus_logs_collection.find(
+            {"user_email": user_email}
+        ).sort("timestamp", -1).limit(limit)
+        logs = await cursor.to_list(length=limit)
+        
+        for log in logs:
+            log["_id"] = str(log["_id"])
+        
+        return {"history": logs, "count": len(logs)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Check Good Day status
+@app.get("/api/yanaspeak/good-day")
+async def check_good_day(pin: str, thread_id: str):
+    """Check if today qualifies as a 'Good Day' for both parties"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        # Get all messages from this thread today
+        today = datetime.now(timezone.utc).date().isoformat()
+        
+        cursor = yanaspeak_messages_collection.find({
+            "thread_id": thread_id,
+            "timestamp": {"$regex": f"^{today}"}
+        })
+        messages = await cursor.to_list(length=100)
+        
+        # Split by sender (assuming 2 parties)
+        senders = list(set(m["sender_email"] for m in messages))
+        
+        if len(senders) < 2:
+            return {
+                "is_good_day": False,
+                "reason": "Need messages from both parties",
+                "badge_earned": None
+            }
+        
+        user_a_msgs = [m for m in messages if m["sender_email"] == senders[0]]
+        user_b_msgs = [m for m in messages if m["sender_email"] == senders[1]]
+        
+        result = GoodDayTracker.check_good_day(user_a_msgs, user_b_msgs)
+        
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Detect personality from text (live detection)
+@app.post("/api/yanaspeak/detect-personality")
+async def detect_personality_from_text(pin: str, text: str = Form(...)):
+    """Detect personality traits from text"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        detection = PersonalityDetector.detect_from_text(text)
+        mood = PersonalityDetector.detect_mood_from_text(text)
+        
+        return {
+            "personality": detection,
+            "mood": mood
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
