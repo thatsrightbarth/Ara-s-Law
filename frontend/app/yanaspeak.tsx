@@ -979,4 +979,20 @@ const styles = StyleSheet.create({
     color: theme.colors.textMuted,
     fontSize: 11,
   },
+  voiceIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginBottom: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    backgroundColor: theme.colors.lightGold + '20',
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+  },
+  voiceText: {
+    color: theme.colors.primaryGold,
+    fontSize: 10,
+    fontWeight: '600',
+  },
 });
