@@ -185,7 +185,7 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
                 <Animated.View 
                   style={[
                     styles.breathCircle,
-                    { transform: [{ scale: breathScale }] }
+                    { transform: [{ scale: breathScale.current }] }
                   ]}
                 >
                   <Ionicons name="heart" size={40} color={THEME.gold} />
@@ -202,7 +202,7 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
 
               {/* Scripture Card */}
               <View style={styles.scriptureCard}>
-                <Text style={styles.scriptureVerse}>"{currentScripture.verse}"</Text>
+                <Text style={styles.scriptureVerse}>&quot;{currentScripture.verse}&quot;</Text>
                 <Text style={styles.scriptureReference}>— {currentScripture.reference}</Text>
               </View>
 
