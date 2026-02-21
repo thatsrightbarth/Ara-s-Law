@@ -62,7 +62,7 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
     const breathCycle = () => {
       // Inhale (4 seconds)
       setBreathPhase('inhale');
-      Animated.timing(breathScale, {
+      Animated.timing(breathScale.current, {
         toValue: 1.4,
         duration: 4000,
         easing: Easing.inOut(Easing.ease),
@@ -73,7 +73,7 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
         setTimeout(() => {
           // Exhale (4 seconds)
           setBreathPhase('exhale');
-          Animated.timing(breathScale, {
+          Animated.timing(breathScale.current, {
             toValue: 1,
             duration: 4000,
             easing: Easing.inOut(Easing.ease),
@@ -94,7 +94,7 @@ export default function JesusModeModal({ visible, onClose }: JesusModeModalProps
     setIsBreathing(false);
     setShowScripture(false);
     setInput('');
-    breathScale.setValue(1);
+    breathScale.current.setValue(1);
     onClose();
   };
 
