@@ -277,7 +277,7 @@ export default function YanaSpeakScreen() {
             <Text style={styles.nudgeTitle}>Quick Nudge</Text>
             <Text style={styles.nudgeSubtitle}>Get a moment of calm</Text>
           </View>
-          <Ionicons name="chevron-forward" size={20} color={THEME.gold} />
+          <Ionicons name="chevron-forward" size={20} color={THEME.sage} />
         </TouchableOpacity>
 
         {/* Action Cards */}
@@ -286,8 +286,8 @@ export default function YanaSpeakScreen() {
             style={styles.actionCard}
             onPress={() => router.push('/playbook')}
           >
-            <View style={[styles.actionIcon, { backgroundColor: 'rgba(201, 169, 110, 0.15)' }]}>
-              <Ionicons name="book" size={24} color={THEME.gold} />
+            <View style={[styles.actionIcon, { backgroundColor: 'rgba(168, 202, 186, 0.2)' }]}>
+              <Ionicons name="book" size={24} color={THEME.sage} />
             </View>
             <Text style={styles.actionTitle}>Playbook</Text>
             <Text style={styles.actionSubtitle}>Your tools</Text>
@@ -297,8 +297,8 @@ export default function YanaSpeakScreen() {
             style={styles.actionCard}
             onPress={handleJesusMode}
           >
-            <View style={[styles.actionIcon, { backgroundColor: 'rgba(149, 117, 205, 0.15)' }]}>
-              <Ionicons name="heart" size={24} color={THEME.prayerPurple} />
+            <View style={[styles.actionIcon, { backgroundColor: 'rgba(143, 182, 156, 0.2)' }]}>
+              <Ionicons name="heart" size={24} color={THEME.sageBright} />
             </View>
             <Text style={styles.actionTitle}>Pray</Text>
             <Text style={styles.actionSubtitle}>Find peace</Text>
