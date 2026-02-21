@@ -281,6 +281,158 @@ async def get_welcome_audio_base64():
         print(f"TTS Error: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to generate audio: {str(e)}")
 
+# ============================================
+# YanaSpeak Voice - Transcription & Tone Analysis
+# ============================================
+
+class VoiceNoteRequest(BaseModel):
+    audio_base64: str
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+
+class VoiceNoteResponse(BaseModel):
+    transcript: str
+    tone_score: int
+    tone_analysis: str
+    is_witty: bool
+    calm_delta: int
+    timestamp: str
+    location: Optional[str] = None
+    can_send: bool
+    nudge_message: Optional[str] = None
+
+@app.post("/api/yanaspeak/transcribe", response_model=VoiceNoteResponse)
+async def transcribe_voice_note(request: VoiceNoteRequest):
+    """Transcribe voice note and analyze tone for calm score"""
+    try:
+        stt = get_stt_client()
+        if not stt:
+            raise HTTPException(status_code=500, detail="STT client not initialized")
+        
+        # Decode base64 audio
+        audio_bytes = base64.b64decode(request.audio_base64)
+        
+        # Save to temp file for transcription
+        with tempfile.NamedTemporaryFile(suffix=".m4a", delete=False) as tmp_file:
+            tmp_file.write(audio_bytes)
+            tmp_path = tmp_file.name
+        
+        try:
+            # Transcribe with Whisper
+            with open(tmp_path, "rb") as audio_file:
+                response = await stt.transcribe(
+                    file=audio_file,
+                    model="whisper-1",
+                    response_format="json",
+                    language="en"
+                )
+            
+            transcript = response.text.strip()
+            
+            # Analyze tone with LLM
+            api_key = os.getenv("EMERGENT_LLM_KEY")
+            tone_result = await analyze_tone(transcript, api_key)
+            
+            # Generate timestamp
+            now = datetime.now(timezone.utc)
+            timestamp_str = now.strftime("%I:%M %p EST %m/%d/%Y")
+            
+            # Build location string
+            location = None
+            if request.latitude and request.longitude:
+                location = f"GPS: {request.latitude:.4f}, {request.longitude:.4f}"
+            
+            # Determine if can send
+            can_send = tone_result["tone_score"] >= 5
+            nudge_message = None
+            if not can_send:
+                nudge_message = "Take a breath? Your tone seems a bit tense. Try re-recording with calm."
+            elif tone_result["tone_score"] < 7:
+                nudge_message = "Your tone is okay. Want to try again for a calmer delivery?"
+            
+            return VoiceNoteResponse(
+                transcript=transcript,
+                tone_score=tone_result["tone_score"],
+                tone_analysis=tone_result["analysis"],
+                is_witty=tone_result["is_witty"],
+                calm_delta=tone_result["calm_delta"],
+                timestamp=timestamp_str,
+                location=location,
+                can_send=can_send,
+                nudge_message=nudge_message
+            )
+        finally:
+            # Cleanup temp file
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+                
+    except Exception as e:
+        print(f"Transcription Error: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to transcribe: {str(e)}")
+
+async def analyze_tone(transcript: str, api_key: str) -> dict:
+    """Analyze the tone of transcribed text using LLM"""
+    try:
+        prompt = f"""Analyze the tone of this voice message transcript and provide a JSON response.
+
+Transcript: "{transcript}"
+
+Evaluate:
+1. Calmness (1-10): Is the speaker calm and measured?
+2. Emotional state: steady, slightly tense, upset, angry, yelling
+3. Wit detection: Does it contain humor, jokes, or witty remarks?
+
+Scoring guide:
+- Steady, calm, measured = 8-10
+- Slightly tense but controlled = 6-7
+- Upset or frustrated = 4-5
+- Angry, aggressive = 1-3
+
+Calm delta rules:
+- Steady/calm (8+) = +2 calm points
+- Witty/joke detected = +1 calm (humor is healthy)
+- Slightly tense (5-7) = 0 change
+- Upset/angry (<5) = -3 calm points (flagged)
+
+Respond ONLY with valid JSON:
+{{"tone_score": 8, "analysis": "calm and measured tone", "is_witty": false, "calm_delta": 2}}"""
+
+        response = await chat_completion(
+            api_key=api_key,
+            messages=[
+                {"role": "system", "content": "You are a tone analyzer for a wellness app. Analyze voice message transcripts for emotional tone. Always respond with valid JSON only."},
+                {"role": "user", "content": prompt}
+            ],
+            model="gpt-4o-mini"
+        )
+        
+        # Parse the JSON response
+        result_text = response.choices[0].message.content.strip()
+        # Clean up potential markdown code blocks
+        if result_text.startswith("```"):
+            result_text = result_text.split("```")[1]
+            if result_text.startswith("json"):
+                result_text = result_text[4:]
+        result_text = result_text.strip()
+        
+        result = json.loads(result_text)
+        
+        return {
+            "tone_score": max(1, min(10, result.get("tone_score", 7))),
+            "analysis": result.get("analysis", "tone analyzed"),
+            "is_witty": result.get("is_witty", False),
+            "calm_delta": result.get("calm_delta", 0)
+        }
+    except Exception as e:
+        print(f"Tone analysis error: {e}")
+        # Default response if analysis fails
+        return {
+            "tone_score": 7,
+            "analysis": "tone analyzed",
+            "is_witty": False,
+            "calm_delta": 0
+        }
+
 # Evidence endpoints
 @app.post("/api/evidence")
 async def create_evidence(evidence: EvidenceItem):
