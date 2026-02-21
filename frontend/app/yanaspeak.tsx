@@ -319,6 +319,39 @@ export default function YanaSpeakScreen() {
           <Ionicons name="chevron-forward" size={20} color={THEME.sage} />
         </TouchableOpacity>
 
+        {/* Voice Recorder Section */}
+        <View style={styles.voiceSection}>
+          <View style={styles.voiceSectionHeader}>
+            <Text style={styles.voiceSectionTitle}>Speak Your Mind</Text>
+            <Text style={styles.voiceSectionSubtitle}>Record a voice note with tone check</Text>
+          </View>
+          <View style={styles.voiceRecorderRow}>
+            <VoiceRecorder 
+              onVoiceNoteSent={handleVoiceNoteSent}
+              onCalmUpdate={updateCalmScore}
+            />
+            <Text style={styles.voiceHint}>Tap to record (3-60 sec)</Text>
+          </View>
+        </View>
+
+        {/* Voice Notes */}
+        {voiceNotes.length > 0 && (
+          <View style={styles.voiceNotesSection}>
+            <Text style={styles.voiceNotesTitle}>Recent Voice Notes</Text>
+            {voiceNotes.slice(0, 5).map((note) => (
+              <VoiceBubble
+                key={note.id}
+                transcript={note.transcript}
+                toneScore={note.toneScore}
+                audioBase64={note.audioBase64}
+                timestamp={note.timestamp}
+                location={note.location}
+                isWitty={note.isWitty}
+              />
+            ))}
+          </View>
+        )}
+
         {/* Action Cards */}
         <View style={styles.actionGrid}>
           <TouchableOpacity 
@@ -345,17 +378,6 @@ export default function YanaSpeakScreen() {
 
           <TouchableOpacity 
             style={styles.actionCard}
-            onPress={() => {}}
-          >
-            <View style={[styles.actionIcon, { backgroundColor: 'rgba(124, 179, 66, 0.15)' }]}>
-              <Ionicons name="mic" size={24} color={THEME.success} />
-            </View>
-            <Text style={styles.actionTitle}>Speak</Text>
-            <Text style={styles.actionSubtitle}>Voice note</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={styles.actionCard}
             onPress={() => router.push('/profile')}
           >
             <View style={[styles.actionIcon, { backgroundColor: 'rgba(129, 212, 250, 0.15)' }]}>
@@ -363,6 +385,17 @@ export default function YanaSpeakScreen() {
             </View>
             <Text style={styles.actionTitle}>Profile</Text>
             <Text style={styles.actionSubtitle}>Your vibe</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.actionCard}
+            onPress={() => {}}
+          >
+            <View style={[styles.actionIcon, { backgroundColor: 'rgba(124, 179, 66, 0.15)' }]}>
+              <Ionicons name="analytics" size={24} color={THEME.success} />
+            </View>
+            <Text style={styles.actionTitle}>Trends</Text>
+            <Text style={styles.actionSubtitle}>Your calm</Text>
           </TouchableOpacity>
         </View>
 
