@@ -13,6 +13,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { YANASPEAK_THEME as theme, getCalmColor } from '../styles/yanaspeak-theme';
 import VoiceRecorder from '../components/VoiceRecorder';
+import JesusModeModal from '../components/JesusModeModal';
+import MirrorCard from '../components/MirrorCard';
 
 const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL || 'http://localhost:8001';
 const BURTON_PIN = '2424';
