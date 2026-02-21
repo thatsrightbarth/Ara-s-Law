@@ -3101,6 +3101,335 @@ async def check_counsel_responsiveness(pin: str, thread_id: str, counsel_email: 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# ============================================
+# VOICE NOTES - Court-Ready Audio Messages
+# ============================================
+
+from emergentintegrations.llm.openai import OpenAISpeechToText
+
+# User communication styles (for context awareness)
+yanaspeak_styles_collection = db.yanaspeak_styles
+
+class VoiceNoteAnalysis(BaseModel):
+    transcript: str
+    sender_email: str
+    thread_id: str
+    location: Optional[dict] = None  # GPS data
+
+class UserStylePreference(BaseModel):
+    email: str
+    style: str  # witty, serious, dry, neutral
+    sarcasm_phrases: Optional[List[str]] = None  # e.g., ["sure whatever", "oh really"]
+
+# Tone patterns for voice analysis
+VOICE_TONE_PATTERNS = {
+    "angry": [
+        r'\b(hate|stupid|liar|crazy|psycho|insane)\b',
+        r'[A-Z]{4,}',  # CAPS = yelling
+        r'!{2,}',
+        r'\b(never|always|fault|blame)\b',
+    ],
+    "calm": [
+        r'\b(understand|hear you|appreciate|thanks|please)\b',
+        r'\b(tomorrow|later|calm|peace|love)\b',
+        r'\b(sorry|apologize)\b',
+    ],
+    "kid_drag": [
+        r'\b(kid|child|KG|WS|son|daughter)\s+(said|told|thinks|feels)\b',
+        r'\b(even|ask)\s+(the\s+)?(kids?|children)\b',
+    ],
+    "witty": [
+        r'\b(haha|lol|kidding|joking|😏|😂)\b',
+        r'\b(sure|whatever|oh really|yeah right)\b',
+    ]
+}
+
+def analyze_voice_tone(transcript: str, user_style: str = "neutral") -> dict:
+    """Analyze transcript for tone - context-aware based on user's style"""
+    text = transcript.lower()
+    
+    angry_count = sum(1 for patterns in VOICE_TONE_PATTERNS["angry"] for p in [patterns] if re.search(p, transcript, re.IGNORECASE))
+    calm_count = sum(1 for patterns in VOICE_TONE_PATTERNS["calm"] for p in [patterns] if re.search(p, text))
+    kid_count = sum(1 for patterns in VOICE_TONE_PATTERNS["kid_drag"] for p in [patterns] if re.search(p, transcript, re.IGNORECASE))
+    witty_count = sum(1 for patterns in VOICE_TONE_PATTERNS["witty"] for p in [patterns] if re.search(p, text))
+    
+    # Context adjustment for witty users
+    if user_style == "witty" and witty_count > 0:
+        angry_count = max(0, angry_count - 1)  # Reduce false positives
+    
+    # Calculate scores
+    base_calm = 7
+    calm_bonus = calm_count * 1
+    angry_penalty = angry_count * 2
+    kid_penalty = kid_count * 3
+    witty_bonus = witty_count if user_style == "witty" else 0
+    
+    calm_score = min(10, max(1, base_calm + calm_bonus - angry_penalty + witty_bonus))
+    escalation_score = min(10, angry_penalty + kid_penalty)
+    
+    # Detect tone category
+    if witty_count > 0 and angry_count == 0:
+        tone = "playful"
+    elif calm_count >= 2 and angry_count == 0:
+        tone = "steady"
+    elif angry_count >= 2:
+        tone = "tense"
+    elif kid_count > 0:
+        tone = "kid_involved"
+    else:
+        tone = "neutral"
+    
+    # Build flags
+    flags = []
+    if kid_count > 0:
+        flags.append("PROTECT_KIDS")
+    if angry_count >= 2:
+        flags.append("HIGH_TENSION")
+    if re.search(r'[A-Z]{4,}', transcript):
+        flags.append("RAISED_VOICE")
+    
+    # Check time-based
+    hour = datetime.now().hour
+    if hour >= 21 or hour < 6:
+        flags.append("LATE_NIGHT")
+    
+    return {
+        "calm_score": calm_score,
+        "escalation_score": escalation_score,
+        "tone": tone,
+        "flags": flags,
+        "is_witty": witty_count > 0,
+        "kid_mentions": kid_count
+    }
+
+@app.post("/api/yanaspeak/voice/transcribe")
+async def transcribe_voice_note(
+    pin: str,
+    sender_email: str = Form(...),
+    thread_id: str = Form(...),
+    latitude: Optional[float] = Form(None),
+    longitude: Optional[float] = Form(None),
+    audio_file: UploadFile = File(...)
+):
+    """Transcribe voice note and analyze tone"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(status_code=500, detail="AI key not configured")
+    
+    try:
+        # Read audio file
+        audio_data = await audio_file.read()
+        
+        # Save temporarily
+        temp_path = f"/tmp/voice_{uuid.uuid4().hex}.webm"
+        with open(temp_path, "wb") as f:
+            f.write(audio_data)
+        
+        # Transcribe with Whisper
+        stt = OpenAISpeechToText(api_key=EMERGENT_LLM_KEY)
+        
+        with open(temp_path, "rb") as audio:
+            response = await stt.transcribe(
+                file=audio,
+                model="whisper-1",
+                response_format="json",
+                language="en",
+                prompt="This is a family conversation. Transcribe accurately, removing filler words like um, uh."
+            )
+        
+        transcript = response.text.strip()
+        
+        # Clean up temp file
+        os.remove(temp_path)
+        
+        # Get user's style preference
+        style_doc = await yanaspeak_styles_collection.find_one({"email": sender_email})
+        user_style = style_doc.get("style", "neutral") if style_doc else "neutral"
+        
+        # Analyze tone
+        tone_analysis = analyze_voice_tone(transcript, user_style)
+        
+        # Check for AI rewrite suggestion if tense
+        ai_suggestion = None
+        if tone_analysis["calm_score"] < 6 or tone_analysis["flags"]:
+            try:
+                session_id = f"voice-{uuid.uuid4().hex[:8]}"
+                chat = LlmChat(
+                    api_key=EMERGENT_LLM_KEY,
+                    session_id=session_id,
+                    system_message="Rewrite tense messages to be calmer. Keep meaning, remove attacks, add empathy. Be brief."
+                ).with_model("openai", "gpt-5.2")
+                
+                prompt = f"Rewrite this to sound calmer (current tone: {tone_analysis['tone']}):\n\n\"{transcript}\"\n\nJust the rewritten text."
+                user_message = UserMessage(text=prompt)
+                ai_suggestion = await chat.send_message(user_message)
+            except:
+                pass
+        
+        # Build location data
+        location = None
+        if latitude and longitude:
+            location = {"lat": latitude, "lng": longitude}
+        
+        return {
+            "transcript": transcript,
+            "analysis": tone_analysis,
+            "ai_suggestion": ai_suggestion,
+            "should_reconsider": tone_analysis["calm_score"] < 6 or len(tone_analysis["flags"]) > 0,
+            "location": location,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "style_detected": user_style
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/yanaspeak/voice/send")
+async def send_voice_message(request: VoiceNoteAnalysis, pin: str):
+    """Send a voice note message (transcript already generated)"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        # Verify thread exists
+        thread = await yanaspeak_threads_collection.find_one({"_id": ObjectId(request.thread_id)})
+        if not thread:
+            raise HTTPException(status_code=404, detail="Thread not found")
+        
+        # Get user's style
+        style_doc = await yanaspeak_styles_collection.find_one({"email": request.sender_email})
+        user_style = style_doc.get("style", "neutral") if style_doc else "neutral"
+        
+        # Analyze the transcript
+        analysis = analyze_voice_tone(request.transcript, user_style)
+        
+        # Create message document
+        msg_doc = {
+            "thread_id": request.thread_id,
+            "sender_email": request.sender_email,
+            "text": request.transcript,
+            "is_voice": True,
+            "location": request.location,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "calm_score": analysis["calm_score"],
+            "escalation_score": analysis["escalation_score"],
+            "tone": analysis["tone"],
+            "flags": analysis["flags"],
+            "baseline_deviation": "normal"
+        }
+        
+        result = await yanaspeak_messages_collection.insert_one(msg_doc)
+        
+        # Update thread stats
+        await yanaspeak_threads_collection.update_one(
+            {"_id": ObjectId(request.thread_id)},
+            {
+                "$inc": {"message_count": 1},
+                "$set": {"last_activity": datetime.now(timezone.utc).isoformat()}
+            }
+        )
+        
+        # Update user stats (voice notes get bonus)
+        user = await yanaspeak_users_collection.find_one({"email": request.sender_email})
+        if user:
+            voice_bonus = 2 if analysis["calm_score"] >= 7 else 0
+            new_calm = analysis["calm_score"] + voice_bonus
+            
+            if new_calm >= 7:
+                new_streak = user.get("current_streak", 0) + 1
+                new_points = user.get("calm_points", 0) + new_calm
+            else:
+                new_streak = 0
+                new_points = user.get("calm_points", 0)
+            
+            # Check for badge
+            badge_earned = None
+            for threshold, badge in StreakTracker.BADGES.items():
+                if new_streak == threshold:
+                    badge_earned = badge
+                    new_points += badge["points"]
+                    break
+            
+            update_op = {"$set": {"current_streak": new_streak, "calm_points": new_points}}
+            if badge_earned:
+                update_op["$push"] = {"badges": badge_earned["name"]}
+            
+            await yanaspeak_users_collection.update_one(
+                {"email": request.sender_email},
+                update_op
+            )
+        
+        return {
+            "message_id": str(result.inserted_id),
+            "is_voice": True,
+            "analysis": {
+                "calm_score": analysis["calm_score"],
+                "escalation_score": analysis["escalation_score"],
+                "tone": analysis["tone"],
+                "flags": analysis["flags"]
+            },
+            "voice_bonus": voice_bonus if user else 0,
+            "streak": new_streak if user else 0,
+            "badge_earned": badge_earned if user and badge_earned else None,
+            "timestamp": msg_doc["timestamp"]
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Set user's communication style
+@app.post("/api/yanaspeak/style")
+async def set_user_style(preference: UserStylePreference, pin: str):
+    """Set user's communication style for context-aware analysis"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        await yanaspeak_styles_collection.update_one(
+            {"email": preference.email},
+            {
+                "$set": {
+                    "email": preference.email,
+                    "style": preference.style,
+                    "sarcasm_phrases": preference.sarcasm_phrases or [],
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }
+            },
+            upsert=True
+        )
+        
+        return {
+            "status": "style_set",
+            "email": preference.email,
+            "style": preference.style,
+            "context_note": f"AI will now recognize your {preference.style} communication style"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Get user's style
+@app.get("/api/yanaspeak/style/{user_email}")
+async def get_user_style(user_email: str, pin: str):
+    """Get user's communication style preference"""
+    if pin != BURTON_PIN:
+        raise HTTPException(status_code=401, detail="Invalid PIN")
+    
+    try:
+        style = await yanaspeak_styles_collection.find_one(
+            {"email": user_email},
+            {"_id": 0}
+        )
+        
+        if not style:
+            return {"email": user_email, "style": "neutral", "sarcasm_phrases": []}
+        
+        return style
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
