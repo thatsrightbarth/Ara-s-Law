@@ -1,0 +1,419 @@
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  Animated,
+  Dimensions,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { THEME } from './theme';
+import JesusModeModal from './components/JesusModeModal';
+
+const { width } = Dimensions.get('window');
+
+export default function YanaSpeakScreen() {
+  const router = useRouter();
+  const [showJesusMode, setShowJesusMode] = useState(false);
+  const [calmScore, setCalmScore] = useState(7);
+  
+  // Animations
+  const heartPulse = useRef(new Animated.Value(1)).current;
+  const progressAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    // Pulse heart animation
+    const pulse = Animated.loop(
+      Animated.sequence([
+        Animated.timing(heartPulse, {
+          toValue: 1.1,
+          duration: 800,
+          useNativeDriver: true,
+        }),
+        Animated.timing(heartPulse, {
+          toValue: 1,
+          duration: 800,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    pulse.start();
+
+    // Progress ring animation
+    Animated.timing(progressAnim, {
+      toValue: calmScore / 10,
+      duration: 1500,
+      useNativeDriver: false,
+    }).start();
+
+    return () => pulse.stop();
+  }, []);
+
+  const handleJesusMode = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setShowJesusMode(true);
+  };
+
+  const handleQuickNudge = () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    // Navigate to quick nudge or show a quick calm tip
+  };
+
+  return (
+    <View style={styles.container}>
+      {/* Header with Jesus Mode Button */}
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <Text style={styles.greeting}>Good morning</Text>
+          <Text style={styles.userName}>You're doing great</Text>
+        </View>
+        
+        {/* Jesus Mode Button - Gold Cross */}
+        <TouchableOpacity 
+          style={styles.jesusButton}
+          onPress={handleJesusMode}
+          data-testid="jesus-mode-btn"
+        >
+          <Ionicons name="add" size={28} color={THEME.gold} />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView 
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Calm Score Card */}
+        <View style={styles.calmScoreCard}>
+          <View style={styles.calmScoreHeader}>
+            <Text style={styles.calmScoreLabel}>Today's Calm Score</Text>
+            <Animated.View style={{ transform: [{ scale: heartPulse }] }}>
+              <Text style={styles.heartEmoji}>❤️</Text>
+            </Animated.View>
+          </View>
+          
+          {/* Progress Ring */}
+          <View style={styles.progressContainer}>
+            <View style={styles.progressRing}>
+              <View style={styles.progressBackground} />
+              <Animated.View 
+                style={[
+                  styles.progressFill,
+                  {
+                    transform: [
+                      { rotate: progressAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: ['0deg', '360deg'],
+                      })},
+                    ],
+                  }
+                ]}
+              />
+              <View style={styles.progressCenter}>
+                <Text style={styles.calmScoreValue}>{calmScore}</Text>
+                <Text style={styles.calmScoreMax}>/10</Text>
+              </View>
+            </View>
+          </View>
+
+          <Text style={styles.calmScoreMessage}>
+            {calmScore >= 7 ? "You're feeling peaceful today" : "Let's work on finding some calm"}
+          </Text>
+        </View>
+
+        {/* Quick Nudge Button */}
+        <TouchableOpacity 
+          style={styles.quickNudgeButton}
+          onPress={handleQuickNudge}
+          data-testid="quick-nudge-btn"
+        >
+          <View style={styles.nudgeIconContainer}>
+            <Ionicons name="sparkles" size={24} color={THEME.textLight} />
+          </View>
+          <View style={styles.nudgeContent}>
+            <Text style={styles.nudgeTitle}>Quick Nudge</Text>
+            <Text style={styles.nudgeSubtitle}>Get a moment of calm</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={THEME.gold} />
+        </TouchableOpacity>
+
+        {/* Action Cards */}
+        <View style={styles.actionGrid}>
+          <TouchableOpacity 
+            style={styles.actionCard}
+            onPress={() => router.push('/playbook')}
+          >
+            <View style={[styles.actionIcon, { backgroundColor: 'rgba(201, 169, 110, 0.15)' }]}>
+              <Ionicons name="book" size={24} color={THEME.gold} />
+            </View>
+            <Text style={styles.actionTitle}>Playbook</Text>
+            <Text style={styles.actionSubtitle}>Your tools</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.actionCard}
+            onPress={handleJesusMode}
+          >
+            <View style={[styles.actionIcon, { backgroundColor: 'rgba(149, 117, 205, 0.15)' }]}>
+              <Ionicons name="heart" size={24} color={THEME.prayerPurple} />
+            </View>
+            <Text style={styles.actionTitle}>Pray</Text>
+            <Text style={styles.actionSubtitle}>Find peace</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.actionCard}
+            onPress={() => {}}
+          >
+            <View style={[styles.actionIcon, { backgroundColor: 'rgba(124, 179, 66, 0.15)' }]}>
+              <Ionicons name="mic" size={24} color={THEME.success} />
+            </View>
+            <Text style={styles.actionTitle}>Speak</Text>
+            <Text style={styles.actionSubtitle}>Voice note</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.actionCard}
+            onPress={() => router.push('/profile')}
+          >
+            <View style={[styles.actionIcon, { backgroundColor: 'rgba(129, 212, 250, 0.15)' }]}>
+              <Ionicons name="person" size={24} color={THEME.calmBlue} />
+            </View>
+            <Text style={styles.actionTitle}>Profile</Text>
+            <Text style={styles.actionSubtitle}>Your vibe</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Daily Affirmation */}
+        <View style={styles.affirmationCard}>
+          <Ionicons name="sunny" size={20} color={THEME.gold} />
+          <Text style={styles.affirmationText}>
+            "You are not alone. Every breath is a fresh start."
+          </Text>
+        </View>
+      </ScrollView>
+
+      {/* Jesus Mode Modal */}
+      <JesusModeModal 
+        visible={showJesusMode}
+        onClose={() => setShowJesusMode(false)}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: THEME.background,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 12,
+  },
+  headerLeft: {
+    flex: 1,
+  },
+  greeting: {
+    fontSize: 14,
+    color: THEME.textMuted,
+  },
+  userName: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: THEME.textPrimary,
+    marginTop: 2,
+  },
+  jesusButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: THEME.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: THEME.gold,
+    shadowColor: THEME.gold,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: 20,
+    paddingBottom: 40,
+  },
+  // Calm Score Card
+  calmScoreCard: {
+    backgroundColor: THEME.card,
+    borderRadius: THEME.borderRadius.large,
+    padding: 24,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: THEME.goldBorder,
+    marginBottom: 16,
+    shadowColor: THEME.shadowColor,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  calmScoreHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 20,
+  },
+  calmScoreLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: THEME.textPrimary,
+  },
+  heartEmoji: {
+    fontSize: 20,
+  },
+  progressContainer: {
+    marginBottom: 16,
+  },
+  progressRing: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  progressBackground: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    borderWidth: 8,
+    borderColor: 'rgba(201, 169, 110, 0.2)',
+  },
+  progressFill: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    borderWidth: 8,
+    borderColor: THEME.gold,
+    borderTopColor: 'transparent',
+    borderRightColor: 'transparent',
+  },
+  progressCenter: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+  },
+  calmScoreValue: {
+    fontSize: 40,
+    fontWeight: '700',
+    color: THEME.gold,
+  },
+  calmScoreMax: {
+    fontSize: 16,
+    color: THEME.textMuted,
+    marginLeft: 2,
+  },
+  calmScoreMessage: {
+    fontSize: 14,
+    color: THEME.textSecondary,
+    textAlign: 'center',
+  },
+  // Quick Nudge
+  quickNudgeButton: {
+    backgroundColor: THEME.gold,
+    borderRadius: THEME.borderRadius.large,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+    shadowColor: THEME.gold,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  nudgeIconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  nudgeContent: {
+    flex: 1,
+  },
+  nudgeTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: THEME.textLight,
+  },
+  nudgeSubtitle: {
+    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 2,
+  },
+  // Action Grid
+  actionGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginBottom: 20,
+  },
+  actionCard: {
+    width: (width - 52) / 2,
+    backgroundColor: THEME.card,
+    borderRadius: THEME.borderRadius.medium,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(201, 169, 110, 0.2)',
+  },
+  actionIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  actionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: THEME.textPrimary,
+  },
+  actionSubtitle: {
+    fontSize: 12,
+    color: THEME.textMuted,
+    marginTop: 2,
+  },
+  // Affirmation
+  affirmationCard: {
+    backgroundColor: 'rgba(201, 169, 110, 0.1)',
+    borderRadius: THEME.borderRadius.medium,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  affirmationText: {
+    flex: 1,
+    fontSize: 14,
+    color: THEME.textPrimary,
+    fontStyle: 'italic',
+    lineHeight: 22,
+  },
+});
