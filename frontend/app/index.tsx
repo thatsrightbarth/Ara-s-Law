@@ -206,6 +206,47 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: 1,
   },
+  yanaspeakButton: {
+    backgroundColor: '#1A2F1A',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#4CAF50',
+    gap: 12,
+  },
+  yanaspeakIconContainer: {
+    backgroundColor: '#4CAF50',
+    padding: 10,
+    borderRadius: 10,
+  },
+  yanaspeakTextContainer: {
+    flex: 1,
+  },
+  yanaspeakButtonTitle: {
+    color: '#4CAF50',
+    fontSize: 16,
+    fontWeight: '900',
+    letterSpacing: 1,
+  },
+  yanaspeakButtonSubtitle: {
+    color: '#888888',
+    fontSize: 12,
+    marginTop: 2,
+  },
+  yanaspeakBadge: {
+    backgroundColor: '#4CAF50',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  yanaspeakBadgeText: {
+    color: '#000000',
+    fontSize: 10,
+    fontWeight: '900',
+  },
   primaryButton: {
     backgroundColor: '#DC143C',
     flexDirection: 'row',
