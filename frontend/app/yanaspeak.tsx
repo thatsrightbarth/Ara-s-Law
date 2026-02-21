@@ -82,6 +82,12 @@ export default function YanaSpeakScreen() {
         // First time user
         await saveCalmScore(7);
       }
+      
+      // Load voice notes
+      const notesData = await AsyncStorage.getItem(VOICE_NOTES_KEY);
+      if (notesData) {
+        setVoiceNotes(JSON.parse(notesData));
+      }
     } catch (error) {
       console.log('Error loading calm score:', error);
     } finally {
@@ -122,6 +128,20 @@ export default function YanaSpeakScreen() {
     } catch (error) {
       console.log('Error saving calm score:', error);
     }
+  };
+
+  // Handle voice note sent
+  const handleVoiceNoteSent = async (note: any) => {
+    const newNote: VoiceNote = {
+      id: Date.now().toString(),
+      ...note,
+    };
+    const updatedNotes = [newNote, ...voiceNotes].slice(0, 50); // Keep last 50
+    setVoiceNotes(updatedNotes);
+    await AsyncStorage.setItem(VOICE_NOTES_KEY, JSON.stringify(updatedNotes));
+    
+    // Log the voice note
+    console.log(`Voice note sent: transcribed + tone ${note.toneAnalysis}. ❤️ ${note.toneScore}. ${note.location || 'No GPS'}. Timestamp: ${note.timestamp}.`);
   };
 
   // Update calm score (called after Jesus Mode or other calming activities)
