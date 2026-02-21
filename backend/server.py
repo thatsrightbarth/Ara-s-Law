@@ -2899,12 +2899,15 @@ async def send_yanaspeak_message(message: YanaSpeakMessage, pin: str):
                 "current_streak": new_streak,
                 "calm_points": new_points
             }
+            
+            # Build update operation
+            update_op = {"$set": update_data}
             if badge_earned:
-                update_data["$push"] = {"badges": badge_earned["name"]}
+                update_op["$push"] = {"badges": badge_earned["name"]}
             
             await yanaspeak_users_collection.update_one(
                 {"email": message.sender_email},
-                {"$set": update_data}
+                update_op
             )
         
         return {
