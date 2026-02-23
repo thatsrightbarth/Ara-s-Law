@@ -256,10 +256,15 @@ async def update_incident_tags(incident_id: str, speaker: str = "EB", time_str: 
     
     # Update voice log
     log_path = Path(__file__).parent.parent / 'ARAS_Law' / 'vault' / 'SB-2424' / 'logs' / f'{incident_id}_voice_log.txt'
+    os.makedirs(log_path.parent, exist_ok=True)
+    
+    update_note = f"\n[UPDATE {datetime.now().strftime('%I:%M %p EST')}] Tags confirmed via voice: Speaker={speaker}, Time={time_str}, Day={day}\n"
+    
     if log_path.exists():
         current_log = log_path.read_text()
-        update_note = f"\n\n[UPDATE {datetime.now().strftime('%I:%M %p EST')}] Tags confirmed via voice: Speaker={speaker}, Time={time_str}, Day={day}\n"
         log_path.write_text(current_log + update_note)
+    else:
+        log_path.write_text(f"ARA'S LAW - VOICE LOG\n{incident_id}\n{'='*60}\n{update_note}")
     
     return {
         "success": True,
@@ -269,6 +274,44 @@ async def update_incident_tags(incident_id: str, speaker: str = "EB", time_str: 
             "time": time_str,
             "day": day
         }
+    }
+
+@api_router.post("/vault/add-rebuttal/{incident_id}")
+async def add_rebuttal_note(incident_id: str, request: dict):
+    """Add a rebuttal note to an incident"""
+    import json
+    
+    note = request.get('note', '')
+    if not note:
+        raise HTTPException(status_code=400, detail="Note is required")
+    
+    meta_path = Path(__file__).parent.parent / 'ARAS_Law' / 'vault' / 'SB-2424' / 'metadata' / f'{incident_id}_debug.json'
+    
+    # Load metadata and add rebuttal
+    if meta_path.exists():
+        data = json.loads(meta_path.read_text())
+        if 'rebuttal_notes' not in data:
+            data['rebuttal_notes'] = []
+        data['rebuttal_notes'].append({
+            "note": note,
+            "added_at": datetime.now(timezone.utc).isoformat()
+        })
+        meta_path.write_text(json.dumps(data, indent=2))
+    
+    # Also add to voice log
+    log_path = Path(__file__).parent.parent / 'ARAS_Law' / 'vault' / 'SB-2424' / 'logs' / f'{incident_id}_voice_log.txt'
+    os.makedirs(log_path.parent, exist_ok=True)
+    
+    if log_path.exists():
+        current_log = log_path.read_text()
+        log_path.write_text(current_log + f"\n{note}\n")
+    else:
+        log_path.write_text(f"ARA'S LAW - VOICE LOG\n{incident_id}\n{'='*60}\n\n{note}\n")
+    
+    return {
+        "success": True,
+        "incident_id": incident_id,
+        "note_added": note
     }
 
 # Include the router in the main app
