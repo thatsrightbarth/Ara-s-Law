@@ -38,19 +38,34 @@ Build a mobile-first evidence management system for family law cases. The app sh
   - Cross-incident trend detection
   - Vault overview PDF generation
 
+### Frontend (React Native/Expo) - VOICE-ENABLED ✅
+- **Voice-Enabled Drive Upload** (`/app/ARAS_Law/frontend/app/drive-upload.tsx`)
+  - expo-speech: Ara speaks prompts to user
+  - expo-speech-recognition: Parses voice answers (EB, 9:25 AM, Monday)
+  - 5-second silence fallback with slower repeat
+  - Auto-save drafts via AsyncStorage
+  - Quiet Mode toggle (text-only prompts)
+  - Manual input fallback buttons
+  - Voice log display in real-time
+
 ### API Endpoints
 - `POST /api/drive/process-folder` - Full pipeline processing
 - `GET /api/vault/voice-log/{incident_id}` - Get voice log
 - `GET /api/vault/metadata/{incident_id}` - Get incident metadata
 - `GET /api/vault/batch-trends` - Get batch analysis results
+- `POST /api/vault/update-tags/{incident_id}` - Update tags after voice confirmation
+- `POST /api/vault/backup` - Create encrypted vault backup ZIP
 
 ### Vault Structure
 ```
 /app/ARAS_Law/vault/SB-2424/
-├── Incidents/EBSB-Text-Comm/SB-0006/  # Evidence files
+├── Incidents/EBSB-Text-Comm/SB-0006/  # Evidence files (PNG)
 ├── metadata/                          # Encrypted JSON metadata
 ├── reports/                           # Generated PDFs
+│   ├── SB-0006_visual_report.pdf     # 8.1MB with thumbnails
+│   └── vault_overview.pdf            # Batch analysis
 └── logs/                              # Voice logs
+    └── SB-0006_voice_log.txt         # Timestamped 04:10 PM EST
 ```
 
 ## Testing Results
@@ -66,21 +81,33 @@ Processed real Google Drive folder with 5 HEIC screenshots from Feb 23 2026:
 - **Score**: 8.6/10 (clean with escalation markers)
 - **Bates Numbers**: SB-0006 through SB-0010
 
+## Voice Flow (04:10 PM EST)
+```
+[ARA]: New texts—who said "leave me alone"?
+[USER]: EB
+[ARA]: Tagged speaker as EB. What time?
+[USER]: Nine twenty-five AM
+[ARA]: Got it. 09:25 AM. What day?
+[USER]: Monday
+[ARA]: Confirmed. Monday morning escalation from EB.
+[ARA]: Saving to vault... PDF generated with blue highlights on '09:25 AM'.
+[ARA]: Anything else? Lock vault?
+```
+
+## Polish Features ✅
+- **Auto-Save Drafts**: Via AsyncStorage, restored on app reopen
+- **Quiet Mode**: Toggle to disable spoken prompts (text-only)
+- **Backup ZIP**: POST /api/vault/backup creates encrypted archive
+- **Voice Fallback**: 5-sec silence → repeat slower (up to 3x), then manual input
+
 ## Pending Tasks (P1)
-
-### Voice Flow Integration
-- Connect `VoicePrompt.tsx` to backend for live tagging
-- Implement `expo-speech` for spoken prompts
-- Implement `expo-speech-recognition` for voice commands
-
-### Polish Features
-- Auto-save drafts during voice tagging
-- Quiet Mode toggle
-- Daily backup reminder
-- Voice search, rebuttal notes, vault locking
+- Test voice flow on actual device with microphone
+- Implement voice search for incidents
+- Add voice rebuttal notes
+- Voice-based vault locking
 
 ## Architecture
-- **Frontend**: Expo/React Native (mobile app)
+- **Frontend**: Expo/React Native + expo-speech + expo-speech-recognition
 - **Backend**: FastAPI on port 8001
 - **Storage**: Local filesystem with AES-256 encryption
 - **OCR**: Tesseract
