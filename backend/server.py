@@ -194,6 +194,39 @@ async def get_overview_report():
         filename='vault_overview.pdf'
     )
 
+@api_router.get("/vault/list-reports")
+async def list_all_reports():
+    """List all available PDF reports in the vault"""
+    reports_dir = Path(__file__).parent.parent / 'ARAS_Law' / 'vault' / 'SB-2424' / 'reports'
+    
+    if not reports_dir.exists():
+        return {"reports": [], "count": 0}
+    
+    reports = []
+    for pdf_file in sorted(reports_dir.glob("*.pdf")):
+        bates_number = pdf_file.stem.replace("_visual_report", "")
+        reports.append({
+            "bates_number": bates_number,
+            "filename": pdf_file.name,
+            "api_url": f"/api/vault/report/{bates_number}"
+        })
+    
+    return {
+        "reports": reports,
+        "count": len(reports)
+    }
+
+@api_router.get("/vault/batch-summary")
+async def get_batch_summary():
+    """Get the batch processing summary"""
+    import json
+    summary_path = Path(__file__).parent.parent / 'ARAS_Law' / 'vault' / 'SB-2424' / 'batch_summary.json'
+    
+    if not summary_path.exists():
+        raise HTTPException(status_code=404, detail="Batch summary not found")
+    
+    return json.loads(summary_path.read_text())
+
 @api_router.post("/vault/update-tags/{incident_id}")
 async def update_incident_tags(incident_id: str, speaker: str = "EB", time_str: str = "09:25 AM", day: str = "Monday"):
     """Update tags for an incident after voice confirmation"""
