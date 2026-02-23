@@ -55,6 +55,8 @@ Build a mobile-first evidence management system for family law cases. The app sh
 - `GET /api/vault/batch-trends` - Get batch analysis results
 - `POST /api/vault/update-tags/{incident_id}` - Update tags after voice confirmation
 - `POST /api/vault/backup` - Create encrypted vault backup ZIP
+- `GET /api/vault/report/{incident_id}` - **Download visual PDF report** (8.5MB with thumbnails)
+- `GET /api/vault/overview-report` - Download vault overview PDF
 
 ### Vault Structure
 ```
