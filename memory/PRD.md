@@ -52,6 +52,21 @@ Build an Expo React Native mobile app named "Ara's Law" - a secure evidence mana
 - ✅ Google Drive folder download (individual file approach)
 - ✅ Large folder batch processing (50+ files)
 - ✅ API endpoints for all vault operations
+- ✅ Voice tag update API (`/api/vault/update-tags/{id}`)
+- ✅ Rebuttal notes API (`/api/vault/add-rebuttal/{id}`)
+
+### Frontend Voice Features (Completed - Feb 23, 2026)
+- ✅ Voice-first tagging flow using expo-speech + expo-speech-recognition
+- ✅ "Who said this?" → listens for EB/SB
+- ✅ "What time?" → parses spoken time (9:25 AM, around noon, etc.)
+- ✅ "What day?" → recognizes day of week
+- ✅ Pattern confirmation step
+- ✅ Voice commands: "open report", "search escalation", "add rebuttal", "lock vault"
+- ✅ Silence fallback (5 sec → repeat slower)
+- ✅ Rebuttal note capture via voice
+- ✅ Demo mode button for SB-0011
+- ✅ Auto-save drafts
+- ✅ Quiet mode toggle
 
 ### Data Processed (as of Feb 23, 2026)
 - **56 PDF reports** generated
