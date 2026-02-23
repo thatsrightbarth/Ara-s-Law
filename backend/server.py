@@ -159,6 +159,41 @@ async def create_vault_backup():
         headers={"Content-Disposition": f"attachment; filename=vault_backup_{datetime.now().strftime('%Y%m%d_%H%M')}.zip"}
     )
 
+@api_router.get("/vault/report/{incident_id}")
+async def get_visual_report(incident_id: str):
+    """Serve the visual PDF report for an incident"""
+    from fastapi.responses import FileResponse
+    
+    report_path = Path(__file__).parent.parent / 'ARAS_Law' / 'vault' / 'SB-2424' / 'reports' / f'{incident_id}_visual_report.pdf'
+    
+    if not report_path.exists():
+        raise HTTPException(status_code=404, detail="Report not found")
+    
+    return FileResponse(
+        path=str(report_path),
+        media_type='application/pdf',
+        filename=f'{incident_id}_visual_report.pdf',
+        headers={
+            'Content-Disposition': f'inline; filename="{incident_id}_visual_report.pdf"'
+        }
+    )
+
+@api_router.get("/vault/overview-report")
+async def get_overview_report():
+    """Serve the vault overview PDF report"""
+    from fastapi.responses import FileResponse
+    
+    report_path = Path(__file__).parent.parent / 'ARAS_Law' / 'vault' / 'SB-2424' / 'reports' / 'vault_overview.pdf'
+    
+    if not report_path.exists():
+        raise HTTPException(status_code=404, detail="Overview report not found")
+    
+    return FileResponse(
+        path=str(report_path),
+        media_type='application/pdf',
+        filename='vault_overview.pdf'
+    )
+
 @api_router.post("/vault/update-tags/{incident_id}")
 async def update_incident_tags(incident_id: str, speaker: str = "EB", time_str: str = "09:25 AM", day: str = "Monday"):
     """Update tags for an incident after voice confirmation"""
