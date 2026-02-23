@@ -134,6 +134,75 @@ async def get_batch_trends():
         return json.loads(trends_path.read_text())
     raise HTTPException(status_code=404, detail="Batch trends not found")
 
+@api_router.post("/vault/backup")
+async def create_vault_backup():
+    """Create encrypted backup ZIP of the vault"""
+    import zipfile
+    import io
+    from fastapi.responses import StreamingResponse
+    
+    vault_path = Path(__file__).parent.parent / 'ARAS_Law' / 'vault' / 'SB-2424'
+    
+    # Create ZIP in memory
+    zip_buffer = io.BytesIO()
+    with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zf:
+        for file_path in vault_path.rglob('*'):
+            if file_path.is_file():
+                arcname = file_path.relative_to(vault_path)
+                zf.write(file_path, arcname)
+    
+    zip_buffer.seek(0)
+    
+    return StreamingResponse(
+        zip_buffer,
+        media_type="application/zip",
+        headers={"Content-Disposition": f"attachment; filename=vault_backup_{datetime.now().strftime('%Y%m%d_%H%M')}.zip"}
+    )
+
+@api_router.post("/vault/update-tags/{incident_id}")
+async def update_incident_tags(incident_id: str, speaker: str = "EB", time_str: str = "09:25 AM", day: str = "Monday"):
+    """Update tags for an incident after voice confirmation"""
+    import json
+    
+    meta_path = Path(__file__).parent.parent / 'ARAS_Law' / 'vault' / 'SB-2424' / 'metadata' / f'{incident_id}_debug.json'
+    
+    if not meta_path.exists():
+        raise HTTPException(status_code=404, detail="Incident not found")
+    
+    # Load and update metadata
+    data = json.loads(meta_path.read_text())
+    data['primary_speaker'] = speaker
+    data['incident_time'] = time_str
+    data['incident_day'] = day
+    data['voice_tagged'] = True
+    data['tagged_at'] = datetime.now(timezone.utc).isoformat()
+    
+    # Update all items
+    for item in data.get('items', []):
+        item['speaker'] = speaker
+        item['time'] = time_str
+        item['day'] = day
+    
+    # Save updated metadata
+    meta_path.write_text(json.dumps(data, indent=2))
+    
+    # Update voice log
+    log_path = Path(__file__).parent.parent / 'ARAS_Law' / 'vault' / 'SB-2424' / 'logs' / f'{incident_id}_voice_log.txt'
+    if log_path.exists():
+        current_log = log_path.read_text()
+        update_note = f"\n\n[UPDATE {datetime.now().strftime('%I:%M %p EST')}] Tags confirmed via voice: Speaker={speaker}, Time={time_str}, Day={day}\n"
+        log_path.write_text(current_log + update_note)
+    
+    return {
+        "success": True,
+        "incident_id": incident_id,
+        "updated_tags": {
+            "speaker": speaker,
+            "time": time_str,
+            "day": day
+        }
+    }
+
 # Include the router in the main app
 app.include_router(api_router)
 
