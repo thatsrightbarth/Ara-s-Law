@@ -91,21 +91,15 @@ Build an Expo React Native mobile app named "Ara's Law" - a secure evidence mana
 
 ## Pending Tasks
 
-### P0 - High Priority
-- [ ] Voice-first interaction (VoicePrompt.tsx)
-  - Integrate expo-speech for spoken prompts
-  - Integrate expo-speech-recognition for voice input
-  - Wire up to backend for tag updates
-
 ### P1 - Medium Priority  
-- [ ] Fix frontend PDF preview (expo-file-system + expo-sharing)
+- [ ] Fix frontend PDF preview (expo-file-system + expo-sharing workaround needed)
 - [ ] Process 9 failed files (retry when rate limits clear)
-- [ ] Polish features: auto-save drafts, quiet mode, backup reminders
+- [ ] Daily backup reminder notification
 
 ### P2 - Low Priority
 - [ ] Consolidate dual backend architecture
-- [ ] Advanced voice commands (search, lock vault)
-- [ ] Real-time processing progress UI
+- [ ] Voice command: "search [date range]"
+- [ ] Export rebuttal notes to PDF
 
 ## Known Issues
 1. **Google Drive rate limiting** - 9 files couldn't download due to access limits
