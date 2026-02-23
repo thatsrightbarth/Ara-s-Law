@@ -1,120 +1,107 @@
-# Ara's Law - Product Requirements Document
+# Ara's Law - Evidence Management App
 
 ## Original Problem Statement
-Build a mobile-first evidence management system for family law cases. The app should:
-1. Import evidence from public Google Drive/Dropbox links (HEIC, PNG, PDF)
-2. Perform OCR and extract text, dialogue, quotes, timestamps
-3. Anonymize names (Emily Burton → EB, Scott Burton → SB)
-4. Detect patterns and score incidents (1-10 scale)
-5. Voice-first interaction for tagging and confirmation
-6. Secure vault storage with AES-256 encryption (Vault 2424)
-7. Generate visual PDF reports with keyword highlighting
-8. Batch analysis for vault-wide pattern trends
+Build an Expo React Native mobile app named "Ara's Law" - a secure evidence management tool for legal cases. The app should:
+- Import evidence (images, PDFs) from public Google Drive/Dropbox links
+- Perform OCR to extract text from evidence files
+- Automatically anonymize names (replace full names with initials)
+- Scan text for predefined patterns related to conflict and abuse
+- Score incidents on a 1-10 scale
+- Allow voice-first tagging of speaker and details
+- Store evidence in a local encrypted vault ("Vault 2424")
+- Generate visual PDF reports with thumbnails and highlighted keywords
 
-## What's Been Implemented ✅
+## Current Architecture
+```
+/app/
+├── ARAS_Law/
+│   ├── backend/
+│   │   ├── server.py             # FastAPI server (not in use)
+│   │   ├── pattern_engine.py     # Text analysis and scoring
+│   │   ├── visual_report.py      # Individual incident PDF generation
+│   │   ├── batch_scan.py         # Vault-wide overview reports
+│   │   ├── drive_processor.py    # GDrive folder processing
+│   │   ├── batch_large_folder.py # Large folder batch processor (new)
+│   │   └── batch_generator.py    # Test data generator
+│   ├── frontend/
+│   │   └── app/
+│   │       ├── drive-upload.tsx  # Main UI
+│   │       ├── VoicePrompt.tsx   # STUB
+│   │       └── vault-unlock.tsx  # Vault access
+│   └── vault/SB-2424/            # Evidence storage
+│       ├── Incidents/            # Evidence files
+│       ├── metadata/             # JSON metadata
+│       ├── reports/              # Generated PDFs (56 total)
+│       ├── logs/                 # Voice logs
+│       ├── batch_summary.json    # Batch processing results
+│       └── trends.json           # Pattern trends
+└── backend/
+    └── server.py                 # Main FastAPI server (ACTIVE)
+```
 
-### Backend (Python/FastAPI)
-- **Drive Processor** (`/app/ARAS_Law/backend/drive_processor.py`)
-  - Downloads files from public Google Drive folders via gdown
-  - Converts HEIC to PNG using pillow-heif
-  - OCR text extraction via Tesseract
-  - Name anonymization (Emily Burton → EB, etc.)
-  - Pattern detection and scoring
+## What's Implemented
 
-- **Pattern Engine** (`/app/ARAS_Law/backend/pattern_engine.py`)
-  - 300+ keywords for escalation, alienation, job attacks, compliance
-  - Time/day pattern detection (late-night, Sunday pattern)
-  - Kid reference tracking
-  - GAL alert generation
-  - Incident scoring (1-10 scale)
+### Backend (Completed)
+- ✅ Full OCR pipeline with Tesseract
+- ✅ HEIC to PNG conversion with pillow-heif
+- ✅ Pattern detection engine (escalation, alienation, late-night patterns)
+- ✅ Incident scoring (1-10 scale)
+- ✅ Name anonymization (EB, SB, WS, KG)
+- ✅ Visual PDF report generation with thumbnails
+- ✅ Vault overview PDF generation
+- ✅ Google Drive folder download (individual file approach)
+- ✅ Large folder batch processing (50+ files)
+- ✅ API endpoints for all vault operations
 
-- **Visual Report Generator** (`/app/ARAS_Law/backend/visual_report.py`)
-  - PDF generation with timeline thumbnails
-  - Colored banners for flagged keywords (red=escalation, yellow=kid, blue=time)
-  - Neutral summary generation
-
-- **Batch Scanner** (`/app/ARAS_Law/backend/batch_scan.py`)
-  - Vault-wide pattern analysis
-  - Cross-incident trend detection
-  - Vault overview PDF generation
-
-### Frontend (React Native/Expo) - VOICE-ENABLED ✅
-- **Voice-Enabled Drive Upload** (`/app/ARAS_Law/frontend/app/drive-upload.tsx`)
-  - expo-speech: Ara speaks prompts to user
-  - expo-speech-recognition: Parses voice answers (EB, 9:25 AM, Monday)
-  - 5-second silence fallback with slower repeat
-  - Auto-save drafts via AsyncStorage
-  - Quiet Mode toggle (text-only prompts)
-  - Manual input fallback buttons
-  - Voice log display in real-time
+### Data Processed (as of Feb 23, 2026)
+- **56 PDF reports** generated
+- **40 files** from Burton discovery folder processed
+- **6 escalation markers** detected
+- **7 late-night instances** flagged
+- **9 files** failed due to Google Drive rate limits (can retry later)
 
 ### API Endpoints
-- `POST /api/drive/process-folder` - Full pipeline processing
-- `GET /api/vault/voice-log/{incident_id}` - Get voice log
-- `GET /api/vault/metadata/{incident_id}` - Get incident metadata
-- `GET /api/vault/batch-trends` - Get batch analysis results
-- `POST /api/vault/update-tags/{incident_id}` - Update tags after voice confirmation
-- `POST /api/vault/backup` - Create encrypted vault backup ZIP
-- `GET /api/vault/report/{incident_id}` - **Download visual PDF report** (8.5MB with thumbnails)
-- `GET /api/vault/overview-report` - Download vault overview PDF
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/vault/list-reports` | GET | List all available PDF reports |
+| `/api/vault/report/{bates_number}` | GET | Download individual report PDF |
+| `/api/vault/overview-report` | GET | Download vault overview PDF |
+| `/api/vault/batch-summary` | GET | Get batch processing summary |
+| `/api/vault/batch-trends` | GET | Get pattern trends JSON |
+| `/api/vault/metadata/{incident_id}` | GET | Get incident metadata |
+| `/api/vault/voice-log/{incident_id}` | GET | Get voice log transcript |
+| `/api/vault/update-tags/{incident_id}` | POST | Update incident tags |
+| `/api/vault/backup` | POST | Download vault backup ZIP |
+| `/api/drive/process-folder` | POST | Process a Google Drive folder |
 
-### Vault Structure
-```
-/app/ARAS_Law/vault/SB-2424/
-├── Incidents/EBSB-Text-Comm/SB-0006/  # Evidence files (PNG)
-├── metadata/                          # Encrypted JSON metadata
-├── reports/                           # Generated PDFs
-│   ├── SB-0006_visual_report.pdf     # 8.1MB with thumbnails
-│   └── vault_overview.pdf            # Batch analysis
-└── logs/                              # Voice logs
-    └── SB-0006_voice_log.txt         # Timestamped 04:10 PM EST
-```
+## Pending Tasks
 
-## Testing Results
-Processed real Google Drive folder with 5 HEIC screenshots from Feb 23 2026:
-- **Files**: IMG_3011.HEIC through IMG_3016.HEIC
-- **OCR**: Extracted 1,009 characters total
-- **Patterns Detected**:
-  - "leave me alone": 3x
-  - "creepy": 2x  
-  - "delusional": 1x
-  - "mental health": 1x
-  - "stop texting": 1x
-- **Score**: 8.6/10 (clean with escalation markers)
-- **Bates Numbers**: SB-0006 through SB-0010
+### P0 - High Priority
+- [ ] Voice-first interaction (VoicePrompt.tsx)
+  - Integrate expo-speech for spoken prompts
+  - Integrate expo-speech-recognition for voice input
+  - Wire up to backend for tag updates
 
-## Voice Flow (04:10 PM EST)
-```
-[ARA]: New texts—who said "leave me alone"?
-[USER]: EB
-[ARA]: Tagged speaker as EB. What time?
-[USER]: Nine twenty-five AM
-[ARA]: Got it. 09:25 AM. What day?
-[USER]: Monday
-[ARA]: Confirmed. Monday morning escalation from EB.
-[ARA]: Saving to vault... PDF generated with blue highlights on '09:25 AM'.
-[ARA]: Anything else? Lock vault?
-```
+### P1 - Medium Priority  
+- [ ] Fix frontend PDF preview (expo-file-system + expo-sharing)
+- [ ] Process 9 failed files (retry when rate limits clear)
+- [ ] Polish features: auto-save drafts, quiet mode, backup reminders
 
-## Polish Features ✅
-- **Auto-Save Drafts**: Via AsyncStorage, restored on app reopen
-- **Quiet Mode**: Toggle to disable spoken prompts (text-only)
-- **Backup ZIP**: POST /api/vault/backup creates encrypted archive
-- **Voice Fallback**: 5-sec silence → repeat slower (up to 3x), then manual input
+### P2 - Low Priority
+- [ ] Consolidate dual backend architecture
+- [ ] Advanced voice commands (search, lock vault)
+- [ ] Real-time processing progress UI
 
-## Pending Tasks (P1)
-- Test voice flow on actual device with microphone
-- Implement voice search for incidents
-- Add voice rebuttal notes
-- Voice-based vault locking
+## Known Issues
+1. **Google Drive rate limiting** - 9 files couldn't download due to access limits
+2. **Frontend PDF preview** - Shows logo instead of actual PDF (workaround: direct link)
+3. **Dual backend** - Code split between /app/backend and /app/ARAS_Law/backend
 
-## Architecture
-- **Frontend**: Expo/React Native + expo-speech + expo-speech-recognition
-- **Backend**: FastAPI on port 8001
-- **Storage**: Local filesystem with AES-256 encryption
-- **OCR**: Tesseract
-- **Image Processing**: Pillow, pillow-heif
-
-## Credentials
+## Test Credentials
 - Vault unlock code: `2424`
-- Test Drive folder: https://drive.google.com/drive/folders/1kdMgEJPOXTQTw7zbaMne-_qGJaBmiqaY
+- Burton discovery folder: `https://drive.google.com/drive/folders/13dT8CYTVU9t5pS8BCULCQAbBX1i1wWg5`
+
+## Key Dependencies
+- Python: pytesseract, pillow-heif, pymupdf, reportlab, gdown, pycryptodome
+- System: tesseract-ocr
+- Frontend: expo, expo-speech, expo-speech-recognition
