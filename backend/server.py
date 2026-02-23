@@ -70,9 +70,6 @@ async def get_status_checks():
     
     return status_checks
 
-# Include the router in the main app
-app.include_router(api_router)
-
 # =============================================================================
 # ARAS LAW - Drive Processor Endpoint
 # =============================================================================
@@ -136,6 +133,9 @@ async def get_batch_trends():
     if trends_path.exists():
         return json.loads(trends_path.read_text())
     raise HTTPException(status_code=404, detail="Batch trends not found")
+
+# Include the router in the main app
+app.include_router(api_router)
 
 app.add_middleware(
     CORSMiddleware,
