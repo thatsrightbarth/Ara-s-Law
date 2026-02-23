@@ -73,6 +73,70 @@ async def get_status_checks():
 # Include the router in the main app
 app.include_router(api_router)
 
+# =============================================================================
+# ARAS LAW - Drive Processor Endpoint
+# =============================================================================
+
+class DriveProcessRequest(BaseModel):
+    folder_url: str
+    incident_id: str = "SB-0006"
+    speaker: str = "EB"
+    time_str: str = "09:25 AM"
+    day: str = "Monday"
+    user_note: Optional[str] = None
+
+@api_router.post("/drive/process-folder")
+async def process_drive_folder(request: DriveProcessRequest):
+    """
+    Full pipeline: Download Drive folder -> Convert HEIC -> OCR -> Pattern Detection -> Save to Vault
+    Returns processed evidence with PDF reports and voice log
+    """
+    try:
+        from drive_processor import DriveEvidenceProcessor
+        
+        processor = DriveEvidenceProcessor()
+        result = processor.process_drive_folder(
+            folder_url=request.folder_url,
+            incident_id=request.incident_id,
+            speaker=request.speaker,
+            time_str=request.time_str,
+            day=request.day,
+            user_note=request.user_note
+        )
+        
+        return result
+        
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/vault/voice-log/{incident_id}")
+async def get_voice_log(incident_id: str):
+    """Get voice log for an incident"""
+    log_path = Path(__file__).parent.parent / 'ARAS_Law' / 'vault' / 'SB-2424' / 'logs' / f'{incident_id}_voice_log.txt'
+    if log_path.exists():
+        return {"voice_log": log_path.read_text()}
+    raise HTTPException(status_code=404, detail="Voice log not found")
+
+@api_router.get("/vault/metadata/{incident_id}")
+async def get_metadata(incident_id: str):
+    """Get metadata for an incident"""
+    import json
+    meta_path = Path(__file__).parent.parent / 'ARAS_Law' / 'vault' / 'SB-2424' / 'metadata' / f'{incident_id}_debug.json'
+    if meta_path.exists():
+        return json.loads(meta_path.read_text())
+    raise HTTPException(status_code=404, detail="Metadata not found")
+
+@api_router.get("/vault/batch-trends")
+async def get_batch_trends():
+    """Get batch trends for the vault"""
+    import json
+    trends_path = Path(__file__).parent.parent / 'ARAS_Law' / 'vault' / 'SB-2424' / 'metadata' / 'batch_trends.json'
+    if trends_path.exists():
+        return json.loads(trends_path.read_text())
+    raise HTTPException(status_code=404, detail="Batch trends not found")
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
