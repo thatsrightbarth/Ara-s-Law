@@ -84,3 +84,7 @@ ARAS_Law/.git/objects/pack/pack-f86c801c3b0724d86413e24a683bda1930eacb14.pack
 # Environment files
 *.env
 *.env.*
+-e 
+# Environment files
+*.env
+*.env.*
