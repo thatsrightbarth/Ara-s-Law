@@ -676,46 +676,6 @@ const Capture = () => {
     </div>
   );
 }
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                rows={4}
-                placeholder="Describe this evidence..."
-                className="w-full resize-none"
-                data-testid="description-input"
-              />
-            </div>
-
-            {/* Tags */}
-            <div className="bg-background-secondary border border-border p-6">
-              <label className="block text-sm font-medium text-zinc-400 uppercase tracking-wider mb-4">
-                Tags <span className="text-zinc-600">(comma separated)</span>
-              </label>
-              <input
-                type="text"
-                value={tags}
-                onChange={(e) => setTags(e.target.value)}
-                placeholder="custody, NOLA, communication..."
-                className="w-full"
-                data-testid="tags-input"
-              />
-            </div>
-
-            {/* Submit */}
-            <button 
-              type="submit" 
-              className="btn-primary w-full py-4 text-lg" 
-              disabled={loading}
-              data-testid="submit-capture"
-            >
-              {loading ? 'Saving...' : 'Lock Evidence'}
-            </button>
-          </form>
-        )}
-      </div>
-    </div>
-  );
-};
 
 // Vault Page
 const Vault = () => {
