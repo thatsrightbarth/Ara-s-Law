@@ -250,63 +250,144 @@ const Dashboard = () => {
   );
 };
 
-// Capture Page
+// Helper to format timestamp for display
+const formatEventTime = (isoString) => {
+  if (!isoString) return 'No timestamp';
+  const date = new Date(isoString);
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  const year = date.getFullYear().toString().slice(-2);
+  const hours = date.getHours();
+  const minutes = date.getMinutes().toString().padStart(2, '0');
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  const hour12 = hours % 12 || 12;
+  return `${month}/${day}/${year} ${hour12}:${minutes} ${ampm}`;
+};
+
+// Capture Page with EXIF timestamp extraction
 const Capture = () => {
-  const [file, setFile] = useState(null);
-  const [preview, setPreview] = useState(null);
+  const [files, setFiles] = useState([]);  // Multiple files
+  const [previews, setPreviews] = useState([]);  // Preview data
+  const [timestamps, setTimestamps] = useState([]);  // Extracted timestamps per file
+  const [eventTimestamp, setEventTimestamp] = useState(null);  // Earliest/group timestamp
   const [description, setDescription] = useState('');
   const [tags, setTags] = useState('');
-  const [evidenceType, setEvidenceType] = useState('photo');
+  const [autoTags, setAutoTags] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [extracting, setExtracting] = useState(false);
   const [success, setSuccess] = useState(null);
+  const [step, setStep] = useState('upload');  // upload, preview, success
   const navigate = useNavigate();
 
-  const handleFileChange = (e) => {
-    const selectedFile = e.target.files[0];
-    if (selectedFile) {
-      setFile(selectedFile);
+  // Handle multiple file selection
+  const handleFileChange = async (e) => {
+    const selectedFiles = Array.from(e.target.files);
+    if (selectedFiles.length === 0) return;
+    
+    setExtracting(true);
+    const newPreviews = [];
+    const fileDataArray = [];
+    
+    // Read all files
+    for (const file of selectedFiles) {
       const reader = new FileReader();
-      reader.onloadend = () => setPreview(reader.result);
-      reader.readAsDataURL(selectedFile);
+      const dataUrl = await new Promise((resolve) => {
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(file);
+      });
+      newPreviews.push({ name: file.name, data: dataUrl });
+      fileDataArray.push({ file_data: dataUrl, filename: file.name });
+    }
+    
+    setFiles(selectedFiles);
+    setPreviews(newPreviews);
+    
+    // Extract timestamps from all images via API
+    try {
+      const res = await fetch(`${API}/extract-timestamps-batch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ images: fileDataArray })
+      });
+      
+      if (res.ok) {
+        const data = await res.json();
+        setTimestamps(data.results);
+        setEventTimestamp(data.event_timestamp);
+        
+        // If no EXIF, use current device time
+        if (!data.event_timestamp) {
+          setEventTimestamp(new Date().toISOString());
+        }
+      }
+    } catch (err) {
+      console.error('Timestamp extraction failed:', err);
+      // Fallback to device time
+      setEventTimestamp(new Date().toISOString());
+    }
+    
+    setExtracting(false);
+    setStep('preview');
+  };
+
+  // Auto-tag when description changes
+  const handleDescriptionChange = async (e) => {
+    const desc = e.target.value;
+    setDescription(desc);
+    
+    if (desc.length > 3) {
+      try {
+        const res = await fetch(`${API}/auto-tag`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: desc, existing_tags: tags.split(',').filter(Boolean) })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setAutoTags(data.ai_suggested || []);
+        }
+      } catch (err) {
+        console.error('Auto-tag failed:', err);
+      }
     }
   };
 
+  // Submit batch evidence
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!file && !description) {
-      alert('Please add a file or description');
+    if (files.length === 0) {
+      alert('Please add files');
       return;
     }
     
     setLoading(true);
     try {
-      let fileData = '';
-      if (file) {
-        fileData = preview;
-      }
-      
       const tagList = tags.split(',').map(t => t.trim()).filter(Boolean);
       
-      const res = await fetch(`${API}/evidence`, {
+      // Prepare images with individual timestamps
+      const images = previews.map((p, idx) => ({
+        file_data: p.data,
+        filename: p.name,
+        timestamp: timestamps[idx]?.timestamp || eventTimestamp,
+        timestamp_source: timestamps[idx]?.source || 'fallback'
+      }));
+      
+      const res = await fetch(`${API}/evidence/batch`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          timestamp: new Date().toISOString(),
-          type: evidenceType,
-          file_data: fileData,
-          tags: tagList,
+          images,
+          event_timestamp: eventTimestamp,
           description,
-          metadata: { device: 'Web Browser', user: 'User' }
+          tags: tagList,
+          prefix: 'SB'
         })
       });
       
       if (res.ok) {
         const data = await res.json();
         setSuccess(data);
-        setFile(null);
-        setPreview(null);
-        setDescription('');
-        setTags('');
+        setStep('success');
       } else {
         throw new Error('Failed to save evidence');
       }
@@ -317,23 +398,87 @@ const Capture = () => {
     }
   };
 
+  // Remove a file from selection
+  const removeFile = (idx) => {
+    const newFiles = [...files];
+    const newPreviews = [...previews];
+    const newTimestamps = [...timestamps];
+    
+    newFiles.splice(idx, 1);
+    newPreviews.splice(idx, 1);
+    newTimestamps.splice(idx, 1);
+    
+    setFiles(newFiles);
+    setPreviews(newPreviews);
+    setTimestamps(newTimestamps);
+    
+    // Recalculate event timestamp
+    const validTimestamps = newTimestamps.filter(t => t?.timestamp).map(t => t.timestamp);
+    if (validTimestamps.length > 0) {
+      validTimestamps.sort();
+      setEventTimestamp(validTimestamps[0]);
+    }
+    
+    if (newFiles.length === 0) {
+      setStep('upload');
+    }
+  };
+
+  // Reset form
+  const resetForm = () => {
+    setFiles([]);
+    setPreviews([]);
+    setTimestamps([]);
+    setEventTimestamp(null);
+    setDescription('');
+    setTags('');
+    setAutoTags([]);
+    setSuccess(null);
+    setStep('upload');
+  };
+
   return (
     <div className="min-h-screen bg-background-primary pt-20 pb-10 px-4">
       <Navigation activeTab="capture" />
       
-      <div className="max-w-2xl mx-auto">
-        <h1 className="font-heading text-3xl font-bold uppercase tracking-wide mb-8 text-white" data-testid="capture-title">
+      <div className="max-w-3xl mx-auto">
+        <h1 className="font-heading text-3xl font-bold uppercase tracking-wide mb-2 text-white" data-testid="capture-title">
           Capture Evidence
         </h1>
+        <p className="text-zinc-500 mb-8">Upload screenshots — timestamps extracted from image metadata (EXIF)</p>
 
-        {success ? (
+        {step === 'success' && success ? (
           <div className="bg-background-secondary border border-accent-success p-8 text-center" data-testid="capture-success">
             <CheckCircle className="w-16 h-16 text-accent-success mx-auto mb-4" />
             <h2 className="font-heading text-2xl font-bold uppercase mb-2">Evidence Captured</h2>
-            <div className="bates-stamp text-lg mb-4">{success.bates_number}</div>
-            <p className="text-zinc-400 mb-6">Your evidence has been securely stored with chain of custody.</p>
+            
+            {/* Event Summary */}
+            <div className="bg-background-tertiary p-4 mb-6 inline-block">
+              <p className="font-mono text-lg text-white">
+                {formatEventTime(success.event_timestamp)} — {success.items_created} files
+              </p>
+            </div>
+            
+            {/* Bates Numbers */}
+            <div className="flex flex-wrap gap-2 justify-center mb-4">
+              {success.items?.map(item => (
+                <span key={item.bates_number} className="bates-stamp">{item.bates_number}</span>
+              ))}
+            </div>
+            
+            {/* Tags */}
+            {success.tags?.length > 0 && (
+              <div className="flex flex-wrap gap-2 justify-center mb-6">
+                {success.tags.map(tag => (
+                  <span key={tag} className="px-2 py-1 bg-background-tertiary text-sm text-zinc-300">#{tag}</span>
+                ))}
+              </div>
+            )}
+            
+            <p className="text-zinc-400 mb-6">Chain of custody recorded. Evidence locked.</p>
+            
             <div className="flex gap-4 justify-center">
-              <button onClick={() => setSuccess(null)} className="btn-secondary" data-testid="capture-another">
+              <button onClick={resetForm} className="btn-secondary" data-testid="capture-another">
                 Capture Another
               </button>
               <button onClick={() => navigate('/vault')} className="btn-primary" data-testid="view-vault">
@@ -341,25 +486,168 @@ const Capture = () => {
               </button>
             </div>
           </div>
-        ) : (
+        ) : step === 'preview' ? (
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* File Upload */}
+            {/* Event Header */}
+            <div className="bg-accent-primary/10 border border-accent-primary p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs text-zinc-400 uppercase tracking-wider mb-1">Event Time</p>
+                  <p className="font-mono text-xl text-white" data-testid="event-timestamp">
+                    {formatEventTime(eventTimestamp)} — {files.length} file{files.length !== 1 ? 's' : ''}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-zinc-500">
+                    {timestamps.filter(t => t?.source === 'exif').length} from EXIF
+                  </p>
+                  <p className="text-xs text-zinc-600">
+                    {timestamps.filter(t => t?.source !== 'exif').length} fallback
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* File Previews */}
+            <div className="bg-background-secondary border border-border p-4">
+              <label className="block text-sm font-medium text-zinc-400 uppercase tracking-wider mb-4">
+                Selected Files
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                {previews.map((p, idx) => (
+                  <div key={idx} className="relative group">
+                    <div className="aspect-square bg-background-tertiary overflow-hidden border border-border">
+                      <img src={p.data} alt={p.name} className="w-full h-full object-cover" />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeFile(idx)}
+                      className="absolute top-1 right-1 p-1 bg-black/70 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                      data-testid={`remove-file-${idx}`}
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                    <div className="mt-1">
+                      <p className="text-xs text-zinc-400 truncate">{p.name}</p>
+                      <p className="text-xs font-mono text-zinc-600">
+                        {timestamps[idx]?.source === 'exif' ? (
+                          <span className="text-accent-success">✓ EXIF</span>
+                        ) : (
+                          <span className="text-zinc-500">Device time</span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+                
+                {/* Add More Button */}
+                <div 
+                  className="aspect-square border-2 border-dashed border-border flex items-center justify-center cursor-pointer hover:border-zinc-600 transition-colors"
+                  onClick={() => document.getElementById('file-input-more').click()}
+                >
+                  <Upload className="w-8 h-8 text-zinc-600" />
+                </div>
+                <input 
+                  id="file-input-more"
+                  type="file" 
+                  accept="image/*" 
+                  multiple
+                  onChange={handleFileChange} 
+                  className="hidden"
+                />
+              </div>
+            </div>
+
+            {/* Description */}
             <div className="bg-background-secondary border border-border p-6">
               <label className="block text-sm font-medium text-zinc-400 uppercase tracking-wider mb-4">
-                Upload File
+                Description <span className="text-zinc-600">(What happened?)</span>
               </label>
+              <textarea
+                value={description}
+                onChange={handleDescriptionChange}
+                rows={3}
+                placeholder="Late pickup, KG missed school..."
+                className="w-full resize-none"
+                data-testid="description-input"
+              />
+              
+              {/* Auto-suggested tags */}
+              {autoTags.length > 0 && (
+                <div className="mt-3">
+                  <p className="text-xs text-zinc-500 mb-2">Auto-detected:</p>
+                  <div className="flex flex-wrap gap-2">
+                    {autoTags.map(tag => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => setTags(prev => prev ? `${prev}, ${tag}` : tag)}
+                        className="px-2 py-1 bg-accent-secondary/20 text-accent-secondary text-xs border border-accent-secondary/30 hover:bg-accent-secondary/30"
+                      >
+                        +{tag}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Tags */}
+            <div className="bg-background-secondary border border-border p-6">
+              <label className="block text-sm font-medium text-zinc-400 uppercase tracking-wider mb-4">
+                Tags <span className="text-zinc-600">(comma separated)</span>
+              </label>
+              <input
+                type="text"
+                value={tags}
+                onChange={(e) => setTags(e.target.value)}
+                placeholder="#text #pickup #late #kg"
+                className="w-full"
+                data-testid="tags-input"
+              />
+            </div>
+
+            {/* Actions */}
+            <div className="flex gap-4">
+              <button 
+                type="button" 
+                onClick={resetForm}
+                className="btn-secondary flex-1"
+              >
+                Cancel
+              </button>
+              <button 
+                type="submit" 
+                className="btn-primary flex-1 py-4 text-lg" 
+                disabled={loading}
+                data-testid="submit-capture"
+              >
+                {loading ? 'Saving...' : `Lock ${files.length} Evidence Item${files.length !== 1 ? 's' : ''}`}
+              </button>
+            </div>
+          </form>
+        ) : (
+          /* Upload Step */
+          <div className="space-y-6">
+            <div className="bg-background-secondary border border-border p-8">
               <div 
-                className={`border-2 border-dashed ${preview ? 'border-accent-primary' : 'border-border'} p-8 text-center cursor-pointer hover:border-zinc-600 transition-colors`}
+                className={`border-2 border-dashed ${extracting ? 'border-accent-primary animate-pulse' : 'border-border'} p-12 text-center cursor-pointer hover:border-zinc-600 transition-colors`}
                 onClick={() => document.getElementById('file-input').click()}
                 data-testid="file-dropzone"
               >
-                {preview ? (
-                  <img src={preview} alt="Preview" className="max-h-64 mx-auto" />
+                {extracting ? (
+                  <>
+                    <Clock className="w-12 h-12 text-accent-primary mx-auto mb-4 animate-spin" />
+                    <p className="text-zinc-400">Extracting timestamps from EXIF...</p>
+                  </>
                 ) : (
                   <>
-                    <Upload className="w-12 h-12 text-zinc-600 mx-auto mb-4" />
-                    <p className="text-zinc-400">Click to upload or drag and drop</p>
-                    <p className="text-xs text-zinc-600 mt-2">PNG, JPG, HEIC up to 50MB</p>
+                    <Upload className="w-16 h-16 text-zinc-600 mx-auto mb-4" />
+                    <p className="text-xl text-zinc-300 mb-2">Upload Screenshots</p>
+                    <p className="text-zinc-500">Click to select files or drag and drop</p>
+                    <p className="text-xs text-zinc-600 mt-4">
+                      PNG, JPG, HEIC • Timestamps extracted from image metadata
+                    </p>
                   </>
                 )}
               </div>
@@ -367,37 +655,27 @@ const Capture = () => {
                 id="file-input"
                 type="file" 
                 accept="image/*" 
+                multiple
                 onChange={handleFileChange} 
                 className="hidden"
                 data-testid="file-input"
               />
             </div>
 
-            {/* Evidence Type */}
-            <div className="bg-background-secondary border border-border p-6">
-              <label className="block text-sm font-medium text-zinc-400 uppercase tracking-wider mb-4">
-                Evidence Type
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {['photo', 'screenshot', 'document'].map(type => (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => setEvidenceType(type)}
-                    className={`p-3 border ${evidenceType === type ? 'border-accent-primary bg-accent-primary/10 text-white' : 'border-border text-zinc-400'} font-heading uppercase`}
-                    data-testid={`type-${type}`}
-                  >
-                    {type}
-                  </button>
-                ))}
-              </div>
+            <div className="bg-background-tertiary border border-border p-4 text-sm text-zinc-500">
+              <p className="mb-2"><strong className="text-zinc-300">Timestamp Priority:</strong></p>
+              <ol className="list-decimal list-inside space-y-1">
+                <li>EXIF DateTimeOriginal (when photo was taken)</li>
+                <li>EXIF DateTime (file modification)</li>
+                <li>Device time (fallback)</li>
+              </ol>
             </div>
-
-            {/* Description */}
-            <div className="bg-background-secondary border border-border p-6">
-              <label className="block text-sm font-medium text-zinc-400 uppercase tracking-wider mb-4">
-                Description
-              </label>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
