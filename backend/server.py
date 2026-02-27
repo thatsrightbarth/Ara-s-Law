@@ -708,17 +708,30 @@ async def export_pdf(export_request: ExportRequest):
             c.setFont("Helvetica", 8)
             if item.get("chain_of_custody"):
                 chain = item["chain_of_custody"][0]
-                c.drawString(50, height - 50, f"Chain: {chain['action']} {chain['timestamp'][:16]} | Hash: {chain['file_hash']}")
+                chain_text = f"Chain: {chain['action']} {chain['timestamp'][:16]} | Hash: {chain['file_hash']}"
+                c.drawString(50, height - 50, chain_text)
+            
+            # Location (GPS from EXIF)
+            location = item.get("location")
+            if location and location.get("lat") and location.get("lng"):
+                c.setFillColor(HexColor("#3B82F6"))  # Blue for GPS
+                c.setFont("Helvetica-Bold", 9)
+                loc_text = f"Location: {location['lat']:.6f}, {location['lng']:.6f} (EXIF)"
+                c.drawString(50, height - 65, loc_text)
+                y_offset = 85
+            else:
+                y_offset = 65
             
             # Tags
             c.setFillColor(HexColor("#000000"))
             c.setFont("Helvetica", 10)
             if item.get("tags"):
-                c.drawString(50, height - 80, f"Tags: {', '.join(item['tags'][:8])}")
+                c.drawString(50, height - y_offset - 15, f"Tags: {', '.join(item['tags'][:8])}")
+                y_offset += 25
             
             # Description
             c.setFont("Helvetica", 11)
-            y_pos = height - 110
+            y_pos = height - y_offset - 30
             desc = item.get("description", "")
             words = desc.split()
             line = ""
