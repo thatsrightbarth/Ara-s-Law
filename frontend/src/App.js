@@ -1053,12 +1053,18 @@ const EvidenceDetail = () => {
             {/* Location */}
             {evidence.location && (
               <div className="flex items-center gap-3">
-                <MapPin className="w-5 h-5 text-zinc-500" />
+                <MapPin className="w-5 h-5 text-blue-400" />
                 <div>
-                  <p className="text-sm text-zinc-500">Location</p>
-                  <p className="font-mono text-white text-sm">
-                    {evidence.location.lat?.toFixed(4)}, {evidence.location.lng?.toFixed(4)}
-                  </p>
+                  <p className="text-sm text-zinc-500">Location {evidence.location.source === 'exif' && <span className="text-blue-400">(EXIF)</span>}</p>
+                  <a 
+                    href={evidence.location.map_url || `https://www.google.com/maps/@${evidence.location.lat},${evidence.location.lng},15z`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono text-blue-400 hover:text-blue-300 text-sm"
+                    data-testid="evidence-location-link"
+                  >
+                    {evidence.location.lat?.toFixed(6)}, {evidence.location.lng?.toFixed(6)} ↗
+                  </a>
                 </div>
               </div>
             )}
