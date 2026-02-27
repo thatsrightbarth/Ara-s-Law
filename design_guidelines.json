@@ -1,0 +1,195 @@
+{
+  "identity": {
+    "name": "E1",
+    "mission": "Create a court-proof, tactical evidence vault that feels like a forensic tool, not a generic SaaS dashboard.",
+    "principles": [
+      "Fusion: Mix 'Swiss Brutalist' authority with 'Tactical' precision.",
+      "Emotion: Radiate security, truth, and unshakeable proof.",
+      "Content is King: Evidence is the hero. The UI is the vault.",
+      "Zoom In: High-density data views for quick scanning.",
+      "Contrast: High contrast for readability under stress (Dark Mode Only)."
+    ]
+  },
+  "context": {
+    "app_name": "Ara's Law",
+    "type": "Legal Evidence Vault",
+    "theme_strategy": "The Truth Machine (Tactical/Forensic)",
+    "target_audience": "Fathers fighting for custody, Pro se litigants, Attorneys",
+    "emotional_tone": "Serious, Authoritative, Protective, precise"
+  },
+  "design_system": {
+    "theme": {
+      "mode": "dark",
+      "strategy": "The Performance Pro (Elite Tactical)",
+      "justification": "Reduces eye strain during late-night case work; conveys seriousness and security."
+    },
+    "colors": {
+      "background": {
+        "primary": "#050505",
+        "secondary": "#0a0a0a",
+        "tertiary": "#171717",
+        "overlay": "rgba(0, 0, 0, 0.8)"
+      },
+      "text": {
+        "primary": "#fafafa",
+        "secondary": "#a1a1aa",
+        "muted": "#52525b",
+        "inverse": "#000000"
+      },
+      "accent": {
+        "primary": "#ef4444",
+        "primary_hover": "#dc2626",
+        "secondary": "#eab308",
+        "success": "#22c55e",
+        "destructive": "#991b1b"
+      },
+      "border": {
+        "default": "#27272a",
+        "active": "#52525b",
+        "focus": "#ef4444"
+      }
+    },
+    "typography": {
+      "headings": {
+        "family": "Barlow Condensed, sans-serif",
+        "weights": ["600", "700"],
+        "style": "uppercase",
+        "tracking": "tracking-wide"
+      },
+      "body": {
+        "family": "Inter, sans-serif",
+        "weights": ["400", "500"],
+        "tracking": "tracking-normal"
+      },
+      "data": {
+        "family": "JetBrains Mono, monospace",
+        "weights": ["400"],
+        "tracking": "tracking-tight",
+        "usage": "Bates numbers, timestamps, metadata"
+      }
+    },
+    "spacing": {
+      "container_padding": "p-6 md:p-8",
+      "section_gap": "gap-8",
+      "item_gap": "gap-4",
+      "grid_gap": "gap-px bg-zinc-800"
+    },
+    "radius": {
+      "default": "rounded-sm",
+      "button": "rounded-sm",
+      "card": "rounded-none",
+      "input": "rounded-none"
+    },
+    "shadows": {
+      "card": "none",
+      "popover": "0 10px 15px -3px rgba(0, 0, 0, 0.5)",
+      "focus": "0 0 0 2px rgba(239, 68, 68, 0.5)"
+    }
+  },
+  "layout_strategies": {
+    "dashboard": {
+      "grid_mode": "Tetris",
+      "columns": "grid-cols-1 md:grid-cols-12",
+      "hero_span": "col-span-full md:col-span-8 lg:col-span-9",
+      "sidebar_span": "col-span-full md:col-span-4 lg:col-span-3"
+    },
+    "vault": {
+      "grid_mode": "High Density",
+      "style": "Bento Grid",
+      "item_ratio": "aspect-square or aspect-[4/3]"
+    },
+    "capture": {
+      "style": "Focused Single Column",
+      "max_width": "max-w-2xl mx-auto"
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-red-500 hover:bg-red-600 text-white font-bold uppercase tracking-wider rounded-sm px-6 py-3 transition-colors duration-200",
+      "secondary": "bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 rounded-sm px-4 py-2 uppercase tracking-wide",
+      "ghost": "text-zinc-400 hover:text-white hover:bg-zinc-900 rounded-sm"
+    },
+    "cards": {
+      "default": "bg-zinc-950 border border-zinc-800 p-0 overflow-hidden relative group",
+      "header": "px-4 py-3 border-b border-zinc-800 bg-zinc-900/50 flex justify-between items-center",
+      "content": "p-4"
+    },
+    "inputs": {
+      "default": "bg-zinc-900 border-zinc-800 text-white placeholder:text-zinc-600 focus:border-red-500 focus:ring-1 focus:ring-red-500 rounded-none h-12"
+    },
+    "bates_stamp": {
+      "style": "font-mono text-red-500 border-2 border-red-500 px-2 py-1 uppercase text-xs font-bold tracking-widest inline-block transform -rotate-2 mix-blend-screen opacity-90"
+    }
+  },
+  "scott_mode": {
+    "description": "Pre-loaded evidence set to demonstrate vault capabilities immediately.",
+    "item_count": 50,
+    "categories": ["Receipts", "Texts", "Photos", "Court Docs", "Audio"],
+    "evidence_data": [
+      {
+        "id": "ev-001",
+        "title": "Medical Receipt - Urgent Care",
+        "type": "document",
+        "bates": "ARA-0001",
+        "date": "2023-10-15",
+        "tags": ["medical", "expense", "visitation"],
+        "image_url": "https://images.unsplash.com/photo-1662001164155-2d04179a7b22?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "description": "Receipt for emergency visit during scheduled visitation time."
+      },
+      {
+        "id": "ev-002",
+        "title": "Text Message Thread - Late Pickup",
+        "type": "communication",
+        "bates": "ARA-0002",
+        "date": "2023-11-02",
+        "tags": ["communication", "tardiness", "violation"],
+        "image_url": "https://images.unsplash.com/photo-1760360497581-0606569510a6?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "description": "Screenshots showing 2-hour delay without notice."
+      },
+      {
+        "id": "ev-003",
+        "title": "Court Order - Temporary Orders",
+        "type": "legal",
+        "bates": "ARA-0003",
+        "date": "2023-09-01",
+        "tags": ["court_order", "custody"],
+        "image_url": "https://images.unsplash.com/photo-1662377067392-444ce1d073ab?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "description": "Signed temporary orders defining visitation schedule."
+      },
+      {
+        "id": "ev-004",
+        "title": "Property Damage - Window",
+        "type": "photo",
+        "bates": "ARA-0004",
+        "date": "2023-12-25",
+        "tags": ["incident", "property"],
+        "image_url": "https://images.unsplash.com/photo-1759365951328-8035ab6981e5?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "description": "Photo of broken window after altercation."
+      }
+    ]
+  },
+  "assets": {
+    "icons": "lucide-react",
+    "fonts": {
+      "google_fonts_import": "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    }
+  },
+  "universal_guidelines": [
+    "Use 'Barlow Condensed' for all headings to maintain the 'Tactical' look.",
+    "Use 'JetBrains Mono' for any data that needs to be legally precise (Bates numbers, dates, times).",
+    "Primary Red (#ef4444) is reserved for ACTIONS and STAMPS only. Do not use for decoration.",
+    "Backgrounds must be dark (#050505 or #0a0a0a). Avoid pure black if possible to prevent smearing on OLED, but keep it very dark.",
+    "All interactive elements must have a :hover state (usually getting brighter or adding a border).",
+    "Add 'data-testid' to all buttons, inputs, and cards.",
+    "Do not use rounded corners larger than 4px (rounded-sm). We want sharp, precise edges.",
+    "Use 'sonner' for toast notifications.",
+    "Export components as named exports."
+  ],
+  "instructions_to_main_agent": "Start by setting up the global font and color variables in tailwind.config.js. Then build the Dashboard with the 'Tetris' grid layout. Implement 'Scott Mode' by seeding the Vault state with the provided evidence data. Ensure the PDF export feature (mocked or real) uses the 'Admissible Red' for Bates stamps.",
+  "page_specifics": {
+    "dashboard": "Must show the 'Evidence Counter' prominently. Use a 'Mission Control' layout.",
+    "vault": "Use a dense grid. Images should be cropped to squares or 4:3. Text overlays must have a high-contrast scrim.",
+    "capture": "Simple, focused. Large drop zones for files. Clear 'Save' actions.",
+    "export": "Show a preview of the binder. Emphasize the 'Court Ready' nature of the output."
+  }
+}
