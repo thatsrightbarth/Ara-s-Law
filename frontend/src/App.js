@@ -461,6 +461,7 @@ const Capture = () => {
     setPreviews([]);
     setTimestamps([]);
     setEventTimestamp(null);
+    setEventGps(null);
     setDescription('');
     setTags('');
     setAutoTags([]);
@@ -476,7 +477,7 @@ const Capture = () => {
         <h1 className="font-heading text-3xl font-bold uppercase tracking-wide mb-2 text-white" data-testid="capture-title">
           Capture Evidence
         </h1>
-        <p className="text-zinc-500 mb-8">Upload screenshots — timestamps extracted from image metadata (EXIF)</p>
+        <p className="text-zinc-500 mb-8">Upload screenshots — timestamps + GPS extracted from EXIF metadata</p>
 
         {step === 'success' && success ? (
           <div className="bg-background-secondary border border-accent-success p-8 text-center" data-testid="capture-success">
@@ -484,11 +485,29 @@ const Capture = () => {
             <h2 className="font-heading text-2xl font-bold uppercase mb-2">Evidence Captured</h2>
             
             {/* Event Summary */}
-            <div className="bg-background-tertiary p-4 mb-6 inline-block">
+            <div className="bg-background-tertiary p-4 mb-4 inline-block">
               <p className="font-mono text-lg text-white">
                 {formatEventTime(success.event_timestamp)} — {success.items_created} files
               </p>
             </div>
+            
+            {/* GPS Location if present */}
+            {success.items?.[0]?.gps && (
+              <div className="mb-4">
+                <a 
+                  href={success.items[0].gps.map_url} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-blue-400 hover:text-blue-300"
+                  data-testid="success-gps-link"
+                >
+                  <MapPin className="w-4 h-4" />
+                  <span className="font-mono text-sm">
+                    {success.items[0].gps.lat?.toFixed(4)}, {success.items[0].gps.lng?.toFixed(4)}
+                  </span>
+                </a>
+              </div>
+            )}
             
             {/* Bates Numbers */}
             <div className="flex flex-wrap gap-2 justify-center mb-4">
@@ -527,6 +546,19 @@ const Capture = () => {
                   <p className="font-mono text-xl text-white" data-testid="event-timestamp">
                     {formatEventTime(eventTimestamp)} — {files.length} file{files.length !== 1 ? 's' : ''}
                   </p>
+                  {/* GPS Location */}
+                  {eventGps && (
+                    <a 
+                      href={eventGps.map_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 mt-1 text-blue-400 hover:text-blue-300 text-sm"
+                      data-testid="event-gps-link"
+                    >
+                      <MapPin className="w-3 h-3" />
+                      <span className="font-mono">{eventGps.latitude?.toFixed(4)}, {eventGps.longitude?.toFixed(4)}</span>
+                    </a>
+                  )}
                 </div>
                 <div className="text-right">
                   <p className="text-xs text-zinc-500">
