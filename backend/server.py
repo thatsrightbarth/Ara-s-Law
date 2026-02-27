@@ -68,6 +68,90 @@ def analyze_text_for_patterns(text: str) -> dict:
 def calculate_hash(data: str) -> str:
     return hashlib.sha256(data.encode()).hexdigest()[:16]
 
+def extract_image_timestamp(image_data: str) -> dict:
+    """Extract timestamp from image EXIF metadata
+    Returns: {timestamp: ISO string, source: 'exif'|'file'|'fallback'}
+    """
+    try:
+        # Remove data URI prefix
+        if ',' in image_data:
+            image_data = image_data.split(',')[1]
+        
+        # Decode base64
+        img_bytes = base64.b64decode(image_data)
+        img = Image.open(io.BytesIO(img_bytes))
+        
+        # Try to get EXIF data
+        exif_data = img._getexif()
+        
+        if exif_data:
+            # Look for DateTimeOriginal (36867) or DateTimeDigitized (36868) or DateTime (306)
+            # These are the EXIF tag IDs for timestamps
+            timestamp_tags = {
+                36867: 'DateTimeOriginal',
+                36868: 'DateTimeDigitized', 
+                306: 'DateTime'
+            }
+            
+            for tag_id, tag_name in timestamp_tags.items():
+                if tag_id in exif_data:
+                    date_str = exif_data[tag_id]
+                    # EXIF format: "YYYY:MM:DD HH:MM:SS"
+                    try:
+                        dt = datetime.strptime(date_str, "%Y:%m:%d %H:%M:%S")
+                        return {
+                            "timestamp": dt.isoformat(),
+                            "source": "exif",
+                            "exif_tag": tag_name,
+                            "raw_value": date_str
+                        }
+                    except ValueError:
+                        continue
+        
+        # Try piexif for more thorough extraction
+        try:
+            exif_dict = piexif.load(img_bytes)
+            
+            # Check Exif IFD for DateTimeOriginal
+            if piexif.ExifIFD.DateTimeOriginal in exif_dict.get('Exif', {}):
+                date_bytes = exif_dict['Exif'][piexif.ExifIFD.DateTimeOriginal]
+                date_str = date_bytes.decode('utf-8') if isinstance(date_bytes, bytes) else date_bytes
+                dt = datetime.strptime(date_str, "%Y:%m:%d %H:%M:%S")
+                return {
+                    "timestamp": dt.isoformat(),
+                    "source": "exif",
+                    "exif_tag": "DateTimeOriginal",
+                    "raw_value": date_str
+                }
+            
+            # Check 0th IFD for DateTime
+            if piexif.ImageIFD.DateTime in exif_dict.get('0th', {}):
+                date_bytes = exif_dict['0th'][piexif.ImageIFD.DateTime]
+                date_str = date_bytes.decode('utf-8') if isinstance(date_bytes, bytes) else date_bytes
+                dt = datetime.strptime(date_str, "%Y:%m:%d %H:%M:%S")
+                return {
+                    "timestamp": dt.isoformat(),
+                    "source": "exif",
+                    "exif_tag": "DateTime",
+                    "raw_value": date_str
+                }
+        except Exception:
+            pass
+        
+        # No EXIF timestamp found
+        return {
+            "timestamp": None,
+            "source": "none",
+            "message": "No EXIF timestamp found"
+        }
+        
+    except Exception as e:
+        return {
+            "timestamp": None,
+            "source": "error",
+            "error": str(e)
+        }
+
 # Models
 class EvidenceItem(BaseModel):
     bates_number: Optional[str] = None
