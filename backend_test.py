@@ -119,6 +119,55 @@ class ArasLawAPITester:
         """Test court analysis"""
         return self.run_test("Court Analysis", "POST", "analyze/court", 200)
 
+    def test_extract_timestamp_single(self):
+        """Test single image EXIF timestamp extraction"""
+        # Sample small base64 image (1x1 pixel PNG)
+        image_data = {
+            "image_data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+        }
+        return self.run_test("Extract Single Timestamp", "POST", "extract-timestamp", 200, image_data)
+
+    def test_extract_timestamps_batch(self):
+        """Test batch image EXIF timestamp extraction"""
+        batch_data = {
+            "images": [
+                {
+                    "file_data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+                    "filename": "test1.png"
+                },
+                {
+                    "file_data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+                    "filename": "test2.png"
+                }
+            ]
+        }
+        return self.run_test("Extract Batch Timestamps", "POST", "extract-timestamps-batch", 200, batch_data)
+
+    def test_create_evidence_batch(self):
+        """Test batch evidence creation with event grouping"""
+        current_time = datetime.now().isoformat()
+        batch_evidence = {
+            "images": [
+                {
+                    "file_data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+                    "filename": "batch_test1.png",
+                    "timestamp": current_time,
+                    "timestamp_source": "fallback"
+                },
+                {
+                    "file_data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+                    "filename": "batch_test2.png", 
+                    "timestamp": current_time,
+                    "timestamp_source": "fallback"
+                }
+            ],
+            "event_timestamp": current_time,
+            "description": "Batch test evidence - Multiple files uploaded together",
+            "tags": ["batch", "test", "exif"],
+            "prefix": "SB"
+        }
+        return self.run_test("Create Batch Evidence", "POST", "evidence/batch", 200, batch_evidence)
+
 def main():
     print("🏛️  ARA'S LAW - API Testing Suite")
     print("=" * 50)
