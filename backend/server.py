@@ -17,11 +17,13 @@ import hashlib
 from dotenv import load_dotenv
 from pathlib import Path
 from PIL import Image
+from PIL.ExifTags import TAGS
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
 from reportlab.lib.utils import ImageReader
 from reportlab.lib.colors import HexColor
 from auto_tag_engine import AutoTagEngine
+import piexif
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
