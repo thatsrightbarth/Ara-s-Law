@@ -387,6 +387,154 @@ async def auto_tag_text(request: dict):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# Extract timestamp from image
+@api_router.post("/extract-timestamp")
+async def extract_timestamp(request: dict):
+    """Extract EXIF timestamp from base64 image data
+    Input: {"image_data": "data:image/jpeg;base64,..."}
+    Output: {"timestamp": "2026-02-11T08:37:00", "source": "exif"}
+    """
+    try:
+        image_data = request.get("image_data", "")
+        if not image_data:
+            raise HTTPException(status_code=400, detail="No image data provided")
+        
+        result = extract_image_timestamp(image_data)
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Batch extract timestamps
+@api_router.post("/extract-timestamps-batch")
+async def extract_timestamps_batch(request: dict):
+    """Extract timestamps from multiple images
+    Input: {"images": [{"file_data": "...", "filename": "..."}, ...]}
+    Output: {"results": [...], "event_timestamp": "earliest timestamp", "file_count": N}
+    """
+    try:
+        images = request.get("images", [])
+        if not images:
+            raise HTTPException(status_code=400, detail="No images provided")
+        
+        results = []
+        timestamps = []
+        
+        for idx, img in enumerate(images):
+            file_data = img.get("file_data", "")
+            filename = img.get("filename", f"file_{idx}")
+            
+            ts_result = extract_image_timestamp(file_data)
+            ts_result["filename"] = filename
+            results.append(ts_result)
+            
+            if ts_result.get("timestamp"):
+                timestamps.append(ts_result["timestamp"])
+        
+        # Find earliest timestamp for event grouping
+        event_timestamp = None
+        if timestamps:
+            timestamps.sort()
+            event_timestamp = timestamps[0]
+        
+        return {
+            "results": results,
+            "event_timestamp": event_timestamp,
+            "file_count": len(images),
+            "timestamps_found": len(timestamps)
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Batch create evidence (event grouping)
+class BatchEvidenceRequest(BaseModel):
+    images: List[dict]  # [{file_data, filename, timestamp}, ...]
+    event_timestamp: str  # The event time (earliest from batch)
+    description: str = ""
+    tags: List[str] = []
+    prefix: str = "SB"
+
+@api_router.post("/evidence/batch")
+async def create_evidence_batch(request: BatchEvidenceRequest):
+    """Create multiple evidence items grouped under one event
+    All items share the same event timestamp and description
+    Each gets its own Bates number
+    """
+    try:
+        if not request.images:
+            raise HTTPException(status_code=400, detail="No images provided")
+        
+        # Get starting sequence
+        last_evidence = await evidence_collection.find_one(
+            {"prefix": request.prefix},
+            sort=[("sequence", -1)]
+        )
+        next_sequence = (last_evidence["sequence"] + 1) if last_evidence else 1
+        
+        # Auto-tag from description
+        auto_tags = AutoTagEngine.extract_tags(request.description, request.tags, {})
+        
+        created_items = []
+        event_id = hashlib.md5(f"{request.event_timestamp}_{datetime.now().isoformat()}".encode()).hexdigest()[:12]
+        
+        for idx, img in enumerate(request.images):
+            bates_number = f"{request.prefix}-{next_sequence:04d}"
+            
+            # Use individual image timestamp if available, else event timestamp
+            img_timestamp = img.get("timestamp") or request.event_timestamp
+            
+            chain_entry = {
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "action": "BATCH_CAPTURED",
+                "device_id": "web",
+                "file_hash": calculate_hash(img.get("file_data", "")[:100]),
+                "user": "User",
+                "event_id": event_id
+            }
+            
+            evidence_doc = {
+                "bates_number": bates_number,
+                "prefix": request.prefix,
+                "sequence": next_sequence,
+                "timestamp": img_timestamp,  # The ACTUAL event time
+                "event_timestamp": request.event_timestamp,  # Group timestamp
+                "event_id": event_id,
+                "type": "screenshot" if "screenshot" in img.get("filename", "").lower() or "png" in img.get("filename", "").lower() else "photo",
+                "file_data": img.get("file_data", ""),
+                "tags": auto_tags,
+                "description": request.description,
+                "metadata": {
+                    "device": "Web Browser",
+                    "user": "User",
+                    "original_filename": img.get("filename", ""),
+                    "timestamp_source": img.get("timestamp_source", "unknown"),
+                    "batch_index": idx,
+                    "batch_total": len(request.images)
+                },
+                "encrypted": False,
+                "chain_of_custody": [chain_entry],
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            
+            result = await evidence_collection.insert_one(evidence_doc)
+            created_items.append({
+                "_id": str(result.inserted_id),
+                "bates_number": bates_number,
+                "timestamp": img_timestamp,
+                "filename": img.get("filename", "")
+            })
+            
+            next_sequence += 1
+        
+        return {
+            "event_id": event_id,
+            "event_timestamp": request.event_timestamp,
+            "items_created": len(created_items),
+            "items": created_items,
+            "tags": auto_tags
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 # Stats
 @api_router.get("/stats")
 async def get_stats():
