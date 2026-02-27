@@ -265,12 +265,13 @@ const formatEventTime = (isoString) => {
   return `${month}/${day}/${year} ${hour12}:${minutes} ${ampm}`;
 };
 
-// Capture Page with EXIF timestamp extraction
+// Capture Page with EXIF timestamp + GPS extraction
 const Capture = () => {
   const [files, setFiles] = useState([]);  // Multiple files
   const [previews, setPreviews] = useState([]);  // Preview data
   const [timestamps, setTimestamps] = useState([]);  // Extracted timestamps per file
   const [eventTimestamp, setEventTimestamp] = useState(null);  // Earliest/group timestamp
+  const [eventGps, setEventGps] = useState(null);  // GPS location for event
   const [description, setDescription] = useState('');
   const [tags, setTags] = useState('');
   const [autoTags, setAutoTags] = useState([]);
@@ -280,51 +281,78 @@ const Capture = () => {
   const [step, setStep] = useState('upload');  // upload, preview, success
   const navigate = useNavigate();
 
-  // Handle multiple file selection
+  // Handle multiple file selection with client-side EXIF extraction
   const handleFileChange = async (e) => {
     const selectedFiles = Array.from(e.target.files);
     if (selectedFiles.length === 0) return;
     
     setExtracting(true);
     const newPreviews = [];
-    const fileDataArray = [];
+    const metadataResults = [];
+    const allTimestamps = [];
+    const allGps = [];
     
-    // Read all files
+    // Process each file with exifr (client-side)
     for (const file of selectedFiles) {
       const reader = new FileReader();
       const dataUrl = await new Promise((resolve) => {
         reader.onloadend = () => resolve(reader.result);
         reader.readAsDataURL(file);
       });
+      
+      // Extract EXIF using exifr (fast, client-side)
+      let metadata = { source: 'none', timestamp: null, gps: null };
+      try {
+        const exif = await exifr.parse(file, {
+          pick: ['DateTimeOriginal', 'CreateDate', 'ModifyDate', 'GPSLatitude', 'GPSLongitude', 'latitude', 'longitude']
+        });
+        
+        if (exif) {
+          // Extract timestamp
+          const dateField = exif.DateTimeOriginal || exif.CreateDate || exif.ModifyDate;
+          if (dateField) {
+            const dt = new Date(dateField);
+            metadata.timestamp = dt.toISOString();
+            metadata.source = 'exif';
+            allTimestamps.push(metadata.timestamp);
+          }
+          
+          // Extract GPS
+          const lat = exif.latitude || exif.GPSLatitude;
+          const lng = exif.longitude || exif.GPSLongitude;
+          if (lat && lng) {
+            metadata.gps = {
+              latitude: lat,
+              longitude: lng,
+              source: 'exif',
+              map_url: `https://www.google.com/maps/@${lat},${lng},15z`
+            };
+            allGps.push(metadata.gps);
+          }
+        }
+      } catch (err) {
+        console.warn('Client-side EXIF extraction failed for', file.name, err);
+      }
+      
       newPreviews.push({ name: file.name, data: dataUrl });
-      fileDataArray.push({ file_data: dataUrl, filename: file.name });
+      metadataResults.push({ ...metadata, filename: file.name });
     }
     
     setFiles(selectedFiles);
     setPreviews(newPreviews);
+    setTimestamps(metadataResults);
     
-    // Extract timestamps from all images via API
-    try {
-      const res = await fetch(`${API}/extract-timestamps-batch`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ images: fileDataArray })
-      });
-      
-      if (res.ok) {
-        const data = await res.json();
-        setTimestamps(data.results);
-        setEventTimestamp(data.event_timestamp);
-        
-        // If no EXIF, use current device time
-        if (!data.event_timestamp) {
-          setEventTimestamp(new Date().toISOString());
-        }
-      }
-    } catch (err) {
-      console.error('Timestamp extraction failed:', err);
-      // Fallback to device time
+    // Set event timestamp (earliest)
+    if (allTimestamps.length > 0) {
+      allTimestamps.sort();
+      setEventTimestamp(allTimestamps[0]);
+    } else {
       setEventTimestamp(new Date().toISOString());
+    }
+    
+    // Set event GPS (first found)
+    if (allGps.length > 0) {
+      setEventGps(allGps[0]);
     }
     
     setExtracting(false);
