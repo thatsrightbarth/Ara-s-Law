@@ -1090,11 +1090,16 @@ const EvidenceDetail = () => {
                 <h3 className="text-sm text-zinc-500 uppercase tracking-wider mb-3">Chain of Custody</h3>
                 <div className="space-y-2" data-testid="chain-of-custody">
                   {evidence.chain_of_custody.map((entry, idx) => (
-                    <div key={idx} className="flex items-center gap-4 p-3 bg-background-tertiary">
-                      <Clock className="w-4 h-4 text-zinc-500" />
+                    <div key={idx} className="flex items-start gap-4 p-3 bg-background-tertiary">
+                      <Clock className="w-4 h-4 text-zinc-500 mt-1" />
                       <div className="flex-1">
                         <p className="text-sm text-white">{entry.action}</p>
                         <p className="text-xs text-zinc-500 font-mono">{entry.timestamp?.slice(0, 19)}</p>
+                        {entry.location && (
+                          <p className="text-xs text-blue-400 font-mono mt-1">
+                            Location: {entry.location}
+                          </p>
+                        )}
                       </div>
                       <p className="text-xs text-zinc-600 font-mono">Hash: {entry.file_hash}</p>
                     </div>
