@@ -628,7 +628,6 @@ async def create_evidence_batch(request: BatchEvidenceRequest):
                 "filename": img.get("filename", ""),
                 "gps": location
             })
-            })
             
             next_sequence += 1
         
