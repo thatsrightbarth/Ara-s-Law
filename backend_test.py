@@ -168,6 +168,41 @@ class ArasLawAPITester:
         }
         return self.run_test("Create Batch Evidence", "POST", "evidence/batch", 200, batch_evidence)
 
+    def test_create_evidence_batch_with_gps(self):
+        """Test batch evidence creation with GPS location data"""
+        current_time = datetime.now().isoformat()
+        # Mock GPS coordinates (New Orleans area)
+        mock_gps = {
+            "latitude": 29.9511,
+            "longitude": -90.0715,
+            "source": "exif",
+            "map_url": "https://www.google.com/maps/@29.9511,-90.0715,15z"
+        }
+        
+        batch_evidence = {
+            "images": [
+                {
+                    "file_data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+                    "filename": "gps_test1.png",
+                    "timestamp": current_time,
+                    "timestamp_source": "exif",
+                    "gps": mock_gps
+                },
+                {
+                    "file_data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+                    "filename": "gps_test2.png", 
+                    "timestamp": current_time,
+                    "timestamp_source": "exif"
+                }
+            ],
+            "event_timestamp": current_time,
+            "event_gps": mock_gps,
+            "description": "GPS test evidence - Images with location data from EXIF",
+            "tags": ["gps", "test", "location", "exif"],
+            "prefix": "SB"
+        }
+        return self.run_test("Create Batch Evidence with GPS", "POST", "evidence/batch", 200, batch_evidence)
+
 def main():
     print("🏛️  ARA'S LAW - API Testing Suite")
     print("=" * 50)
