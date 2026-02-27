@@ -244,11 +244,12 @@ def main():
     tester.test_auto_tag()
     
     # NEW EXIF Features
-    print("\n📸 EXIF TIMESTAMP FEATURES")
+    print("\n📸 EXIF TIMESTAMP & GPS FEATURES")
     print("-" * 30)
     tester.test_extract_timestamp_single()
     tester.test_extract_timestamps_batch() 
     tester.test_create_evidence_batch()
+    tester.test_create_evidence_batch_with_gps()
     
     # Export Tests (these might fail if no evidence exists)
     print("\n📤 EXPORT TESTS")
