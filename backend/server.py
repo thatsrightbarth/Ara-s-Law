@@ -229,7 +229,6 @@ def extract_image_timestamp(image_data: str) -> dict:
         "gps": result.get("gps"),
         "error": result.get("error")
     }
-        }
 
 # Models
 class EvidenceItem(BaseModel):
