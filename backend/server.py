@@ -486,9 +486,9 @@ async def extract_timestamp(request: dict):
 # Batch extract timestamps
 @api_router.post("/extract-timestamps-batch")
 async def extract_timestamps_batch(request: dict):
-    """Extract timestamps from multiple images
+    """Extract timestamps AND GPS from multiple images
     Input: {"images": [{"file_data": "...", "filename": "..."}, ...]}
-    Output: {"results": [...], "event_timestamp": "earliest timestamp", "file_count": N}
+    Output: {"results": [...], "event_timestamp": "...", "event_gps": {...}, "file_count": N}
     """
     try:
         images = request.get("images", [])
@@ -497,17 +497,22 @@ async def extract_timestamps_batch(request: dict):
         
         results = []
         timestamps = []
+        gps_locations = []
         
         for idx, img in enumerate(images):
             file_data = img.get("file_data", "")
             filename = img.get("filename", f"file_{idx}")
             
-            ts_result = extract_image_timestamp(file_data)
-            ts_result["filename"] = filename
-            results.append(ts_result)
+            # Use the new combined extraction function
+            metadata = extract_image_metadata(file_data)
+            metadata["filename"] = filename
+            results.append(metadata)
             
-            if ts_result.get("timestamp"):
-                timestamps.append(ts_result["timestamp"])
+            if metadata.get("timestamp"):
+                timestamps.append(metadata["timestamp"])
+            
+            if metadata.get("gps"):
+                gps_locations.append(metadata["gps"])
         
         # Find earliest timestamp for event grouping
         event_timestamp = None
@@ -515,11 +520,16 @@ async def extract_timestamps_batch(request: dict):
             timestamps.sort()
             event_timestamp = timestamps[0]
         
+        # Use first GPS location found for event
+        event_gps = gps_locations[0] if gps_locations else None
+        
         return {
             "results": results,
             "event_timestamp": event_timestamp,
+            "event_gps": event_gps,
             "file_count": len(images),
-            "timestamps_found": len(timestamps)
+            "timestamps_found": len(timestamps),
+            "gps_found": len(gps_locations)
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
