@@ -76,10 +76,38 @@ def analyze_text_for_patterns(text: str) -> dict:
 def calculate_hash(data: str) -> str:
     return hashlib.sha256(data.encode()).hexdigest()[:16]
 
-def extract_image_timestamp(image_data: str) -> dict:
-    """Extract timestamp from image EXIF metadata
-    Returns: {timestamp: ISO string, source: 'exif'|'file'|'fallback'}
+def convert_gps_to_decimal(gps_coords, gps_ref):
+    """Convert GPS coordinates from EXIF format to decimal degrees"""
+    try:
+        # GPS coords come as ((deg, 1), (min, 1), (sec, 100)) or similar
+        if isinstance(gps_coords[0], tuple):
+            degrees = gps_coords[0][0] / gps_coords[0][1]
+            minutes = gps_coords[1][0] / gps_coords[1][1]
+            seconds = gps_coords[2][0] / gps_coords[2][1]
+        else:
+            degrees = float(gps_coords[0])
+            minutes = float(gps_coords[1])
+            seconds = float(gps_coords[2])
+        
+        decimal = degrees + (minutes / 60.0) + (seconds / 3600.0)
+        
+        if gps_ref in ['S', 'W']:
+            decimal = -decimal
+        
+        return round(decimal, 6)
+    except Exception:
+        return None
+
+def extract_image_metadata(image_data: str) -> dict:
+    """Extract timestamp AND GPS from image EXIF metadata
+    Returns: {timestamp, source, gps: {latitude, longitude, source}}
     """
+    result = {
+        "timestamp": None,
+        "source": "none",
+        "gps": None
+    }
+    
     try:
         # Remove data URI prefix
         if ',' in image_data:
@@ -89,12 +117,11 @@ def extract_image_timestamp(image_data: str) -> dict:
         img_bytes = base64.b64decode(image_data)
         img = Image.open(io.BytesIO(img_bytes))
         
-        # Try to get EXIF data
+        # Try to get EXIF data using PIL
         exif_data = img._getexif()
         
         if exif_data:
-            # Look for DateTimeOriginal (36867) or DateTimeDigitized (36868) or DateTime (306)
-            # These are the EXIF tag IDs for timestamps
+            # Extract timestamp
             timestamp_tags = {
                 36867: 'DateTimeOriginal',
                 36868: 'DateTimeDigitized', 
@@ -102,62 +129,106 @@ def extract_image_timestamp(image_data: str) -> dict:
             }
             
             for tag_id, tag_name in timestamp_tags.items():
-                if tag_id in exif_data:
+                if tag_id in exif_data and result["timestamp"] is None:
                     date_str = exif_data[tag_id]
-                    # EXIF format: "YYYY:MM:DD HH:MM:SS"
                     try:
                         dt = datetime.strptime(date_str, "%Y:%m:%d %H:%M:%S")
-                        return {
-                            "timestamp": dt.isoformat(),
-                            "source": "exif",
-                            "exif_tag": tag_name,
-                            "raw_value": date_str
-                        }
+                        result["timestamp"] = dt.isoformat()
+                        result["source"] = "exif"
+                        result["exif_tag"] = tag_name
                     except ValueError:
                         continue
+            
+            # Extract GPS (tag 34853 is GPSInfo)
+            if 34853 in exif_data:
+                gps_info = exif_data[34853]
+                gps_data = {}
+                
+                for key in gps_info.keys():
+                    decode = GPSTAGS.get(key, key)
+                    gps_data[decode] = gps_info[key]
+                
+                if 'GPSLatitude' in gps_data and 'GPSLongitude' in gps_data:
+                    lat = convert_gps_to_decimal(
+                        gps_data['GPSLatitude'],
+                        gps_data.get('GPSLatitudeRef', 'N')
+                    )
+                    lng = convert_gps_to_decimal(
+                        gps_data['GPSLongitude'],
+                        gps_data.get('GPSLongitudeRef', 'W')
+                    )
+                    
+                    if lat is not None and lng is not None:
+                        result["gps"] = {
+                            "latitude": lat,
+                            "longitude": lng,
+                            "source": "exif",
+                            "map_url": f"https://www.google.com/maps/@{lat},{lng},15z"
+                        }
         
-        # Try piexif for more thorough extraction
+        # Try piexif for more thorough extraction (especially for HEIC)
         try:
             exif_dict = piexif.load(img_bytes)
             
-            # Check Exif IFD for DateTimeOriginal
-            if piexif.ExifIFD.DateTimeOriginal in exif_dict.get('Exif', {}):
-                date_bytes = exif_dict['Exif'][piexif.ExifIFD.DateTimeOriginal]
-                date_str = date_bytes.decode('utf-8') if isinstance(date_bytes, bytes) else date_bytes
-                dt = datetime.strptime(date_str, "%Y:%m:%d %H:%M:%S")
-                return {
-                    "timestamp": dt.isoformat(),
-                    "source": "exif",
-                    "exif_tag": "DateTimeOriginal",
-                    "raw_value": date_str
-                }
+            # Timestamp from piexif if not found yet
+            if result["timestamp"] is None:
+                if piexif.ExifIFD.DateTimeOriginal in exif_dict.get('Exif', {}):
+                    date_bytes = exif_dict['Exif'][piexif.ExifIFD.DateTimeOriginal]
+                    date_str = date_bytes.decode('utf-8') if isinstance(date_bytes, bytes) else date_bytes
+                    dt = datetime.strptime(date_str, "%Y:%m:%d %H:%M:%S")
+                    result["timestamp"] = dt.isoformat()
+                    result["source"] = "exif"
+                    result["exif_tag"] = "DateTimeOriginal"
             
-            # Check 0th IFD for DateTime
-            if piexif.ImageIFD.DateTime in exif_dict.get('0th', {}):
-                date_bytes = exif_dict['0th'][piexif.ImageIFD.DateTime]
-                date_str = date_bytes.decode('utf-8') if isinstance(date_bytes, bytes) else date_bytes
-                dt = datetime.strptime(date_str, "%Y:%m:%d %H:%M:%S")
-                return {
-                    "timestamp": dt.isoformat(),
-                    "source": "exif",
-                    "exif_tag": "DateTime",
-                    "raw_value": date_str
-                }
+            # GPS from piexif if not found yet
+            if result["gps"] is None and 'GPS' in exif_dict and exif_dict['GPS']:
+                gps = exif_dict['GPS']
+                
+                # piexif GPS tags
+                lat_tag = piexif.GPSIFD.GPSLatitude  # 2
+                lat_ref_tag = piexif.GPSIFD.GPSLatitudeRef  # 1
+                lng_tag = piexif.GPSIFD.GPSLongitude  # 4
+                lng_ref_tag = piexif.GPSIFD.GPSLongitudeRef  # 3
+                
+                if lat_tag in gps and lng_tag in gps:
+                    lat_ref = gps.get(lat_ref_tag, b'N')
+                    lng_ref = gps.get(lng_ref_tag, b'W')
+                    
+                    if isinstance(lat_ref, bytes):
+                        lat_ref = lat_ref.decode('utf-8')
+                    if isinstance(lng_ref, bytes):
+                        lng_ref = lng_ref.decode('utf-8')
+                    
+                    lat = convert_gps_to_decimal(gps[lat_tag], lat_ref)
+                    lng = convert_gps_to_decimal(gps[lng_tag], lng_ref)
+                    
+                    if lat is not None and lng is not None:
+                        result["gps"] = {
+                            "latitude": lat,
+                            "longitude": lng,
+                            "source": "exif",
+                            "map_url": f"https://www.google.com/maps/@{lat},{lng},15z"
+                        }
         except Exception:
             pass
         
-        # No EXIF timestamp found
-        return {
-            "timestamp": None,
-            "source": "none",
-            "message": "No EXIF timestamp found"
-        }
+        return result
         
     except Exception as e:
-        return {
-            "timestamp": None,
-            "source": "error",
-            "error": str(e)
+        result["error"] = str(e)
+        return result
+
+# Legacy function for backwards compatibility
+def extract_image_timestamp(image_data: str) -> dict:
+    """Extract timestamp from image EXIF metadata (legacy wrapper)"""
+    result = extract_image_metadata(image_data)
+    return {
+        "timestamp": result.get("timestamp"),
+        "source": result.get("source", "none"),
+        "exif_tag": result.get("exif_tag"),
+        "gps": result.get("gps"),
+        "error": result.get("error")
+    }
         }
 
 # Models
