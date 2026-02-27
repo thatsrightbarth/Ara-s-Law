@@ -203,10 +203,17 @@ def main():
     tester.test_create_evidence()
     tester.test_search_evidence()
     
-    # Advanced Features
+    # Advanced Features  
     print("\n🔍 ADVANCED FEATURES")
     print("-" * 30)
     tester.test_auto_tag()
+    
+    # NEW EXIF Features
+    print("\n📸 EXIF TIMESTAMP FEATURES")
+    print("-" * 30)
+    tester.test_extract_timestamp_single()
+    tester.test_extract_timestamps_batch() 
+    tester.test_create_evidence_batch()
     
     # Export Tests (these might fail if no evidence exists)
     print("\n📤 EXPORT TESTS")
