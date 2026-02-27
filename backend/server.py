@@ -536,8 +536,9 @@ async def extract_timestamps_batch(request: dict):
 
 # Batch create evidence (event grouping)
 class BatchEvidenceRequest(BaseModel):
-    images: List[dict]  # [{file_data, filename, timestamp}, ...]
+    images: List[dict]  # [{file_data, filename, timestamp, gps}, ...]
     event_timestamp: str  # The event time (earliest from batch)
+    event_gps: Optional[dict] = None  # GPS location for event
     description: str = ""
     tags: List[str] = []
     prefix: str = "SB"
@@ -545,7 +546,7 @@ class BatchEvidenceRequest(BaseModel):
 @api_router.post("/evidence/batch")
 async def create_evidence_batch(request: BatchEvidenceRequest):
     """Create multiple evidence items grouped under one event
-    All items share the same event timestamp and description
+    All items share the same event timestamp, GPS, and description
     Each gets its own Bates number
     """
     try:
@@ -571,13 +572,27 @@ async def create_evidence_batch(request: BatchEvidenceRequest):
             # Use individual image timestamp if available, else event timestamp
             img_timestamp = img.get("timestamp") or request.event_timestamp
             
+            # Use individual GPS or event GPS
+            img_gps = img.get("gps") or request.event_gps
+            
+            # Build location object
+            location = None
+            if img_gps:
+                location = {
+                    "lat": img_gps.get("latitude"),
+                    "lng": img_gps.get("longitude"),
+                    "source": img_gps.get("source", "exif"),
+                    "map_url": img_gps.get("map_url")
+                }
+            
             chain_entry = {
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "action": "BATCH_CAPTURED",
                 "device_id": "web",
                 "file_hash": calculate_hash(img.get("file_data", "")[:100]),
                 "user": "User",
-                "event_id": event_id
+                "event_id": event_id,
+                "location": f"{location['lat']}, {location['lng']} (EXIF)" if location else None
             }
             
             evidence_doc = {
@@ -591,11 +606,13 @@ async def create_evidence_batch(request: BatchEvidenceRequest):
                 "file_data": img.get("file_data", ""),
                 "tags": auto_tags,
                 "description": request.description,
+                "location": location,
                 "metadata": {
                     "device": "Web Browser",
                     "user": "User",
                     "original_filename": img.get("filename", ""),
                     "timestamp_source": img.get("timestamp_source", "unknown"),
+                    "gps_source": img_gps.get("source") if img_gps else None,
                     "batch_index": idx,
                     "batch_total": len(request.images)
                 },
@@ -609,7 +626,9 @@ async def create_evidence_batch(request: BatchEvidenceRequest):
                 "_id": str(result.inserted_id),
                 "bates_number": bates_number,
                 "timestamp": img_timestamp,
-                "filename": img.get("filename", "")
+                "filename": img.get("filename", ""),
+                "gps": location
+            })
             })
             
             next_sequence += 1
