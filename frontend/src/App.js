@@ -393,12 +393,13 @@ const Capture = () => {
     try {
       const tagList = tags.split(',').map(t => t.trim()).filter(Boolean);
       
-      // Prepare images with individual timestamps
+      // Prepare images with individual timestamps and GPS
       const images = previews.map((p, idx) => ({
         file_data: p.data,
         filename: p.name,
         timestamp: timestamps[idx]?.timestamp || eventTimestamp,
-        timestamp_source: timestamps[idx]?.source || 'fallback'
+        timestamp_source: timestamps[idx]?.source || 'fallback',
+        gps: timestamps[idx]?.gps || null
       }));
       
       const res = await fetch(`${API}/evidence/batch`, {
@@ -407,6 +408,7 @@ const Capture = () => {
         body: JSON.stringify({
           images,
           event_timestamp: eventTimestamp,
+          event_gps: eventGps,
           description,
           tags: tagList,
           prefix: 'SB'
