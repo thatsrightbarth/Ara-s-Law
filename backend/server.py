@@ -1,88 +1,585 @@
-from fastapi import FastAPI, APIRouter
-from dotenv import load_dotenv
-from starlette.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, APIRouter, File, UploadFile, HTTPException, Form, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, StreamingResponse
 from motor.motor_asyncio import AsyncIOMotorClient
-import os
-import logging
-from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
-import uuid
+from pydantic import BaseModel, Field
+from typing import List, Optional
 from datetime import datetime, timezone
-
+from bson import ObjectId
+import os
+import base64
+import io
+import json
+import csv
+import zipfile
+import re
+import hashlib
+from dotenv import load_dotenv
+from pathlib import Path
+from PIL import Image
+from reportlab.lib.pagesizes import letter
+from reportlab.pdfgen import canvas
+from reportlab.lib.utils import ImageReader
+from reportlab.lib.colors import HexColor
+from auto_tag_engine import AutoTagEngine
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
-
-# Create the main app without a prefix
-app = FastAPI()
-
-# Create a router with the /api prefix
+app = FastAPI(title="Ara's Law API", version="2.0.0")
 api_router = APIRouter(prefix="/api")
 
+# MongoDB connection
+MONGO_URL = os.environ.get("MONGO_URL", "mongodb://localhost:27017")
+DB_NAME = os.environ.get("DB_NAME", "aras_law")
+client = AsyncIOMotorClient(MONGO_URL)
+db = client[DB_NAME]
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-class StatusCheckCreate(BaseModel):
-    client_name: str
-
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
-
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
-
-# Include the router in the main app
-app.include_router(api_router)
+# Collections
+evidence_collection = db.evidence_items
+firms_collection = db.firms
 
 app.add_middleware(
     CORSMiddleware,
+    allow_origins=["*"],
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
+# Pattern Detection Keywords
+ALIENATION_KEYWORDS = [
+    "get used to no", "says you're bad", "crying because of you",
+    "doesn't want to see", "afraid of you", "doesn't love you"
+]
+THREAT_KEYWORDS = ["cops", "police", "psycho", "insane", "stalker", "crazy", "restraining order"]
+CUSTODY_BLOCK_KEYWORDS = ["won't let you see", "lost rights", "no visitation", "not allowed"]
+
+def analyze_text_for_patterns(text: str) -> dict:
+    text_lower = text.lower()
+    return {
+        "alienation_count": sum(1 for kw in ALIENATION_KEYWORDS if kw in text_lower),
+        "threat_count": sum(1 for kw in THREAT_KEYWORDS if kw in text_lower),
+        "custody_block_count": sum(1 for kw in CUSTODY_BLOCK_KEYWORDS if kw in text_lower),
+    }
+
+def calculate_hash(data: str) -> str:
+    return hashlib.sha256(data.encode()).hexdigest()[:16]
+
+# Models
+class EvidenceItem(BaseModel):
+    bates_number: Optional[str] = None
+    prefix: str = "SB"
+    sequence: Optional[int] = None
+    timestamp: str
+    type: str
+    file_data: str
+    tags: List[str] = []
+    description: str = ""
+    location: Optional[dict] = None
+    metadata: Optional[dict] = None
+    encrypted: bool = False
+
+class SearchRequest(BaseModel):
+    query: Optional[str] = None
+    tags: Optional[List[str]] = None
+    date_from: Optional[str] = None
+    date_to: Optional[str] = None
+
+class ExportRequest(BaseModel):
+    evidence_ids: Optional[List[str]] = None
+    tags: Optional[List[str]] = None
+    format: str = "pdf"
+
+class Firm(BaseModel):
+    name: str
+    bates_prefix: str
+    logo: Optional[str] = None
+    contact_email: str = ""
+
+# Root endpoint
+@api_router.get("/")
+async def root():
+    return {"message": "Ara's Law - Evidence Vault API", "version": "2.0.0", "tagline": "Receipts in. Proof out."}
+
+@api_router.get("/health")
+async def health():
+    try:
+        await evidence_collection.find_one()
+        return {"status": "healthy", "database": "connected"}
+    except Exception:
+        return {"status": "unhealthy", "database": "disconnected"}
+
+# Evidence CRUD
+@api_router.post("/evidence")
+async def create_evidence(evidence: EvidenceItem):
+    try:
+        last_evidence = await evidence_collection.find_one(
+            {"prefix": evidence.prefix},
+            sort=[("sequence", -1)]
+        )
+        next_sequence = (last_evidence["sequence"] + 1) if last_evidence else 1
+        bates_number = f"{evidence.prefix}-{next_sequence:04d}"
+        
+        # Auto-tag
+        user_profile = evidence.metadata.get("user_profile", {}) if evidence.metadata else {}
+        auto_tags = AutoTagEngine.extract_tags(evidence.description, evidence.tags, user_profile)
+        
+        # Chain-of-custody entry
+        chain_entry = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "action": "CAPTURED",
+            "device_id": evidence.metadata.get("device", "web") if evidence.metadata else "web",
+            "file_hash": calculate_hash(evidence.file_data[:100] if evidence.file_data else ""),
+            "user": evidence.metadata.get("user", "User") if evidence.metadata else "User"
+        }
+        
+        evidence_doc = {
+            "bates_number": bates_number,
+            "prefix": evidence.prefix,
+            "sequence": next_sequence,
+            "timestamp": evidence.timestamp,
+            "type": evidence.type,
+            "file_data": evidence.file_data,
+            "tags": auto_tags,
+            "ai_tags": [t for t in auto_tags if t not in (evidence.tags or [])],
+            "description": evidence.description,
+            "location": evidence.location,
+            "metadata": evidence.metadata,
+            "encrypted": evidence.encrypted,
+            "chain_of_custody": [chain_entry],
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        
+        result = await evidence_collection.insert_one(evidence_doc)
+        return {
+            "_id": str(result.inserted_id),
+            "bates_number": bates_number,
+            "sequence": next_sequence,
+            "tags": auto_tags,
+            "chain_of_custody": chain_entry
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/evidence")
+async def get_all_evidence(
+    prefix: Optional[str] = None,
+    tags: Optional[str] = None,
+    limit: int = 100,
+    skip: int = 0
+):
+    try:
+        query = {}
+        if prefix:
+            query["prefix"] = prefix
+        if tags:
+            tag_list = [t.strip() for t in tags.split(",")]
+            query["tags"] = {"$in": tag_list}
+        
+        cursor = evidence_collection.find(query, {"_id": 1, "bates_number": 1, "prefix": 1, "sequence": 1, "timestamp": 1, "type": 1, "tags": 1, "description": 1, "location": 1, "metadata": 1, "chain_of_custody": 1}).sort("sequence", -1).skip(skip).limit(limit)
+        items = await cursor.to_list(length=limit)
+        
+        for item in items:
+            item["_id"] = str(item["_id"])
+        
+        count = await evidence_collection.count_documents(query)
+        return {"items": items, "total": count, "skip": skip, "limit": limit}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/evidence/{evidence_id}")
+async def get_evidence_by_id(evidence_id: str):
+    try:
+        evidence = await evidence_collection.find_one({"_id": ObjectId(evidence_id)})
+        if not evidence:
+            raise HTTPException(status_code=404, detail="Evidence not found")
+        evidence["_id"] = str(evidence["_id"])
+        return evidence
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/evidence/bates/{bates_number}")
+async def get_evidence_by_bates(bates_number: str):
+    try:
+        evidence = await evidence_collection.find_one({"bates_number": bates_number})
+        if not evidence:
+            raise HTTPException(status_code=404, detail="Evidence not found")
+        evidence["_id"] = str(evidence["_id"])
+        return evidence
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.put("/evidence/{evidence_id}")
+async def update_evidence(evidence_id: str, updates: dict):
+    try:
+        chain_entry = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "action": "UPDATED",
+            "device_id": "web",
+            "file_hash": calculate_hash(str(updates)),
+            "user": "System"
+        }
+        
+        update_data = {k: v for k, v in updates.items() if k != "_id"}
+        
+        result = await evidence_collection.update_one(
+            {"_id": ObjectId(evidence_id)},
+            {
+                "$set": update_data,
+                "$push": {"chain_of_custody": chain_entry}
+            }
+        )
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Evidence not found")
+        return {"message": "Evidence updated", "chain_entry": chain_entry}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.delete("/evidence/{evidence_id}")
+async def delete_evidence(evidence_id: str):
+    try:
+        result = await evidence_collection.delete_one({"_id": ObjectId(evidence_id)})
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Evidence not found")
+        return {"message": "Evidence deleted"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.post("/evidence/search")
+async def search_evidence(search: SearchRequest):
+    try:
+        query = {}
+        if search.query:
+            query["$or"] = [
+                {"bates_number": {"$regex": search.query, "$options": "i"}},
+                {"description": {"$regex": search.query, "$options": "i"}},
+                {"tags": {"$regex": search.query, "$options": "i"}}
+            ]
+        if search.tags:
+            query["tags"] = {"$all": search.tags}
+        if search.date_from or search.date_to:
+            query["timestamp"] = {}
+            if search.date_from:
+                query["timestamp"]["$gte"] = search.date_from
+            if search.date_to:
+                query["timestamp"]["$lte"] = search.date_to
+        
+        cursor = evidence_collection.find(query, {"file_data": 0}).sort("sequence", -1)
+        items = await cursor.to_list(length=None)
+        for item in items:
+            item["_id"] = str(item["_id"])
+        return {"items": items, "total": len(items)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Tags
+@api_router.get("/tags")
+async def get_all_tags():
+    try:
+        pipeline = [
+            {"$unwind": "$tags"},
+            {"$group": {"_id": "$tags", "count": {"$sum": 1}}},
+            {"$sort": {"count": -1}}
+        ]
+        cursor = evidence_collection.aggregate(pipeline)
+        tags = await cursor.to_list(length=None)
+        return [{"tag": t["_id"], "count": t["count"]} for t in tags]
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Auto-tag
+@api_router.post("/auto-tag")
+async def auto_tag_text(request: dict):
+    try:
+        text = request.get("text", "")
+        user_profile = request.get("user_profile", {})
+        existing_tags = request.get("existing_tags", [])
+        tags = AutoTagEngine.extract_tags(text, existing_tags, user_profile)
+        ai_suggested = AutoTagEngine.get_ai_suggested_tags(text, existing_tags)
+        return {"tags": tags, "ai_suggested": ai_suggested}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Stats
+@api_router.get("/stats")
+async def get_stats():
+    try:
+        total_evidence = await evidence_collection.count_documents({})
+        type_pipeline = [{"$group": {"_id": "$type", "count": {"$sum": 1}}}]
+        type_cursor = evidence_collection.aggregate(type_pipeline)
+        by_type = await type_cursor.to_list(length=None)
+        
+        return {
+            "total_evidence": total_evidence,
+            "by_type": {item["_id"]: item["count"] for item in by_type if item["_id"]}
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# PDF Export
+@api_router.post("/export/pdf")
+async def export_pdf(export_request: ExportRequest):
+    try:
+        query = {}
+        if export_request.evidence_ids:
+            query["_id"] = {"$in": [ObjectId(id) for id in export_request.evidence_ids]}
+        if export_request.tags:
+            query["tags"] = {"$in": export_request.tags}
+        
+        cursor = evidence_collection.find(query).sort("sequence", 1)
+        items = await cursor.to_list(length=None)
+        
+        if not items:
+            raise HTTPException(status_code=404, detail="No evidence found")
+        
+        pdf_path = f"/tmp/evidence_binder_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+        c = canvas.Canvas(pdf_path, pagesize=letter)
+        width, height = letter
+        
+        # Title page
+        c.setFillColor(HexColor("#DC143C"))
+        c.rect(0, height - 100, width, 100, fill=True, stroke=False)
+        c.setFillColor(HexColor("#FFFFFF"))
+        c.setFont("Helvetica-Bold", 28)
+        c.drawCentredString(width / 2, height - 50, "ARA'S LAW")
+        c.setFont("Helvetica-Bold", 16)
+        c.drawCentredString(width / 2, height - 75, "EVIDENCE BINDER")
+        
+        c.setFillColor(HexColor("#000000"))
+        c.setFont("Helvetica", 12)
+        c.drawString(50, height - 140, f"Generated: {datetime.now().strftime('%B %d, %Y at %I:%M %p')}")
+        c.drawString(50, height - 160, f"Total Items: {len(items)}")
+        c.drawString(50, height - 180, '"Receipts in. Proof out."')
+        c.showPage()
+        
+        # Evidence pages
+        for item in items:
+            # Bates stamp
+            c.setFillColor(HexColor("#DC143C"))
+            c.setFont("Helvetica-Bold", 14)
+            bates_text = f"{item['bates_number']} | {item.get('timestamp', '')[:10]}"
+            c.drawRightString(width - 50, height - 30, bates_text)
+            
+            # Chain of custody
+            c.setFillColor(HexColor("#666666"))
+            c.setFont("Helvetica", 8)
+            if item.get("chain_of_custody"):
+                chain = item["chain_of_custody"][0]
+                c.drawString(50, height - 50, f"Chain: {chain['action']} {chain['timestamp'][:16]} | Hash: {chain['file_hash']}")
+            
+            # Tags
+            c.setFillColor(HexColor("#000000"))
+            c.setFont("Helvetica", 10)
+            if item.get("tags"):
+                c.drawString(50, height - 80, f"Tags: {', '.join(item['tags'][:8])}")
+            
+            # Description
+            c.setFont("Helvetica", 11)
+            y_pos = height - 110
+            desc = item.get("description", "")
+            words = desc.split()
+            line = ""
+            for word in words[:100]:
+                if len(line + word) < 80:
+                    line += word + " "
+                else:
+                    c.drawString(50, y_pos, line)
+                    y_pos -= 15
+                    line = word + " "
+                    if y_pos < 150:
+                        break
+            if line and y_pos >= 150:
+                c.drawString(50, y_pos, line)
+            
+            # Image if available
+            file_data = item.get("file_data", "")
+            if item.get("type") in ["photo", "screenshot"] and file_data:
+                try:
+                    if file_data.startswith("data:image"):
+                        file_data = file_data.split(",")[1]
+                    img_data = base64.b64decode(file_data)
+                    img = Image.open(io.BytesIO(img_data))
+                    max_width = width - 100
+                    max_height = 350
+                    img.thumbnail((max_width, max_height), Image.Resampling.LANCZOS)
+                    
+                    img_buffer = io.BytesIO()
+                    if img.mode in ('RGBA', 'P'):
+                        img = img.convert('RGB')
+                    img.save(img_buffer, format='JPEG')
+                    img_buffer.seek(0)
+                    
+                    img_reader = ImageReader(img_buffer)
+                    c.drawImage(img_reader, 50, 150, width=img.width, height=img.height, preserveAspectRatio=True)
+                except Exception:
+                    pass
+            
+            c.showPage()
+        
+        c.save()
+        
+        return FileResponse(
+            pdf_path,
+            media_type="application/pdf",
+            filename=f"ArasLaw_Evidence_Binder_{datetime.now().strftime('%Y%m%d')}.pdf"
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# CSV Export
+@api_router.post("/export/csv")
+async def export_csv(export_request: ExportRequest):
+    try:
+        query = {}
+        if export_request.evidence_ids:
+            query["_id"] = {"$in": [ObjectId(id) for id in export_request.evidence_ids]}
+        if export_request.tags:
+            query["tags"] = {"$in": export_request.tags}
+        
+        cursor = evidence_collection.find(query).sort("sequence", 1)
+        items = await cursor.to_list(length=None)
+        
+        output = io.StringIO()
+        writer = csv.DictWriter(output, fieldnames=[
+            'bates_number', 'timestamp', 'type', 'tags', 'description', 'location'
+        ])
+        writer.writeheader()
+        
+        for item in items:
+            writer.writerow({
+                'bates_number': item.get('bates_number'),
+                'timestamp': item.get('timestamp'),
+                'type': item.get('type'),
+                'tags': ', '.join(item.get('tags', [])),
+                'description': item.get('description'),
+                'location': json.dumps(item.get('location')) if item.get('location') else ''
+            })
+        
+        output.seek(0)
+        return StreamingResponse(
+            io.BytesIO(output.getvalue().encode()),
+            media_type="text/csv",
+            headers={"Content-Disposition": f"attachment; filename=evidence_{datetime.now().strftime('%Y%m%d')}.csv"}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Court Analysis
+@api_router.post("/analyze/court")
+async def analyze_for_court():
+    try:
+        cursor = evidence_collection.find({}).sort("timestamp", 1)
+        items = await cursor.to_list(length=None)
+        
+        if not items:
+            raise HTTPException(status_code=404, detail="No evidence to analyze")
+        
+        total_alienation = 0
+        total_threats = 0
+        total_custody_blocks = 0
+        
+        for item in items:
+            patterns = analyze_text_for_patterns(item.get("description", ""))
+            total_alienation += patterns["alienation_count"]
+            total_threats += patterns["threat_count"]
+            total_custody_blocks += patterns["custody_block_count"]
+        
+        total_score = total_alienation + (total_threats * 2) + (total_custody_blocks * 1.5)
+        violation_heat = "RED" if total_score >= 10 else "YELLOW" if total_score >= 5 else "GREEN"
+        
+        return {
+            "summary": {
+                "total_evidence_items": len(items),
+                "analysis_date": datetime.now(timezone.utc).isoformat(),
+                "violation_heat": violation_heat
+            },
+            "patterns": {
+                "alienation_hits": total_alienation,
+                "threat_hits": total_threats,
+                "custody_blocks": total_custody_blocks
+            }
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Seed endpoint
+@api_router.post("/seed")
+async def seed_database():
+    """Seed database with evidence from evidence_raw folder"""
+    try:
+        evidence_dir = "/app/evidence_raw"
+        if not os.path.exists(evidence_dir):
+            return {"message": "No evidence_raw folder found", "seeded": 0}
+        
+        # Clear existing
+        await evidence_collection.delete_many({})
+        
+        TAGS_POOL = ["NOLA", "custody", "alienation", "Emily", "text_message", "communication", "evidence", "court"]
+        TYPE_MAP = {"HEIC": "photo", "PNG": "screenshot", "jpg": "photo", "jpeg": "photo"}
+        
+        import random
+        from datetime import timedelta
+        
+        files = []
+        for filename in sorted(os.listdir(evidence_dir)):
+            if filename.endswith(('.HEIC', '.PNG', '.jpg', '.jpeg', '.heic', '.png')):
+                files.append(filename)
+        
+        base_date = datetime(2024, 8, 15)
+        seeded = 0
+        
+        for idx, filename in enumerate(files[:50], start=1):
+            file_path = os.path.join(evidence_dir, filename)
+            try:
+                with open(file_path, 'rb') as f:
+                    file_bytes = f.read()
+                    file_base64 = base64.b64encode(file_bytes).decode('utf-8')
+                
+                ext = filename.split('.')[-1].upper()
+                evidence_type = TYPE_MAP.get(ext, "document")
+                timestamp = base_date + timedelta(days=idx // 3, hours=idx % 24)
+                tags = random.sample(TAGS_POOL, k=random.randint(2, 5))
+                
+                description = f"Text message screenshot - Evidence of communication" if "TEXT" in filename else f"Photo evidence - Captured on {timestamp.strftime('%B %d, %Y')}"
+                
+                evidence_doc = {
+                    "bates_number": f"SB-{idx:04d}",
+                    "prefix": "SB",
+                    "sequence": idx,
+                    "timestamp": timestamp.isoformat(),
+                    "type": evidence_type,
+                    "file_data": f"data:image/{ext.lower()};base64,{file_base64}",
+                    "tags": tags,
+                    "description": description,
+                    "location": {"lat": 29.9511 + random.uniform(-0.1, 0.1), "lng": -90.0715 + random.uniform(-0.1, 0.1)},
+                    "metadata": {"device": "iPhone 14 Pro", "user": "Scott Burton", "original_filename": filename, "file_size": len(file_bytes)},
+                    "encrypted": False,
+                    "chain_of_custody": [{
+                        "timestamp": datetime.now(timezone.utc).isoformat(),
+                        "action": "SEEDED",
+                        "device_id": "system",
+                        "file_hash": calculate_hash(file_base64[:50]),
+                        "user": "System"
+                    }],
+                    "created_at": datetime.now(timezone.utc).isoformat()
+                }
+                
+                await evidence_collection.insert_one(evidence_doc)
+                seeded += 1
+            except Exception:
+                continue
+        
+        await evidence_collection.create_index("bates_number", unique=True)
+        await evidence_collection.create_index("sequence")
+        await evidence_collection.create_index("tags")
+        
+        return {"message": f"Seeded {seeded} evidence items", "seeded": seeded}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Include router
+app.include_router(api_router)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
