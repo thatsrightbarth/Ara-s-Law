@@ -565,7 +565,7 @@ const Capture = () => {
                     {timestamps.filter(t => t?.source === 'exif').length} from EXIF
                   </p>
                   <p className="text-xs text-zinc-600">
-                    {timestamps.filter(t => t?.source !== 'exif').length} fallback
+                    {timestamps.filter(t => t?.gps).length} with GPS
                   </p>
                 </div>
               </div>
@@ -579,8 +579,14 @@ const Capture = () => {
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                 {previews.map((p, idx) => (
                   <div key={idx} className="relative group">
-                    <div className="aspect-square bg-background-tertiary overflow-hidden border border-border">
+                    <div className="aspect-square bg-background-tertiary overflow-hidden border border-border relative">
                       <img src={p.data} alt={p.name} className="w-full h-full object-cover" />
+                      {/* GPS indicator */}
+                      {timestamps[idx]?.gps && (
+                        <div className="absolute bottom-1 left-1 p-1 bg-blue-500/80 rounded" title="GPS Location Found">
+                          <MapPin className="w-3 h-3 text-white" />
+                        </div>
+                      )}
                     </div>
                     <button
                       type="button"
@@ -592,13 +598,16 @@ const Capture = () => {
                     </button>
                     <div className="mt-1">
                       <p className="text-xs text-zinc-400 truncate">{p.name}</p>
-                      <p className="text-xs font-mono text-zinc-600">
+                      <div className="flex items-center gap-2 text-xs font-mono">
                         {timestamps[idx]?.source === 'exif' ? (
                           <span className="text-accent-success">✓ EXIF</span>
                         ) : (
-                          <span className="text-zinc-500">Device time</span>
+                          <span className="text-zinc-500">Device</span>
                         )}
-                      </p>
+                        {timestamps[idx]?.gps && (
+                          <span className="text-blue-400">📍</span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}
