@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import './App.css';
 import { BrowserRouter, Routes, Route, Link, useNavigate, useParams } from 'react-router-dom';
-import { Shield, Upload, FolderOpen, FileText, Settings, Search, X, ChevronRight, Calendar, MapPin, Tag, Download, ArrowLeft, Trash2, Clock, CheckCircle, AlertTriangle } from 'lucide-react';
+import { Shield, Upload, FolderOpen, FileText, Settings, Search, X, ChevronRight, Calendar, MapPin, Tag, Download, ArrowLeft, Trash2, Clock, CheckCircle, AlertTriangle, Navigation2 } from 'lucide-react';
+import exifr from 'exifr';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
