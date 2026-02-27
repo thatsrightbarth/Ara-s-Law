@@ -39,6 +39,15 @@ A court-proof evidence vault system for custody cases, pro se litigants, and law
 - ✅ Auto-tag suggestions from description
 - ✅ Batch evidence creation with shared event_id
 
+### v1.2 - GPS Location Extraction (Feb 27, 2026)
+- ✅ Client-side GPS extraction using exifr library (fast, no server hit)
+- ✅ Server-side GPS extraction using pillow/piexif (for HEIC support)
+- ✅ Auto-populate location field from EXIF GPS coordinates
+- ✅ Clickable Google Maps links in evidence detail
+- ✅ Blue pin icon indicator for GPS-enabled evidence
+- ✅ Chain of custody stamps include "Location: lat, lng (EXIF)"
+- ✅ PDF export shows GPS location on evidence pages
+
 ## Tech Stack
 - **Frontend**: React 18 + Tailwind CSS
 - **Backend**: FastAPI (Python)
