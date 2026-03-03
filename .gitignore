@@ -78,3 +78,8 @@ agenthub/agents/youtube/db
 
 # Mobile development
 android-sdk/ ARAS_Law/.git/objects/pack/pack-f86c801c3b0724d86413e24a683bda1930eacb14.pack
+-e 
+# Environment files
+*.env
+*.env.*
+ARAS_Law/.git/objects/pack/pack-f86c801c3b0724d86413e24a683bda1930eacb14.pack
