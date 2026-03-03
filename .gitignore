@@ -83,3 +83,7 @@ temp_repo/.git/objects/pack/pack-f67233c1967fe74915bf2d057d41efbe9bbe7b31.pack
 # Environment files
 *.env
 *.env.*
+-e 
+# Environment files
+*.env
+*.env.*
