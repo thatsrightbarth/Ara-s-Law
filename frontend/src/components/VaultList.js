@@ -34,10 +34,10 @@ export default function VaultList() {
 
   const getTypeColor = (type) => {
     switch (type) {
-      case 'voice_recording': return 'bg-blue-500';
-      case 'checkin': return 'bg-green-500';
-      case 'message': return 'bg-purple-500';
-      default: return 'bg-amber-500';
+      case 'voice_recording': return 'bg-amber-600';
+      case 'checkin': return 'bg-green-600';
+      case 'message': return 'bg-blue-600';
+      default: return 'bg-amber-700';
     }
   };
 
@@ -66,7 +66,7 @@ export default function VaultList() {
       <h2 className="text-2xl font-bold text-amber-900 mb-4">Your Vault</h2>
       <div className="space-y-4" data-testid="vault-list">
         {entries.map((entry) => (
-          <Card key={entry.id} className="border-2 border-amber-300 bg-white/90 hover:border-amber-500 transition-all">
+          <Card key={entry.id} className="rounded-xl border-2 border-amber-300 bg-amber-50/50 hover:border-amber-500 hover:shadow-md transition-all duration-200">
             <CardHeader>
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
@@ -76,8 +76,8 @@ export default function VaultList() {
                   <div>
                     <CardTitle className="text-lg text-amber-900">{entry.title}</CardTitle>
                     <div className="flex items-center gap-2 mt-1">
-                      <Badge variant="outline" className="border-amber-400 text-amber-900 text-xs">
-                        {entry.bates_number}
+                      <Badge variant="outline" className="border-green-500 bg-green-50 text-green-900 text-xs">
+                        ✓ {entry.bates_number}
                       </Badge>
                       <span className="text-xs text-amber-700">
                         {new Date(entry.timestamp).toLocaleDateString()} {new Date(entry.timestamp).toLocaleTimeString()}
@@ -88,7 +88,7 @@ export default function VaultList() {
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-amber-800 mb-3">{entry.content}</p>
+              <p className="text-amber-900 mb-3">{entry.content}</p>
               
               {entry.tags && entry.tags.length > 0 && (
                 <div className="flex flex-wrap gap-2 mb-3">
@@ -99,7 +99,7 @@ export default function VaultList() {
               )}
 
               {entry.emotions && (
-                <div className="grid grid-cols-4 gap-2 mt-3 bg-amber-50 p-3 rounded-lg">
+                <div className="grid grid-cols-4 gap-2 mt-3 bg-white/80 p-3 rounded-lg border border-amber-200">
                   {Object.entries(entry.emotions).map(([emotion, value]) => (
                     <div key={emotion} className="text-center">
                       <div className="text-xs text-amber-700 capitalize">{emotion}</div>

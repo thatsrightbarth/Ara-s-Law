@@ -4,7 +4,7 @@ import axios from 'axios';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Scale, Mic, MapPin, MessageSquare, Upload, FileText, LogOut, DollarSign, Sparkles } from 'lucide-react';
+import { Scale, Mic, MapPin, MessageSquare, Upload, FileText, LogOut, DollarSign, Sparkles, Folder, Gauge, Lock } from 'lucide-react';
 import QuestionOfDay from './QuestionOfDay';
 import VaultList from './VaultList';
 import LiveChat from './LiveChat';
@@ -156,51 +156,108 @@ export default function Dashboard({ user, onLogout, isDemoMode }) {
         />
       )}
 
-      {/* Quick Actions */}
+      {/* Quick Actions - Tile Grid */}
       <div className="max-w-7xl mx-auto mb-8">
-        <h2 className="text-2xl font-bold text-amber-900 mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Link to="/voice-recorder" className="block">
-            <Card className="border-2 border-amber-300 bg-white/90 hover:border-amber-500 cursor-pointer transition-all h-full">
-              <CardContent className="pt-6 text-center">
-                <Mic className="w-12 h-12 text-amber-600 mx-auto mb-2" />
-                <h3 className="font-semibold text-amber-900">Record Now</h3>
-                <p className="text-sm text-amber-700">Voice memory with emotion tags</p>
+        <h2 className="text-2xl font-bold text-amber-900 mb-6">Quick Actions</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          
+          {/* Record Now Tile */}
+          <Link to="/voice-recorder" className="block group">
+            <Card className="rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer h-full transform hover:scale-105">
+              <CardContent className="pt-6 pb-6 text-center">
+                <div className="bg-amber-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:bg-amber-700 transition-colors">
+                  <Mic className="w-8 h-8 text-white" />
+                </div>
+                <h3 className="font-bold text-amber-900 text-lg mb-1">Record Now</h3>
+                <p className="text-sm text-amber-700">Capture your story</p>
               </CardContent>
             </Card>
           </Link>
 
-          <Link to="/checkin" className="block">
-            <Card className="border-2 border-amber-300 bg-white/90 hover:border-amber-500 cursor-pointer transition-all h-full">
-              <CardContent className="pt-6 text-center">
-                <MapPin className="w-12 h-12 text-amber-600 mx-auto mb-2" />
-                <h3 className="font-semibold text-amber-900">Check-in</h3>
-                <p className="text-sm text-amber-700">GPS + voice proof</p>
+          {/* Check-in Tile */}
+          <Link to="/checkin" className="block group">
+            <Card className="rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer h-full transform hover:scale-105">
+              <CardContent className="pt-6 pb-6 text-center">
+                <div className="bg-green-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:bg-green-700 transition-colors">
+                  <MapPin className="w-8 h-8 text-white" />
+                </div>
+                <h3 className="font-bold text-amber-900 text-lg mb-1">Check-in</h3>
+                <p className="text-sm text-amber-700">Log location proof</p>
               </CardContent>
             </Card>
           </Link>
 
-          <Link to="/messages" className="block">
-            <Card className="border-2 border-amber-300 bg-white/90 hover:border-amber-500 cursor-pointer transition-all h-full">
-              <CardContent className="pt-6 text-center">
-                <MessageSquare className="w-12 h-12 text-amber-600 mx-auto mb-2" />
-                <h3 className="font-semibold text-amber-900">Comms Hub</h3>
-                <p className="text-sm text-amber-700">Draft calm messages</p>
+          {/* Messages Tile */}
+          <Link to="/messages" className="block group">
+            <Card className="rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer h-full transform hover:scale-105">
+              <CardContent className="pt-6 pb-6 text-center">
+                <div className="bg-blue-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:bg-blue-700 transition-colors">
+                  <MessageSquare className="w-8 h-8 text-white" />
+                </div>
+                <h3 className="font-bold text-amber-900 text-lg mb-1">Messages</h3>
+                <p className="text-sm text-amber-700">Calm drafts + auto-log</p>
               </CardContent>
             </Card>
           </Link>
 
+          {/* Vault Tile */}
+          <Link to="#vault" onClick={(e) => { e.preventDefault(); document.getElementById('vault-section')?.scrollIntoView({ behavior: 'smooth' }); }} className="block group">
+            <Card className="rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer h-full transform hover:scale-105">
+              <CardContent className="pt-6 pb-6 text-center">
+                <div className="bg-amber-700 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:bg-amber-800 transition-colors">
+                  <Folder className="w-8 h-8 text-white" />
+                </div>
+                <h3 className="font-bold text-amber-900 text-lg mb-1">Vault</h3>
+                <p className="text-sm text-amber-700">All proof, Bates-stamped</p>
+              </CardContent>
+            </Card>
+          </Link>
+
+          {/* Case Strength Tile */}
+          {caseStrength && (
+            <div className="block group cursor-default">
+              <Card className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 border-2 border-green-300 shadow-sm hover:shadow-md transition-all duration-200 h-full">
+                <CardContent className="pt-6 pb-6 text-center">
+                  <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 ${getStrengthColor(caseStrength.score)}`}>
+                    <Gauge className="w-8 h-8 text-white" />
+                  </div>
+                  <h3 className="font-bold text-green-900 text-lg mb-1">Case Strength</h3>
+                  <p className="text-2xl font-bold text-green-900">{Math.round(caseStrength.score)}/100</p>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* Question of Day Tile - only if active */}
+          {showQuestion && question && (
+            <div className="block group cursor-default">
+              <Card className="rounded-xl bg-gradient-to-br from-purple-50 to-pink-50 border-2 border-purple-300 shadow-sm hover:shadow-md transition-all duration-200 h-full">
+                <CardContent className="pt-6 pb-6 text-center">
+                  <div className="bg-purple-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <Sparkles className="w-8 h-8 text-white" />
+                  </div>
+                  <h3 className="font-bold text-purple-900 text-lg mb-1">Question of Day</h3>
+                  <p className="text-sm text-purple-700">Answer below</p>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* Upgrade Tile - only for free users */}
           {user.subscription_tier === 'free' && (
-            <Link to="/pricing" className="block">
-              <Card className="border-2 border-purple-300 bg-gradient-to-br from-purple-50 to-pink-50 hover:border-purple-500 cursor-pointer transition-all h-full">
-                <CardContent className="pt-6 text-center">
-                  <DollarSign className="w-12 h-12 text-purple-600 mx-auto mb-2" />
-                  <h3 className="font-semibold text-purple-900">Upgrade</h3>
+            <Link to="/pricing" className="block group">
+              <Card className="rounded-xl bg-gradient-to-br from-purple-50 to-pink-50 hover:from-purple-100 hover:to-pink-100 border-2 border-purple-300 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer h-full transform hover:scale-105">
+                <CardContent className="pt-6 pb-6 text-center">
+                  <div className="bg-purple-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:bg-purple-700 transition-colors">
+                    <Lock className="w-8 h-8 text-white" />
+                  </div>
+                  <h3 className="font-bold text-purple-900 text-lg mb-1">Upgrade</h3>
                   <p className="text-sm text-purple-700">Premium features</p>
                 </CardContent>
               </Card>
             </Link>
           )}
+
         </div>
       </div>
 
@@ -244,7 +301,7 @@ export default function Dashboard({ user, onLogout, isDemoMode }) {
       )}
 
       {/* Vault */}
-      <div className="max-w-7xl mx-auto mb-8">
+      <div className="max-w-7xl mx-auto mb-8" id="vault-section">
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2">
             <VaultList />
