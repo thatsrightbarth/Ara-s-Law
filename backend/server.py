@@ -1059,20 +1059,27 @@ async def analyze_document(text: str, filename: str) -> Dict:
             session_id=f"doc-analysis-{uuid.uuid4()}",
             system_message="""You are a legal document analyst for custody cases. Analyze documents and return JSON with:
 {
-  "document_type": "drug_test|prescription|transcript|financial|custody_order|medical|cannabis_card|other",
-  "category": "Medical|Financial|Legal|Custody",
+  "document_type": "drug_test|prescription|transcript|financial|custody_order|medical|cannabis_card|job_application|photo|text_message|other",
+  "category": "Medical|Financial|Legal|Custody|Employment|Communication",
   "key_facts": ["fact1", "fact2"],
   "dates": ["YYYY-MM-DD"],
   "people_mentioned": ["name1", "name2"],
   "claims_or_allegations": ["claim1"],
-  "evidence_type": "positive|negative|neutral",
+  "opponent_claims": ["claim from opposing party with context"],
+  "evidence_type": "positive|negative|neutral|rebuttal",
   "tags": ["tag1", "tag2"],
-  "summary": "one sentence summary"
+  "summary": "one sentence summary",
+  "location_mentions": ["city/place mentioned"],
+  "activities_mentioned": ["activity1", "activity2"],
+  "transcript_quotes": ["exact quote with context if this is a transcript"]
 }
-Be specific about drug tests, prescriptions, transcripts."""
+For transcripts: Extract EXACT quotes from opposing party, especially claims about drinking, lateness, neglect, substance use.
+For job docs: Note dates, company names, application status.
+For photos: Note timestamps, locations visible.
+For texts: Note time, notification type."""
         ).with_model("openai", "gpt-5.2")
         
-        analysis_prompt = f"Analyze this document:\n\nFilename: {filename}\n\nContent:\n{text[:3000]}"
+        analysis_prompt = f"Analyze this document:\n\nFilename: {filename}\n\nContent:\n{text[:5000]}"
         user_message = UserMessage(text=analysis_prompt)
         response = await chat.send_message(user_message)
         
@@ -1088,9 +1095,13 @@ Be specific about drug tests, prescriptions, transcripts."""
             "dates": [],
             "people_mentioned": [],
             "claims_or_allegations": [],
+            "opponent_claims": [],
             "evidence_type": "neutral",
             "tags": [],
-            "summary": "Document uploaded"
+            "summary": "Document uploaded",
+            "location_mentions": [],
+            "activities_mentioned": [],
+            "transcript_quotes": []
         }
 
 async def find_related_documents(user_id: str, doc_analysis: Dict) -> List[Dict]:
@@ -1103,14 +1114,53 @@ async def find_related_documents(user_id: str, doc_analysis: Dict) -> List[Dict]
         {"_id": 0}
     ).to_list(1000)
     
-    # Look for related documents based on type
     doc_type = doc_analysis.get("document_type", "")
+    opponent_claims = doc_analysis.get("opponent_claims", [])
+    location_mentions = doc_analysis.get("location_mentions", [])
     
-    # Example: If this is a drug test, find prescriptions
-    if doc_type == "drug_test":
+    # If this is a transcript with claims, find ALL supporting evidence
+    if doc_type == "transcript" and opponent_claims:
+        # Look for evidence that counters claims
+        for doc in all_docs:
+            doc_meta = doc.get("metadata", {})
+            doc_tags = doc.get("tags", [])
+            doc_type_check = doc_meta.get("document_type", "")
+            
+            # Check for drinking claims → find ETG tests, GPS logs, activity records
+            if any("drink" in claim.lower() or "alcohol" in claim.lower() or "bourbon" in claim.lower() 
+                   for claim in opponent_claims):
+                if doc_type_check in ["drug_test", "checkin", "financial"] or "ETG" in doc.get("title", ""):
+                    related.append(doc)
+            
+            # Check for late/notification claims → find GPS, texts, check-ins
+            if any("late" in claim.lower() or "notif" in claim.lower() or "call" in claim.lower() 
+                   for claim in opponent_claims):
+                if doc_type_check in ["checkin", "text_message"] or "GPS" in doc.get("title", ""):
+                    related.append(doc)
+            
+            # Check for location-specific claims (NOLA, New Orleans)
+            if location_mentions:
+                for location in location_mentions:
+                    if location.lower() in doc.get("title", "").lower() or \
+                       location.lower() in doc_meta.get("summary", "").lower():
+                        related.append(doc)
+            
+            # Check for employment/job hunting → find job apps, resumes
+            if any("job" in claim.lower() or "work" in claim.lower() or "employ" in claim.lower() 
+                   for claim in opponent_claims):
+                if doc_type_check in ["job_application", "financial"] or \
+                   any(tag.lower() in ["employment", "work", "income"] for tag in doc_tags):
+                    related.append(doc)
+    
+    # If this is a drug test, find prescriptions
+    elif doc_type == "drug_test":
         for doc in all_docs:
             if doc.get("metadata", {}).get("document_type") == "prescription":
                 related.append(doc)
+            # Also find cannabis card if THC positive
+            if "THC" in doc_analysis.get("summary", "") or "cannabis" in doc_analysis.get("summary", "").lower():
+                if doc.get("metadata", {}).get("document_type") == "cannabis_card":
+                    related.append(doc)
     
     # If this is a prescription, find drug tests
     elif doc_type == "prescription":
@@ -1118,16 +1168,22 @@ async def find_related_documents(user_id: str, doc_analysis: Dict) -> List[Dict]
             if doc.get("metadata", {}).get("document_type") == "drug_test":
                 related.append(doc)
     
-    # If this is a transcript, find related financial/medical docs
-    elif doc_type == "transcript":
-        keywords = doc_analysis.get("claims_or_allegations", [])
+    # If this is a job application, find other job docs and NOLA evidence
+    elif doc_type == "job_application":
         for doc in all_docs:
             doc_tags = doc.get("tags", [])
-            # Check if any keywords match tags
-            if any(keyword.lower() in " ".join(doc_tags).lower() for keyword in keywords):
+            if any(tag.lower() in ["employment", "nola", "new orleans"] for tag in doc_tags):
                 related.append(doc)
     
-    return related[:5]  # Return max 5 related docs
+    # Remove duplicates
+    seen_ids = set()
+    unique_related = []
+    for doc in related:
+        if doc["id"] not in seen_ids:
+            seen_ids.add(doc["id"])
+            unique_related.append(doc)
+    
+    return unique_related[:10]  # Return max 10 related docs
 
 async def generate_rebuttal(document: Dict, related_docs: List[Dict]) -> str:
     """Generate smart rebuttal text linking documents together"""
@@ -1135,22 +1191,58 @@ async def generate_rebuttal(document: Dict, related_docs: List[Dict]) -> str:
         chat = LlmChat(
             api_key=EMERGENT_LLM_KEY,
             session_id=f"rebuttal-{uuid.uuid4()}",
-            system_message="""You are a legal rebuttal assistant. Create clear, factual rebuttals for custody cases. 
-Format: "Claim: [what opponent might say]. Proof: [your evidence from documents]. Context: [explanation]."
-Be brief, factual, and use Barth/Pearl names."""
+            system_message="""You are a legal rebuttal assistant for custody cases. Create clear, factual rebuttals. 
+Format: "Claim: [exact quote or paraphrase]. Proof: [your evidence from related documents]. Context: [explanation]."
+Be specific: cite document types (Uber logs, GPS check-in, ETG test, job application, photos with timestamps).
+Use Barth/Pearl names. Be factual, calm, and court-ready.
+For drinking claims: cite ETG test, GPS logs, activity records.
+For late claims: cite GPS check-ins, notification texts, timestamps.
+For employment/NOLA: cite job applications, photos, timestamps showing work focus."""
         ).with_model("openai", "gpt-5.2")
         
         # Build context
+        doc_meta = document.get('metadata', {})
         context = f"Main document: {document.get('title')}\n"
-        context += f"Summary: {document.get('metadata', {}).get('summary', '')}\n"
-        context += f"Key facts: {', '.join(document.get('metadata', {}).get('key_facts', []))}\n\n"
+        context += f"Type: {doc_meta.get('document_type', 'unknown')}\n"
+        context += f"Summary: {doc_meta.get('summary', '')}\n"
+        
+        # Include opponent claims if this is a transcript
+        if doc_meta.get('opponent_claims'):
+            context += f"\nOpponent's Claims:\n"
+            for claim in doc_meta.get('opponent_claims', []):
+                context += f"- {claim}\n"
+        
+        if doc_meta.get('transcript_quotes'):
+            context += f"\nTranscript Quotes:\n"
+            for quote in doc_meta.get('transcript_quotes', []):
+                context += f"- {quote}\n"
+        
+        context += f"\nKey facts: {', '.join(doc_meta.get('key_facts', []))}\n"
+        context += f"Locations mentioned: {', '.join(doc_meta.get('location_mentions', []))}\n"
+        context += f"Activities mentioned: {', '.join(doc_meta.get('activities_mentioned', []))}\n\n"
         
         if related_docs:
-            context += "Related documents:\n"
+            context += "Related Evidence Documents:\n"
             for doc in related_docs:
-                context += f"- {doc.get('title')}: {doc.get('metadata', {}).get('summary', '')}\n"
+                doc_meta = doc.get('metadata', {})
+                context += f"\n- {doc.get('title')} ({doc_meta.get('document_type', 'document')})\n"
+                context += f"  Summary: {doc_meta.get('summary', '')}\n"
+                if doc_meta.get('key_facts'):
+                    context += f"  Facts: {', '.join(doc_meta.get('key_facts', [])[:3])}\n"
         
-        user_message = UserMessage(text=f"Generate a rebuttal based on these documents:\n\n{context}")
+        prompt = f"""Generate a comprehensive rebuttal based on these documents.
+
+{context}
+
+Create a rebuttal that:
+1. States the claim clearly (use exact transcript quote if available)
+2. Provides specific proof from related documents
+3. Explains the context and why the evidence disproves the claim
+4. Cites specific document types (e.g., "Uber logs show active rides", "ETG test negative", "GPS check-in early")
+
+Format as: "Claim: [quote]. Proof: [evidence]. Context: [explanation]." """
+        
+        user_message = UserMessage(text=prompt)
         response = await chat.send_message(user_message)
         
         return response
@@ -1266,6 +1358,10 @@ async def import_document(
                 "key_facts": analysis.get("key_facts", []),
                 "dates": analysis.get("dates", []),
                 "claims": analysis.get("claims_or_allegations", []),
+                "opponent_claims": analysis.get("opponent_claims", []),
+                "transcript_quotes": analysis.get("transcript_quotes", []),
+                "location_mentions": analysis.get("location_mentions", []),
+                "activities_mentioned": analysis.get("activities_mentioned", []),
                 "evidence_type": analysis.get("evidence_type"),
                 "summary": analysis.get("summary"),
                 "full_text": text,
