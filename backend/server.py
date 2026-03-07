@@ -180,6 +180,46 @@ class PaymentTransaction(BaseModel):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+class CoParent(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str  # Person who sent invite
+    coparent_email: str
+    coparent_id: Optional[str] = None  # Set when accepted
+    status: str = "pending"  # pending, active, declined
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    accepted_at: Optional[datetime] = None
+
+class CoParentInvite(BaseModel):
+    coparent_email: EmailStr
+
+class DirectMessage(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    sender_id: str
+    recipient_id: str
+    content: str
+    emotions: Optional[Dict[str, float]] = None
+    is_calm_draft: bool = False
+    read: bool = False
+    bates_number: str
+    chain_hash: str
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class MessageSend(BaseModel):
+    content: str
+    use_calm_draft: bool = True
+
+class PushSubscription(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    subscription_json: str  # Web Push subscription object as JSON
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 # ============= UTILITIES =============
 
 def generate_bates_number(user_id: str, count: int) -> str:
@@ -651,6 +691,226 @@ async def get_messages(authorization: str = Header(None)):
         {"_id": 0}
     ).sort("timestamp", -1).to_list(100)
     return messages
+
+# ============= CO-PARENT MESSAGING =============
+
+@api_router.post("/coparents/invite")
+async def invite_coparent(invite: CoParentInvite, authorization: str = Header(None)):
+    """Send co-parent invitation"""
+    user = await get_current_user(authorization)
+    
+    # Check if already connected
+    existing = await db.coparents.find_one({
+        "$or": [
+            {"user_id": user["id"], "coparent_email": invite.coparent_email},
+            {"coparent_email": user["email"], "user_id": {"$exists": True}}
+        ]
+    })
+    
+    if existing:
+        raise HTTPException(status_code=400, detail="Already connected or invitation pending")
+    
+    # Create invitation
+    coparent = CoParent(
+        user_id=user["id"],
+        coparent_email=invite.coparent_email
+    )
+    
+    coparent_dict = coparent.model_dump()
+    coparent_dict['created_at'] = coparent_dict['created_at'].isoformat()
+    
+    await db.coparents.insert_one(coparent_dict)
+    
+    return {"status": "invited", "coparent_email": invite.coparent_email}
+
+@api_router.get("/coparents")
+async def get_coparents(authorization: str = Header(None)):
+    """Get all co-parents for user"""
+    user = await get_current_user(authorization)
+    
+    # Find where I'm the sender
+    sent = await db.coparents.find(
+        {"user_id": user["id"]},
+        {"_id": 0}
+    ).to_list(100)
+    
+    # Find where I'm the recipient (by email match)
+    received = await db.coparents.find(
+        {"coparent_email": user["email"], "status": {"$in": ["pending", "active"]}},
+        {"_id": 0}
+    ).to_list(100)
+    
+    return {"sent": sent, "received": received}
+
+@api_router.post("/coparents/{invite_id}/accept")
+async def accept_coparent(invite_id: str, authorization: str = Header(None)):
+    """Accept co-parent invitation"""
+    user = await get_current_user(authorization)
+    
+    # Find invitation
+    invite = await db.coparents.find_one(
+        {"id": invite_id, "coparent_email": user["email"], "status": "pending"}
+    )
+    
+    if not invite:
+        raise HTTPException(status_code=404, detail="Invitation not found")
+    
+    # Update invitation
+    await db.coparents.update_one(
+        {"id": invite_id},
+        {
+            "$set": {
+                "coparent_id": user["id"],
+                "status": "active",
+                "accepted_at": datetime.now(timezone.utc).isoformat()
+            }
+        }
+    )
+    
+    return {"status": "accepted"}
+
+@api_router.get("/coparents/{coparent_id}/messages")
+async def get_coparent_messages(coparent_id: str, authorization: str = Header(None)):
+    """Get message thread with co-parent"""
+    user = await get_current_user(authorization)
+    
+    # Get messages
+    messages = await db.direct_messages.find(
+        {
+            "$or": [
+                {"sender_id": user["id"], "recipient_id": coparent_id},
+                {"sender_id": coparent_id, "recipient_id": user["id"]}
+            ]
+        },
+        {"_id": 0}
+    ).sort("timestamp", 1).to_list(1000)
+    
+    # Mark as read
+    await db.direct_messages.update_many(
+        {"sender_id": coparent_id, "recipient_id": user["id"], "read": False},
+        {"$set": {"read": True}}
+    )
+    
+    return messages
+
+@api_router.post("/coparents/{coparent_id}/messages")
+async def send_coparent_message(
+    coparent_id: str,
+    message_data: MessageSend,
+    authorization: str = Header(None)
+):
+    """Send message to co-parent"""
+    user = await get_current_user(authorization)
+    
+    # Check if connected
+    connection = await db.coparents.find_one({
+        "$or": [
+            {"user_id": user["id"], "coparent_id": coparent_id, "status": "active"},
+            {"user_id": coparent_id, "coparent_id": user["id"], "status": "active"}
+        ]
+    })
+    
+    if not connection:
+        raise HTTPException(status_code=403, detail="Not connected as co-parents")
+    
+    # Generate calm draft if requested
+    content = message_data.content
+    if message_data.use_calm_draft:
+        try:
+            chat = LlmChat(
+                api_key=EMERGENT_LLM_KEY,
+                session_id=f"calm-{uuid.uuid4()}",
+                system_message="You are Ara, a co-parenting mediator. Rewrite messages to be calm, respectful, and focused on the children. Keep it brief. Use Barth/Pearl names."
+            ).with_model("openai", "gpt-5.2")
+            
+            user_message = UserMessage(text=f"Make this calm and respectful: {message_data.content}")
+            content = await chat.send_message(user_message)
+        except Exception as e:
+            logger.error(f"Calm draft failed: {e}")
+    
+    # Analyze emotion
+    emotion_data = await analyze_emotion(content)
+    
+    # Generate Bates and hash
+    last_message = await db.direct_messages.find_one(
+        {"$or": [{"sender_id": user["id"]}, {"recipient_id": user["id"]}]},
+        sort=[("timestamp", -1)]
+    )
+    
+    # Count total messages for Bates
+    message_count = await db.direct_messages.count_documents({
+        "$or": [{"sender_id": user["id"]}, {"recipient_id": user["id"]}]
+    })
+    
+    bates = f"ARA-MSG-{message_count + 1:06d}"
+    prev_hash = last_message.get("chain_hash", "0") if last_message else "0"
+    chain_hash = generate_chain_hash(user["id"], content, prev_hash)
+    
+    # Create message
+    message = DirectMessage(
+        sender_id=user["id"],
+        recipient_id=coparent_id,
+        content=content,
+        emotions=emotion_data.get("emotions", {}),
+        is_calm_draft=message_data.use_calm_draft,
+        bates_number=bates,
+        chain_hash=chain_hash
+    )
+    
+    message_dict = message.model_dump()
+    message_dict['timestamp'] = message_dict['timestamp'].isoformat()
+    
+    await db.direct_messages.insert_one(message_dict)
+    
+    # Try to send push notification to recipient
+    try:
+        subscriptions = await db.push_subscriptions.find(
+            {"user_id": coparent_id},
+            {"_id": 0}
+        ).to_list(10)
+        
+        # Would send push here if web-push library installed
+        # For now, just log
+        logger.info(f"Would send push to {len(subscriptions)} subscriptions")
+    except Exception as e:
+        logger.error(f"Push notification failed: {e}")
+    
+    return message.model_dump()
+
+@api_router.get("/coparents/{coparent_id}/unread-count")
+async def get_unread_count(coparent_id: str, authorization: str = Header(None)):
+    """Get count of unread messages from co-parent"""
+    user = await get_current_user(authorization)
+    
+    count = await db.direct_messages.count_documents({
+        "sender_id": coparent_id,
+        "recipient_id": user["id"],
+        "read": False
+    })
+    
+    return {"count": count}
+
+@api_router.post("/push/subscribe")
+async def subscribe_push(subscription_data: dict, authorization: str = Header(None)):
+    """Save push notification subscription"""
+    user = await get_current_user(authorization)
+    
+    # Save subscription
+    subscription = PushSubscription(
+        user_id=user["id"],
+        subscription_json=json.dumps(subscription_data)
+    )
+    
+    sub_dict = subscription.model_dump()
+    sub_dict['created_at'] = sub_dict['created_at'].isoformat()
+    
+    # Remove old subscriptions for this user
+    await db.push_subscriptions.delete_many({"user_id": user["id"]})
+    
+    # Save new subscription
+    await db.push_subscriptions.insert_one(sub_dict)
+    
+    return {"status": "subscribed"}
 
 # ============= QUESTION OF THE DAY =============
 
