@@ -17,6 +17,11 @@ from emergentintegrations.llm.openai import OpenAISpeechToText
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
 import io
+import fitz  # PyMuPDF
+import requests
+import tempfile
+import re
+from urllib.parse import urlparse, parse_qs
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -1030,6 +1035,320 @@ async def seed_demo_data(authorization: str = Header(None)):
     )
     
     return {"status": "Demo data seeded", "items": len(demo_items)}
+
+# ============= DOCUMENT IMPORT & ANALYSIS =============
+
+async def extract_text_from_pdf(pdf_bytes: bytes) -> str:
+    """Extract text from PDF using PyMuPDF"""
+    try:
+        doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+        text = ""
+        for page in doc:
+            text += page.get_text()
+        doc.close()
+        return text
+    except Exception as e:
+        logger.error(f"PDF extraction failed: {e}")
+        return ""
+
+async def analyze_document(text: str, filename: str) -> Dict:
+    """Analyze document using AI to identify type and extract key facts"""
+    try:
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"doc-analysis-{uuid.uuid4()}",
+            system_message="""You are a legal document analyst for custody cases. Analyze documents and return JSON with:
+{
+  "document_type": "drug_test|prescription|transcript|financial|custody_order|medical|cannabis_card|other",
+  "category": "Medical|Financial|Legal|Custody",
+  "key_facts": ["fact1", "fact2"],
+  "dates": ["YYYY-MM-DD"],
+  "people_mentioned": ["name1", "name2"],
+  "claims_or_allegations": ["claim1"],
+  "evidence_type": "positive|negative|neutral",
+  "tags": ["tag1", "tag2"],
+  "summary": "one sentence summary"
+}
+Be specific about drug tests, prescriptions, transcripts."""
+        ).with_model("openai", "gpt-5.2")
+        
+        analysis_prompt = f"Analyze this document:\n\nFilename: {filename}\n\nContent:\n{text[:3000]}"
+        user_message = UserMessage(text=analysis_prompt)
+        response = await chat.send_message(user_message)
+        
+        # Parse JSON response
+        result = json.loads(response)
+        return result
+    except Exception as e:
+        logger.error(f"Document analysis failed: {e}")
+        return {
+            "document_type": "other",
+            "category": "Other",
+            "key_facts": [],
+            "dates": [],
+            "people_mentioned": [],
+            "claims_or_allegations": [],
+            "evidence_type": "neutral",
+            "tags": [],
+            "summary": "Document uploaded"
+        }
+
+async def find_related_documents(user_id: str, doc_analysis: Dict) -> List[Dict]:
+    """Find related documents in vault based on document type and content"""
+    related = []
+    
+    # Get all user's documents
+    all_docs = await db.vault_entries.find(
+        {"user_id": user_id, "entry_type": "document"},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    # Look for related documents based on type
+    doc_type = doc_analysis.get("document_type", "")
+    
+    # Example: If this is a drug test, find prescriptions
+    if doc_type == "drug_test":
+        for doc in all_docs:
+            if doc.get("metadata", {}).get("document_type") == "prescription":
+                related.append(doc)
+    
+    # If this is a prescription, find drug tests
+    elif doc_type == "prescription":
+        for doc in all_docs:
+            if doc.get("metadata", {}).get("document_type") == "drug_test":
+                related.append(doc)
+    
+    # If this is a transcript, find related financial/medical docs
+    elif doc_type == "transcript":
+        keywords = doc_analysis.get("claims_or_allegations", [])
+        for doc in all_docs:
+            doc_tags = doc.get("tags", [])
+            # Check if any keywords match tags
+            if any(keyword.lower() in " ".join(doc_tags).lower() for keyword in keywords):
+                related.append(doc)
+    
+    return related[:5]  # Return max 5 related docs
+
+async def generate_rebuttal(document: Dict, related_docs: List[Dict]) -> str:
+    """Generate smart rebuttal text linking documents together"""
+    try:
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"rebuttal-{uuid.uuid4()}",
+            system_message="""You are a legal rebuttal assistant. Create clear, factual rebuttals for custody cases. 
+Format: "Claim: [what opponent might say]. Proof: [your evidence from documents]. Context: [explanation]."
+Be brief, factual, and use Barth/Pearl names."""
+        ).with_model("openai", "gpt-5.2")
+        
+        # Build context
+        context = f"Main document: {document.get('title')}\n"
+        context += f"Summary: {document.get('metadata', {}).get('summary', '')}\n"
+        context += f"Key facts: {', '.join(document.get('metadata', {}).get('key_facts', []))}\n\n"
+        
+        if related_docs:
+            context += "Related documents:\n"
+            for doc in related_docs:
+                context += f"- {doc.get('title')}: {doc.get('metadata', {}).get('summary', '')}\n"
+        
+        user_message = UserMessage(text=f"Generate a rebuttal based on these documents:\n\n{context}")
+        response = await chat.send_message(user_message)
+        
+        return response
+    except Exception as e:
+        logger.error(f"Rebuttal generation failed: {e}")
+        return "Documents uploaded and linked."
+
+def download_from_dropbox(url: str) -> bytes:
+    """Download file from Dropbox share link"""
+    # Convert share link to direct download link
+    if "?dl=0" in url:
+        url = url.replace("?dl=0", "?dl=1")
+    elif "dl=0" in url:
+        url = url.replace("dl=0", "dl=1")
+    else:
+        url += "?dl=1"
+    
+    response = requests.get(url, timeout=30)
+    response.raise_for_status()
+    return response.content
+
+def download_from_google_drive(url: str) -> bytes:
+    """Download file from Google Drive share link"""
+    # Extract file ID from various Google Drive URL formats
+    file_id = None
+    
+    if "/file/d/" in url:
+        file_id = url.split("/file/d/")[1].split("/")[0]
+    elif "id=" in url:
+        file_id = parse_qs(urlparse(url).query).get("id", [None])[0]
+    
+    if not file_id:
+        raise ValueError("Invalid Google Drive URL")
+    
+    # Use direct download URL
+    download_url = f"https://drive.google.com/uc?export=download&id={file_id}"
+    response = requests.get(download_url, timeout=30)
+    response.raise_for_status()
+    return response.content
+
+class DocumentImport(BaseModel):
+    source: str  # "upload", "dropbox", "drive"
+    url: Optional[str] = None
+    filename: Optional[str] = None
+
+@api_router.post("/documents/import")
+async def import_document(
+    doc_import: Optional[DocumentImport] = None,
+    file: Optional[UploadFile] = File(None),
+    authorization: str = Header(None)
+):
+    """Import document from upload or cloud link"""
+    user = await get_current_user(authorization)
+    
+    try:
+        # Get file content
+        file_bytes = None
+        filename = "document.pdf"
+        
+        if file:
+            # Direct upload
+            file_bytes = await file.read()
+            filename = file.filename or "document.pdf"
+        elif doc_import and doc_import.url:
+            # Cloud link
+            if "dropbox" in doc_import.url.lower():
+                file_bytes = download_from_dropbox(doc_import.url)
+                filename = doc_import.filename or "dropbox_document.pdf"
+            elif "drive.google" in doc_import.url.lower():
+                file_bytes = download_from_google_drive(doc_import.url)
+                filename = doc_import.filename or "drive_document.pdf"
+            else:
+                raise HTTPException(status_code=400, detail="Unsupported URL")
+        else:
+            raise HTTPException(status_code=400, detail="No file or URL provided")
+        
+        # Extract text from PDF
+        text = await extract_text_from_pdf(file_bytes)
+        
+        # Redact names
+        text = await redact_names(text)
+        filename = await redact_names(filename)
+        
+        # Analyze document
+        analysis = await analyze_document(text, filename)
+        
+        # Find related documents
+        related_docs = await find_related_documents(user["id"], analysis)
+        
+        # Generate Bates and hash
+        count = await get_vault_count(user["id"])
+        bates = generate_bates_number(user["id"], count + 1)
+        
+        last_entry = await db.vault_entries.find_one(
+            {"user_id": user["id"]},
+            sort=[("timestamp", -1)]
+        )
+        prev_hash = last_entry.get("chain_hash", "0") if last_entry else "0"
+        chain_hash = generate_chain_hash(user["id"], text, prev_hash)
+        
+        # Create vault entry
+        vault_entry = VaultEntry(
+            user_id=user["id"],
+            title=filename,
+            content=text[:500] + ("..." if len(text) > 500 else ""),
+            entry_type="document",
+            tags=analysis.get("tags", []) + [analysis.get("category", "Other")],
+            bates_number=bates,
+            chain_hash=chain_hash,
+            metadata={
+                "document_type": analysis.get("document_type"),
+                "category": analysis.get("category"),
+                "key_facts": analysis.get("key_facts", []),
+                "dates": analysis.get("dates", []),
+                "claims": analysis.get("claims_or_allegations", []),
+                "evidence_type": analysis.get("evidence_type"),
+                "summary": analysis.get("summary"),
+                "full_text": text,
+                "related_doc_ids": [doc["id"] for doc in related_docs]
+            }
+        )
+        
+        vault_dict = vault_entry.model_dump()
+        vault_dict['timestamp'] = vault_dict['timestamp'].isoformat()
+        
+        await db.vault_entries.insert_one(vault_dict)
+        
+        # Generate rebuttal if related docs found
+        rebuttal_text = None
+        if related_docs:
+            rebuttal_text = await generate_rebuttal(vault_dict, related_docs)
+        
+        return {
+            "id": vault_entry.id,
+            "bates_number": bates,
+            "document_type": analysis.get("document_type"),
+            "category": analysis.get("category"),
+            "summary": analysis.get("summary"),
+            "key_facts": analysis.get("key_facts", []),
+            "related_documents": [{"id": doc["id"], "title": doc["title"]} for doc in related_docs],
+            "rebuttal": rebuttal_text,
+            "tags": vault_entry.tags
+        }
+    
+    except Exception as e:
+        logger.error(f"Document import failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Import failed: {str(e)}")
+
+@api_router.get("/documents/{doc_id}/related")
+async def get_related_documents(doc_id: str, authorization: str = Header(None)):
+    """Get documents related to this one"""
+    user = await get_current_user(authorization)
+    
+    # Get document
+    doc = await db.vault_entries.find_one(
+        {"id": doc_id, "user_id": user["id"]},
+        {"_id": 0}
+    )
+    
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+    
+    # Get related doc IDs from metadata
+    related_ids = doc.get("metadata", {}).get("related_doc_ids", [])
+    
+    # Fetch related documents
+    related_docs = await db.vault_entries.find(
+        {"id": {"$in": related_ids}, "user_id": user["id"]},
+        {"_id": 0}
+    ).to_list(100)
+    
+    return related_docs
+
+@api_router.post("/documents/{doc_id}/generate-rebuttal")
+async def generate_document_rebuttal(doc_id: str, authorization: str = Header(None)):
+    """Generate or regenerate rebuttal for document"""
+    user = await get_current_user(authorization)
+    
+    # Get document
+    doc = await db.vault_entries.find_one(
+        {"id": doc_id, "user_id": user["id"]},
+        {"_id": 0}
+    )
+    
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+    
+    # Get related documents
+    related_ids = doc.get("metadata", {}).get("related_doc_ids", [])
+    related_docs = await db.vault_entries.find(
+        {"id": {"$in": related_ids}, "user_id": user["id"]},
+        {"_id": 0}
+    ).to_list(100)
+    
+    # Generate rebuttal
+    rebuttal_text = await generate_rebuttal(doc, related_docs)
+    
+    return {"rebuttal": rebuttal_text, "related_count": len(related_docs)}
 
 # Include the router in the main app
 app.include_router(api_router)

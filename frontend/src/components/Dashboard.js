@@ -4,7 +4,7 @@ import axios from 'axios';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Scale, Mic, MapPin, MessageSquare, Upload, FileText, LogOut, DollarSign, Sparkles, Folder, Gauge, Lock } from 'lucide-react';
+import { Scale, Mic, MapPin, MessageSquare, Upload, FileText, LogOut, DollarSign, Sparkles, Folder, Gauge, Lock, FileUp } from 'lucide-react';
 import QuestionOfDay from './QuestionOfDay';
 import VaultList from './VaultList';
 import LiveChat from './LiveChat';
@@ -196,6 +196,19 @@ export default function Dashboard({ user, onLogout, isDemoMode }) {
                 </div>
                 <h3 className="font-bold text-amber-900 text-lg mb-1">Messages</h3>
                 <p className="text-sm text-amber-700">Calm drafts + auto-log</p>
+              </CardContent>
+            </Card>
+          </Link>
+
+          {/* Import Documents Tile */}
+          <Link to="/import" className="block group">
+            <Card className="rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer h-full transform hover:scale-105">
+              <CardContent className="pt-6 pb-6 text-center">
+                <div className="bg-purple-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:bg-purple-700 transition-colors">
+                  <FileUp className="w-8 h-8 text-white" />
+                </div>
+                <h3 className="font-bold text-amber-900 text-lg mb-1">Import</h3>
+                <p className="text-sm text-amber-700">Upload discovery docs</p>
               </CardContent>
             </Card>
           </Link>

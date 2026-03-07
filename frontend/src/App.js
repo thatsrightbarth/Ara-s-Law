@@ -10,6 +10,7 @@ import CheckIn from './components/CheckIn';
 import MessagingHub from './components/MessagingHub';
 import Pricing from './components/Pricing';
 import PaymentSuccess from './components/PaymentSuccess';
+import DocumentImport from './components/DocumentImport';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -120,6 +121,10 @@ function AppContent() {
         <Route 
           path="/messages" 
           element={user ? <MessagingHub user={user} /> : <Navigate to="/" />} 
+        />
+        <Route 
+          path="/import" 
+          element={user ? <DocumentImport user={user} /> : <Navigate to="/" />} 
         />
         <Route 
           path="/pricing" 
