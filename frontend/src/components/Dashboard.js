@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -16,9 +16,11 @@ export default function Dashboard({ user, onLogout, isDemoMode }) {
   const navigate = useNavigate();
 
   useEffect(() => {
+    console.log('Dashboard mounted, user:', user?.email);
     loadCaseStrength();
     loadQuestion();
     if (isDemoMode) {
+      console.log('Demo mode active, seeding data');
       seedDemoData();
     }
   }, [isDemoMode]);
@@ -158,54 +160,46 @@ export default function Dashboard({ user, onLogout, isDemoMode }) {
       <div className="max-w-7xl mx-auto mb-8">
         <h2 className="text-2xl font-bold text-amber-900 mb-4">Quick Actions</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card 
-            className="border-2 border-amber-300 bg-white/90 hover:border-amber-500 cursor-pointer transition-all"
-            onClick={() => navigate('/voice-recorder')}
-            data-testid="voice-recorder-card"
-          >
-            <CardContent className="pt-6 text-center">
-              <Mic className="w-12 h-12 text-amber-600 mx-auto mb-2" />
-              <h3 className="font-semibold text-amber-900">Record Now</h3>
-              <p className="text-sm text-amber-700">Voice memory with emotion tags</p>
-            </CardContent>
-          </Card>
-
-          <Card 
-            className="border-2 border-amber-300 bg-white/90 hover:border-amber-500 cursor-pointer transition-all"
-            onClick={() => navigate('/checkin')}
-            data-testid="checkin-card"
-          >
-            <CardContent className="pt-6 text-center">
-              <MapPin className="w-12 h-12 text-amber-600 mx-auto mb-2" />
-              <h3 className="font-semibold text-amber-900">Check-in</h3>
-              <p className="text-sm text-amber-700">GPS + voice proof</p>
-            </CardContent>
-          </Card>
-
-          <Card 
-            className="border-2 border-amber-300 bg-white/90 hover:border-amber-500 cursor-pointer transition-all"
-            onClick={() => navigate('/messages')}
-            data-testid="messaging-hub-card"
-          >
-            <CardContent className="pt-6 text-center">
-              <MessageSquare className="w-12 h-12 text-amber-600 mx-auto mb-2" />
-              <h3 className="font-semibold text-amber-900">Comms Hub</h3>
-              <p className="text-sm text-amber-700">Draft calm messages</p>
-            </CardContent>
-          </Card>
-
-          {user.subscription_tier === 'free' && (
-            <Card 
-              className="border-2 border-purple-300 bg-gradient-to-br from-purple-50 to-pink-50 hover:border-purple-500 cursor-pointer transition-all"
-              onClick={() => navigate('/pricing')}
-              data-testid="upgrade-card"
-            >
+          <Link to="/voice-recorder" className="block">
+            <Card className="border-2 border-amber-300 bg-white/90 hover:border-amber-500 cursor-pointer transition-all h-full">
               <CardContent className="pt-6 text-center">
-                <DollarSign className="w-12 h-12 text-purple-600 mx-auto mb-2" />
-                <h3 className="font-semibold text-purple-900">Upgrade</h3>
-                <p className="text-sm text-purple-700">Premium features</p>
+                <Mic className="w-12 h-12 text-amber-600 mx-auto mb-2" />
+                <h3 className="font-semibold text-amber-900">Record Now</h3>
+                <p className="text-sm text-amber-700">Voice memory with emotion tags</p>
               </CardContent>
             </Card>
+          </Link>
+
+          <Link to="/checkin" className="block">
+            <Card className="border-2 border-amber-300 bg-white/90 hover:border-amber-500 cursor-pointer transition-all h-full">
+              <CardContent className="pt-6 text-center">
+                <MapPin className="w-12 h-12 text-amber-600 mx-auto mb-2" />
+                <h3 className="font-semibold text-amber-900">Check-in</h3>
+                <p className="text-sm text-amber-700">GPS + voice proof</p>
+              </CardContent>
+            </Card>
+          </Link>
+
+          <Link to="/messages" className="block">
+            <Card className="border-2 border-amber-300 bg-white/90 hover:border-amber-500 cursor-pointer transition-all h-full">
+              <CardContent className="pt-6 text-center">
+                <MessageSquare className="w-12 h-12 text-amber-600 mx-auto mb-2" />
+                <h3 className="font-semibold text-amber-900">Comms Hub</h3>
+                <p className="text-sm text-amber-700">Draft calm messages</p>
+              </CardContent>
+            </Card>
+          </Link>
+
+          {user.subscription_tier === 'free' && (
+            <Link to="/pricing" className="block">
+              <Card className="border-2 border-purple-300 bg-gradient-to-br from-purple-50 to-pink-50 hover:border-purple-500 cursor-pointer transition-all h-full">
+                <CardContent className="pt-6 text-center">
+                  <DollarSign className="w-12 h-12 text-purple-600 mx-auto mb-2" />
+                  <h3 className="font-semibold text-purple-900">Upgrade</h3>
+                  <p className="text-sm text-purple-700">Premium features</p>
+                </CardContent>
+              </Card>
+            </Link>
           )}
         </div>
       </div>
