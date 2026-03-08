@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ara's Law - Connection Test</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(to bottom right, #fffbeb, #fed7aa);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #92400e;
+            margin-top: 0;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: #fef3c7;
+            border-left: 4px solid #d97706;
+            border-radius: 4px;
+        }
+        button {
+            background: #d97706;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            margin: 10px 0;
+        }
+        button:active {
+            background: #b45309;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .success { color: #065f46; }
+        .error { color: #991b1b; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Ara's Law - System Test</h1>
+        
+        <div class="test-section">
+            <strong>Status:</strong> Page loaded successfully! ✅
+            <br><br>
+            <strong>Time:</strong> <span id="time"></span>
+        </div>
+
+        <div class="test-section">
+            <strong>Test 1: Can you scroll this page?</strong>
+            <p>Try scrolling up and down. If you can scroll, the basic page works.</p>
+        </div>
+
+        <div class="test-section">
+            <strong>Test 2: Can you click this button?</strong>
+            <button onclick="testClick()">Click Me to Test</button>
+            <div id="clickResult"></div>
+        </div>
+
+        <div class="test-section">
+            <strong>Test 3: Backend Connection</strong>
+            <button onclick="testBackend()">Test Backend API</button>
+            <div id="backendResult" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <strong>Test 4: Device Info</strong>
+            <div id="deviceInfo" style="font-size: 12px;"></div>
+        </div>
+
+        <div style="height: 300px; background: #f3f4f6; margin-top: 20px; padding: 20px; border-radius: 8px;">
+            <strong>Extra space for scroll test</strong>
+            <p>If you can see this and scroll down here, scrolling works!</p>
+        </div>
+    </div>
+
+    <script>
+        // Update time
+        document.getElementById('time').textContent = new Date().toLocaleString();
+
+        // Test click
+        function testClick() {
+            document.getElementById('clickResult').innerHTML = 
+                '<div class="success" style="margin-top:10px;">✅ Button click works! JavaScript is running.</div>';
+        }
+
+        // Test backend
+        async function testBackend() {
+            const resultDiv = document.getElementById('backendResult');
+            resultDiv.innerHTML = 'Testing backend connection...';
+            
+            try {
+                const response = await fetch('/api/auth/me');
+                const data = await response.json();
+                
+                if (response.status === 401 && data.detail === "Not authenticated") {
+                    resultDiv.innerHTML = '<div class="success">✅ Backend is working! (Expected "Not authenticated" response)</div>';
+                } else {
+                    resultDiv.innerHTML = '<div class="success">✅ Backend responded: ' + JSON.stringify(data) + '</div>';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = '<div class="error">❌ Backend connection failed: ' + error.message + '</div>';
+            }
+        }
+
+        // Device info
+        document.getElementById('deviceInfo').innerHTML = `
+            <strong>Browser:</strong> ${navigator.userAgent}<br>
+            <strong>Screen:</strong> ${window.screen.width}x${window.screen.height}<br>
+            <strong>Viewport:</strong> ${window.innerWidth}x${window.innerHeight}<br>
+            <strong>Touch:</strong> ${('ontouchstart' in window) ? 'Yes (Mobile)' : 'No (Desktop)'}
+        `;
+
+        console.log('Test page loaded successfully');
+    </script>
+</body>
+</html>
